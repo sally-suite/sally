@@ -192,13 +192,15 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     // Watch the project tree for external/agent changes. Relay desktop projects
     // are skipped: their tree lives on the desk machine and their plain numeric
-    // id would collide with enterprise API ids. Enterprise projects are watched
-    // through the active backend scope — including when this variant is hosted
-    // by the desk build (backend === 'remote'), where the watcher connects to
-    // the enterprise server via getScopedApiOrigin().
+    // id would collide with enterprise API ids. The gate mirrors the file
+    // service routing (hasHttpFileBackend) instead of storage === 'local': the
+    // synthesized cloud default project row carries storage:'remote' but is
+    // still served by the enterprise HTTP file API and must be watched too.
     useFileWatch({
         projectId: currentProject?.id,
-        enabled: typeof currentProject?.id !== 'undefined' && isLocalStorage && currentProject?.backend !== 'desktop',
+        enabled: typeof currentProject?.id !== 'undefined'
+            && currentProject?.backend !== 'desktop'
+            && currentProject?.storage !== 'indexeddb',
         onRefresh: () => {
             loadFiles(false);
             // Also ask the tree to reload so external changes are reflected
