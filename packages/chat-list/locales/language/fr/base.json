@@ -436,5 +436,17 @@
   "common.skill_save_tip": "Astuce : vous pouvez enregistrer une conversation comme compétence — dites simplement « Enregistre ceci comme compétence » dans le chat.",
   "common.skill_manage_tip": "Gérez vos compétences.",
   "common.skill_store_tip": "Parcourez et installez des compétences depuis le centre de compétences.",
-  "common.prompt_save_tip": "Astuce : cliquez sur l'icône + sous un message pour l'enregistrer comme prompt."
+  "common.prompt_save_tip": "Astuce : cliquez sur l'icône + sous un message pour l'enregistrer comme prompt.",
+  "common.approve": "Approuver",
+  "common.reject": "Refuser",
+  "enterprise.just_now": "à l'instant",
+  "enterprise.minutes_ago": "il y a {{count}} min",
+  "enterprise.hours_ago": "il y a {{count}} h",
+  "enterprise.days_ago": "il y a {{count}} j",
+  "notification.center": "Messages",
+  "notification.mark_all_read": "Tout marquer comme lu",
+  "notification.tab_pending": "En attente",
+  "notification.tab_all": "Tout",
+  "notification.empty_pending": "Aucun élément en attente",
+  "notification.empty_all": "Aucun message"
 }

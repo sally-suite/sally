@@ -795,5 +795,11 @@
   "common.sign_in": "登录",
   "common.sign_in_to_server": "登录该企业端",
   "common.not_signed_in": "未登录",
-  "common.save_and_switch": "保存并切换"
+  "common.save_and_switch": "保存并切换",
+  "notification.center": "消息",
+  "notification.mark_all_read": "全部标为已读",
+  "notification.tab_pending": "待审批",
+  "notification.tab_all": "全部",
+  "notification.empty_pending": "暂无待审批事项",
+  "notification.empty_all": "暂无消息"
 }

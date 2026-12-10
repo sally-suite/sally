@@ -438,5 +438,17 @@
   "common.skill_save_tip": "Tipp: Sie können eine Unterhaltung als Fertigkeit speichern – sagen Sie einfach „Speichere das als Fertigkeit“ im Chat.",
   "common.skill_manage_tip": "Verwalten Sie Ihre Fertigkeiten.",
   "common.skill_store_tip": "Durchsuchen und installieren Sie Fertigkeiten aus dem Fertigkeits-Hub.",
-  "common.prompt_save_tip": "Tipp: Klicken Sie auf das + Symbol unter einer Nachricht, um sie als Prompt zu speichern."
+  "common.prompt_save_tip": "Tipp: Klicken Sie auf das + Symbol unter einer Nachricht, um sie als Prompt zu speichern.",
+  "common.approve": "Genehmigen",
+  "common.reject": "Ablehnen",
+  "enterprise.just_now": "gerade eben",
+  "enterprise.minutes_ago": "vor {{count}} Min.",
+  "enterprise.hours_ago": "vor {{count}} Std.",
+  "enterprise.days_ago": "vor {{count}} T.",
+  "notification.center": "Nachrichten",
+  "notification.mark_all_read": "Alle als gelesen markieren",
+  "notification.tab_pending": "Ausstehend",
+  "notification.tab_all": "Alle",
+  "notification.empty_pending": "Keine ausstehenden Elemente",
+  "notification.empty_all": "Noch keine Nachrichten"
 }

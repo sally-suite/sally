@@ -36,7 +36,11 @@
     "build:desk": "npm run build:office-desk && npm run build:wps-doc-desk && npm run build:wps-sheet-desk && npm run build:wps-slide-desk && npm run build:outlook-desk && npm run build:chat-desk && npm run build:only-desk",
     "build:desk-dist": "npm run build:desk && cd desk-chat && npm run dist:mac",
     "build:desk-pack": "npm run build:desk && cd desk-chat && npm run pack:mac",
-    "deploy:enter-docker": "bash enterprise-chat/scripts/deploy-docker-hot.sh"
+    "deploy:enter-docker": "bash enterprise-chat/scripts/deploy-docker-hot.sh",
+    "build:enter-docker":"cd enterprise-chat && npm run build:amd64",
+    "build:android":"cd mobile-app && npm run build:android",
+    "build:mac":"cd desk-chat && npm run pack:mac",
+    "build:all": "npm run build:desk && npm run build:enter && npm run build:mobile && npm run build:enter-docker && npm run build:android && npm run build:mac"
   },
   "workspaces": {
     "packages": [

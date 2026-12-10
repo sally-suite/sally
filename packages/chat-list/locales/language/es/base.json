@@ -438,5 +438,17 @@
   "common.skill_save_tip": "Consejo: puedes guardar una conversación como habilidad; solo di «Guarda esto como habilidad» en el chat.",
   "common.skill_manage_tip": "Administra tus habilidades.",
   "common.skill_store_tip": "Explora e instala habilidades desde el centro de habilidades.",
-  "common.prompt_save_tip": "Consejo: haz clic en el icono + debajo de un mensaje para guardarlo como prompt."
+  "common.prompt_save_tip": "Consejo: haz clic en el icono + debajo de un mensaje para guardarlo como prompt.",
+  "common.approve": "Aprobar",
+  "common.reject": "Rechazar",
+  "enterprise.just_now": "ahora mismo",
+  "enterprise.minutes_ago": "hace {{count}} min",
+  "enterprise.hours_ago": "hace {{count}} h",
+  "enterprise.days_ago": "hace {{count}} d",
+  "notification.center": "Mensajes",
+  "notification.mark_all_read": "Marcar todo como leído",
+  "notification.tab_pending": "Pendientes",
+  "notification.tab_all": "Todo",
+  "notification.empty_pending": "No hay elementos pendientes",
+  "notification.empty_all": "Aún no hay mensajes"
 }

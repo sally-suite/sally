@@ -16,6 +16,8 @@
  *    `response.body.getReader()`, killing SSE streaming (docs §6.5).
  */
 
+import { closeTopOverlay } from 'chat-list/utils/back-close';
+
 type AnyPlugins = Record<string, any> | undefined;
 
 function capacitorPlugins(): AnyPlugins {
@@ -166,7 +168,9 @@ export async function copy(text: string): Promise<void> {
  *   at the root it does nothing → the app never exits;
  * - listeners receive the event for custom handling.
  *
- * Policy: on chat home (#/ or #/p/:id) back exits the app; on other routes, history.back().
+ * Policy: overlays first (drawer / notification sheet push history state via
+ * utils/back-close.ts), then on chat home (#/ or #/p/:id) back exits the app;
+ * on other routes, history.back().
  */
 export function initHardwareBack(): void {
     const App = capacitorPlugins()?.App;
@@ -181,6 +185,8 @@ export function initHardwareBack(): void {
     };
 
     App.addListener('backButton', ({ canGoBack }: { canGoBack: boolean }) => {
+        // 有弹层（侧边抽屉/通知面板等）打开时，返回键只关弹层，不退出应用
+        if (closeTopOverlay()) return;
         if (!isChatRoot() && canGoBack) {
             window.history.back();
             return;

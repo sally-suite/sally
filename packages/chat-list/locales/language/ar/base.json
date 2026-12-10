@@ -436,5 +436,17 @@
   "common.skill_save_tip": "نصيحة: يمكنك حفظ المحادثة كمهارة — فقط قل في الدردشة «احفظ هذا كمهارة».",
   "common.skill_manage_tip": "إدارة مهاراتك.",
   "common.skill_store_tip": "تصفح وتثبيت المهارات من متجر المهارات.",
-  "common.prompt_save_tip": "نصيحة: انقر على أيقونة + أسفل الرسالة لحفظها كموجه."
+  "common.prompt_save_tip": "نصيحة: انقر على أيقونة + أسفل الرسالة لحفظها كموجه.",
+  "common.approve": "موافقة",
+  "common.reject": "رفض",
+  "enterprise.just_now": "الآن",
+  "enterprise.minutes_ago": "قبل {{count}} دقيقة",
+  "enterprise.hours_ago": "قبل {{count}} ساعة",
+  "enterprise.days_ago": "قبل {{count}} يوم",
+  "notification.center": "الرسائل",
+  "notification.mark_all_read": "تعليم الكل كمقروء",
+  "notification.tab_pending": "قيد الانتظار",
+  "notification.tab_all": "الكل",
+  "notification.empty_pending": "لا توجد عناصر قيد الانتظار",
+  "notification.empty_all": "لا توجد رسائل بعد"
 }

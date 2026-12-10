@@ -10,6 +10,7 @@ import {
   useNotificationInbox,
   type NotificationInboxItem,
 } from 'chat-list/hook/useNotificationInbox';
+import { useBackClose } from 'chat-list/hook/useBackClose';
 import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
 import { buildDocumentEditUrl, getShareSpaBase } from 'chat-list/utils/document-url';
 import { cn } from 'chat-list/lib/utils';
@@ -53,6 +54,8 @@ const NotificationCenterEnter: React.FC = () => {
   };
   const { summary, loadInbox, markRead, markAllRead, refreshSummary } = useNotificationInbox();
   const [open, setOpen] = useState(false);
+  // 移动端返回键/手势关闭通知面板，而不是退出应用
+  useBackClose(open, () => setOpen(false));
   const [tab, setTab] = useState<'pending' | 'all'>('pending');
   const [items, setItems] = useState<NotificationInboxItem[]>([]);
   const [loading, setLoading] = useState(false);

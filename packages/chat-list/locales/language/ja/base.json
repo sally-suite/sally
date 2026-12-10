@@ -438,5 +438,17 @@
   "common.skill_save_tip": "ヒント：会話をスキルとして保存できます。チャットで「これをスキルとして保存」と言うだけです。",
   "common.skill_manage_tip": "スキルを管理します。",
   "common.skill_store_tip": "スキルハブからスキルを閲覧してインストールします。",
-  "common.prompt_save_tip": "ヒント：メッセージ下の + アイコンをクリックすると、プロンプトとして保存できます。"
+  "common.prompt_save_tip": "ヒント：メッセージ下の + アイコンをクリックすると、プロンプトとして保存できます。",
+  "common.approve": "承認",
+  "common.reject": "却下",
+  "enterprise.just_now": "たった今",
+  "enterprise.minutes_ago": "{{count}} 分前",
+  "enterprise.hours_ago": "{{count}} 時間前",
+  "enterprise.days_ago": "{{count}} 日前",
+  "notification.center": "メッセージ",
+  "notification.mark_all_read": "すべて既読にする",
+  "notification.tab_pending": "承認待ち",
+  "notification.tab_all": "すべて",
+  "notification.empty_pending": "承認待ちの項目はありません",
+  "notification.empty_all": "メッセージはまだありません"
 }

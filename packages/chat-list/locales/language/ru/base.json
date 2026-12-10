@@ -436,5 +436,17 @@
   "common.skill_save_tip": "Совет: вы можете сохранить беседу как навык — просто скажите в чате «Сохрани это как навык».",
   "common.skill_manage_tip": "Управляйте своими навыками.",
   "common.skill_store_tip": "Просматривайте и устанавливайте навыки из центра навыков.",
-  "common.prompt_save_tip": "Совет: нажмите на значок + под сообщением, чтобы сохранить его как промпт."
+  "common.prompt_save_tip": "Совет: нажмите на значок + под сообщением, чтобы сохранить его как промпт.",
+  "common.approve": "Принять",
+  "common.reject": "Отклонить",
+  "enterprise.just_now": "только что",
+  "enterprise.minutes_ago": "{{count}} мин. назад",
+  "enterprise.hours_ago": "{{count}} ч назад",
+  "enterprise.days_ago": "{{count}} дн. назад",
+  "notification.center": "Сообщения",
+  "notification.mark_all_read": "Отметить все как прочитанные",
+  "notification.tab_pending": "Ожидают",
+  "notification.tab_all": "Все",
+  "notification.empty_pending": "Нет элементов, требующих действий",
+  "notification.empty_all": "Сообщений пока нет"
 }

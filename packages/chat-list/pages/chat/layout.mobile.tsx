@@ -11,6 +11,7 @@ import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-
 import { WorkspaceContentFrame } from 'chat-list/components/workspace-content-frame';
 import SessionHistoryList from 'chat-list/components/session-history-list';
 import { useNewChatSession } from 'chat-list/hook/useNewChatSession';
+import { useBackClose } from 'chat-list/hook/useBackClose';
 import { useTranslation } from 'react-i18next';
 
 interface ChatLayoutProps {
@@ -25,6 +26,9 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
     const hasMessages = (messages?.length ?? 0) > 0;
     const [open, setOpen] = useState(false);
     const [historyOpen, setHistoryOpen] = useState(false);
+    // 移动端返回键/手势：先关抽屉/历史面板，而不是退出应用
+    useBackClose(open, () => setOpen(false));
+    useBackClose(historyOpen, () => setHistoryOpen(false));
     const handleNewChat = useNewChatSession();
     const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
         if (typeof window !== 'undefined') {

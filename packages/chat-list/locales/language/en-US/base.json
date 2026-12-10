@@ -792,5 +792,11 @@
   "common.sign_in": "Sign in",
   "common.sign_in_to_server": "Sign in to this server",
   "common.not_signed_in": "Not signed in",
-  "common.save_and_switch": "Save & switch"
+  "common.save_and_switch": "Save & switch",
+  "notification.center": "Messages",
+  "notification.mark_all_read": "Mark all read",
+  "notification.tab_pending": "Pending",
+  "notification.tab_all": "All",
+  "notification.empty_pending": "No pending items",
+  "notification.empty_all": "No messages yet"
 }

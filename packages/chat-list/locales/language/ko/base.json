@@ -436,5 +436,17 @@
   "common.skill_save_tip": "팁: 대화를 스킬로 저장할 수 있습니다. 채팅에서 \"이걸 스킬로 저장해줘\"라고 말하세요.",
   "common.skill_manage_tip": "스킬을 관리합니다.",
   "common.skill_store_tip": "스킬 허브에서 스킬을 탐색하고 설치합니다.",
-  "common.prompt_save_tip": "팁: 메시지 아래의 + 아이콘을 클릭하면 프롬프트로 저장할 수 있습니다."
+  "common.prompt_save_tip": "팁: 메시지 아래의 + 아이콘을 클릭하면 프롬프트로 저장할 수 있습니다.",
+  "common.approve": "승인",
+  "common.reject": "거절",
+  "enterprise.just_now": "방금 전",
+  "enterprise.minutes_ago": "{{count}}분 전",
+  "enterprise.hours_ago": "{{count}}시간 전",
+  "enterprise.days_ago": "{{count}}일 전",
+  "notification.center": "메시지",
+  "notification.mark_all_read": "모두 읽음으로 표시",
+  "notification.tab_pending": "대기 중",
+  "notification.tab_all": "전체",
+  "notification.empty_pending": "대기 중인 항목이 없습니다",
+  "notification.empty_all": "메시지가 없습니다"
 }

@@ -436,5 +436,17 @@
   "common.skill_save_tip": "Mẹo: Bạn có thể lưu cuộc trò chuyện thành kỹ năng — chỉ cần nói \"Lưu cái này thành kỹ năng\" trong trò chuyện.",
   "common.skill_manage_tip": "Quản lý kỹ năng của bạn.",
   "common.skill_store_tip": "Duyệt và cài đặt kỹ năng từ Trung tâm kỹ năng.",
-  "common.prompt_save_tip": "Mẹo: Nhấp vào biểu tượng + bên dưới tin nhắn để lưu nó thành prompt."
+  "common.prompt_save_tip": "Mẹo: Nhấp vào biểu tượng + bên dưới tin nhắn để lưu nó thành prompt.",
+  "common.approve": "Duyệt",
+  "common.reject": "Từ chối",
+  "enterprise.just_now": "vừa xong",
+  "enterprise.minutes_ago": "{{count}} phút trước",
+  "enterprise.hours_ago": "{{count}} giờ trước",
+  "enterprise.days_ago": "{{count}} ngày trước",
+  "notification.center": "Tin nhắn",
+  "notification.mark_all_read": "Đánh dấu tất cả đã đọc",
+  "notification.tab_pending": "Đang chờ",
+  "notification.tab_all": "Tất cả",
+  "notification.empty_pending": "Không có mục nào đang chờ",
+  "notification.empty_all": "Chưa có tin nhắn"
 }

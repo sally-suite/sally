@@ -7,6 +7,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 import ProjectList from './project-list';
 import Tooltip from '../tooltip';
+import NotificationCenterDesk from 'chat-list/components/notification-center/index';
 
 import { cn } from 'chat-list/lib/utils';
 // NOTE: import the scoped variant resolver ('session' → session.desk.ts in the
@@ -222,6 +223,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         <span className="text-sm font-semibold text-gray-800 tracking-wide dark:text-foreground">Sally</span>
                     </div>
                     <div className="flex items-center gap-0.5 h-10">
+                        <div style={{ WebkitAppRegion: 'no-drag' as any }}>
+                            <NotificationCenterDesk />
+                        </div>
                         <div style={{ WebkitAppRegion: 'no-drag' as any }} onClick={onToggleCollapse} className="group w-auto border-none px-0 py-3 cursor-pointer hover:text-primary transition-colors hidden sm:flex">
                             <PanelLeftClose size={18} className='text-gray-800 dark:text-muted-foreground' />
                         </div>

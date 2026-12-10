@@ -10,7 +10,8 @@
 #     PROFILE=arm64 npm run build                # use the arm64 profile
 #     PROFILE=arm64 npm run build -- 1.1.0       # arm64 + explicit version
 #
-#  Config file: build.conf (version / platform / image names in one place, overridable via env vars)
+#  Config file: build.conf (platform / image names in one place, overridable via env vars)
+#  Version source: CLI arg > build.conf > package.json "version" field > 1.0.0
 #
 #  Artifacts:
 #     sally-enterprise-release-v<version>.tar.gz
@@ -27,8 +28,7 @@
 set -euo pipefail
 
 PLATFORM="${PLATFORM:-linux/amd64}"
-VERSION="${1:-1.0.0}"
-VERSION="${VERSION#v}"   # accept v1.0.0 as well; strip the leading v consistently
+VERSION="${1:-}"   # resolved fully after build.conf is loaded (see below)
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 RELEASE_DIR="$DIR/release"
@@ -41,7 +41,9 @@ if [ -f "$CONF_FILE" ]; then
   source "$CONF_FILE"
 fi
 PLATFORM="${PLATFORM:-linux/amd64}"
-VERSION="${1:-${VERSION:-1.0.0}}"
+# Fallback to the version from package.json when neither CLI arg nor build.conf provides one
+PKG_VERSION="$(node -p "require('$DIR/package.json').version" 2>/dev/null | sed 's/^v//' || true)"
+VERSION="${1:-${VERSION:-${PKG_VERSION:-1.0.0}}}"
 # Icon set (second argument or the ICON_SET env var): empty means no swap, e.g. office-goht
 ICON_SET="${2:-${ICON_SET:-}}"
 

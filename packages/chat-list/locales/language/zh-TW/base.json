@@ -491,5 +491,17 @@
   "chat.outboundQueue.run": "執行",
   "chat.outboundQueue.running": "執行中",
   "chat.outboundQueue.stopped": "已停止",
-  "chat.outboundQueue.remove": "移除"
+  "chat.outboundQueue.remove": "移除",
+  "common.approve": "批准",
+  "common.reject": "拒絕",
+  "enterprise.just_now": "剛剛",
+  "enterprise.minutes_ago": "{{count}} 分鐘前",
+  "enterprise.hours_ago": "{{count}} 小時前",
+  "enterprise.days_ago": "{{count}} 天前",
+  "notification.center": "訊息",
+  "notification.mark_all_read": "全部標為已讀",
+  "notification.tab_pending": "待審批",
+  "notification.tab_all": "全部",
+  "notification.empty_pending": "暫無待審批事項",
+  "notification.empty_all": "暫無訊息"
 }
