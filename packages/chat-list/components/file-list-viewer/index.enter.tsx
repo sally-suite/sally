@@ -192,10 +192,10 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
     // Watch the project tree for external/agent changes. Relay desktop projects
     // are skipped: their tree lives on the desk machine and their plain numeric
-    // id would collide with enterprise API ids. The gate mirrors the file
-    // service routing (hasHttpFileBackend) instead of storage === 'local': the
-    // synthesized cloud default project row carries storage:'remote' but is
-    // still served by the enterprise HTTP file API and must be watched too.
+    // id would collide with enterprise API ids. indexeddb means a pure client
+    // runtime (Office/WPS add-ins) with no HTTP file backend to watch. The gate
+    // mirrors the file service routing (hasHttpFileBackend) rather than
+    // storage === 'local', so future storage media (s3/onedrive) keep watching.
     useFileWatch({
         projectId: currentProject?.id,
         enabled: typeof currentProject?.id !== 'undefined'

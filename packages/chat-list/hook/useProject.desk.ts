@@ -60,7 +60,9 @@ function makeDefaultRemote(): IProject {
     name: 'Default Project (Cloud)',
     description: 'Default enterprise cloud workspace',
     email: '',
-    storage: 'remote',
+    // storage is the storage MEDIUM, not the host: the enterprise server
+    // persists files on its own local filesystem, same as the desk server.
+    storage: 'local',
     path: '/',
     backend: 'remote',
   };
