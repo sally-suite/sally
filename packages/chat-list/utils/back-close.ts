@@ -33,6 +33,13 @@ function ensurePopstateBound(): void {
     });
 }
 
+/** 当前 history state 是否仍是本模块压入的哨兵条目。 */
+function isSentinelCurrent(): boolean {
+    if (typeof window === 'undefined') return false;
+    const state = window.history.state as { __sallyBackClose?: boolean } | null;
+    return !!state && state.__sallyBackClose === true;
+}
+
 /** 注册一个「返回关闭」回调并压入一条 history state；返回释放函数。 */
 export function acquireBackClose(onClose: CloseCb): () => void {
     ensurePopstateBound();
@@ -48,7 +55,11 @@ export function acquireBackClose(onClose: CloseCb): () => void {
         released = true;
         const idx = stack.lastIndexOf(onClose);
         if (idx >= 0) stack.splice(idx, 1);
-        if (idx === stack.length) {
+        // 仅当自己是栈顶且当前 history 仍是哨兵条目时才回收。弹层关闭与
+        // 路由跳转同帧发生时（如项目切换：关弹层 + navigateToProject），
+        // 路由 pushState 已让当前条目不再是哨兵，此时 history.back() 会把
+        // 刚完成的跳转弹回去 —— 必须跳过，残留条目由后续真实 popstate 消化。
+        if (idx === stack.length && isSentinelCurrent()) {
             // 自己是栈顶：回收压入的 history 条目，吞掉这次回退产生的 popstate
             suppress += 1;
             try {
@@ -67,11 +78,13 @@ export function acquireBackClose(onClose: CloseCb): () => void {
 export function closeTopOverlay(): boolean {
     const cb = stack.pop();
     if (!cb) return false;
-    suppress += 1;
-    try {
-        window.history.back();
-    } catch {
-        // ignore
+    if (isSentinelCurrent()) {
+        suppress += 1;
+        try {
+            window.history.back();
+        } catch {
+            // ignore
+        }
     }
     cb();
     return true;
