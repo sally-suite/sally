@@ -62,8 +62,10 @@ composer/
 
 ```
 [ 输入消息……                          ]
-[+]                        [模型] [➤]
+[+] [权限]                  [模型] [➤]
 ```
+
+权限模式（PermissionModeSelect）按组件类型从 leftActions 中识别并内联在 `+` 旁（与桌面工具栏一致），其余 leftActions 进入 `+` 菜单。
 
 **输入态**：textarea autoSize 向上展开，1 → 最多 5 行（maxHeight ≈ 120px），工具栏始终固定在第二行，不随输入展开移动。
 

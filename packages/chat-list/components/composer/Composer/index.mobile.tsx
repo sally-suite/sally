@@ -21,6 +21,7 @@ import React, {
   useEffect,
   useImperativeHandle,
   useCallback,
+  useMemo,
 } from 'react';
 import { InputProps } from 'chat-list/components/ui/input';
 import { IconButtonProps } from 'chat-list/components/icon-button';
@@ -32,6 +33,7 @@ import { Action } from './Action';
 import { FileList } from './FileList';
 import { PlusSheet } from './PlusSheet';
 import { Plus } from 'lucide-react';
+import PermissionModeSelect from 'chat-list/components/permission-mode-select';
 
 export type InputType = 'voice' | 'text';
 
@@ -104,6 +106,23 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     );
     const textareaRef = useRef<HTMLTextAreaElement>(null!);
     const disabled = inputOptions?.disabled === true;
+
+    // Permission mode stays inline next to `+` (mirrors the desktop bar),
+    // identified by component identity; the rest of leftActions go to the
+    // `+` sheet. Rendering the child as-is keeps its own toolbar trigger.
+    const [permissionActions, menuActions] = useMemo(() => {
+      const permission: IconButtonProps[] = [];
+      const menu: IconButtonProps[] = [];
+      (leftActions || []).forEach((action) => {
+        const child: unknown = action.children;
+        if (React.isValidElement(child) && child.type === PermissionModeSelect) {
+          permission.push(action);
+        } else {
+          menu.push(action);
+        }
+      });
+      return [permission, menu];
+    }, [leftActions]);
 
     useEffect(() => {
       setPlaceholder(oPlaceholder);
@@ -247,6 +266,9 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                 >
                   <Plus className="h-5 w-5" />
                 </button>
+                {permissionActions.map((action, index: number) => (
+                  <React.Fragment key={index}>{action.children}</React.Fragment>
+                ))}
               </div>
               <div className="flex items-center">
                 {(rightActions || []).map((action, index: number) => (
@@ -269,7 +291,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
           onSkill={insertSlash}
           fileConfig={fileConfig}
           onFilesSelected={handleFilesSelected}
-          leadingActions={leftActions || []}
+          leadingActions={menuActions}
           sendOnEnter={sendOnEnter}
           onToggleSendMode={toggleSendMode}
         />
