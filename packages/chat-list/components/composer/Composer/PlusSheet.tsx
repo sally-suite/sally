@@ -74,7 +74,13 @@ export const PlusSheet = ({
                 {
                   presentation: 'menu',
                   menuItemClass,
-                  onMenuAction: onClose,
+                  // Do NOT close this sheet here: child actions like MCP
+                  // call onMenuAction when opening their own dialog, and
+                  // this Sheet unmounts its content on close, which would
+                  // kill the child dialog the moment it appears. The child
+                  // overlay renders in a portal above this sheet; after it
+                  // closes, the menu is still here. Skills/upload/toggle
+                  // close the sheet explicitly via onClose.
                 },
               )
               : (
