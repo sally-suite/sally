@@ -165,6 +165,8 @@
   "common.chat": "Chat",
   "common.tool": "Tool",
   "common.skill": "Skills",
+  "common.mobile_enter_sends": "Enter to send · Tap to switch to newline",
+  "common.mobile_enter_newline": "Enter for a new line · Tap to switch to send",
   "common.skill_tip": "Click to quickly use skills in chat.",
   "common.tool_placeholder": "Input your requirements and select the tool you want to use",
   "common.gpt_formulas": "GPT Formulas",

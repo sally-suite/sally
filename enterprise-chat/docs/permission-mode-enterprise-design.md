@@ -10,9 +10,9 @@
 |---|---|
 | A. 企业版 Composer 挂载 `PermissionModeSelect` | `packages/chat-list/components/chat-render/index.enter.tsx`（import + `leftActions`） |
 | B. full-access 服务端降级开关 | `enterprise-chat/server/src/services/agent-loop/permissions.ts` 新增 `resolvePermissionMode()`；`loop.ts` 在构建 `toolCtx` 时调用。`SHELL_ALLOW_FULL_ACCESS=true` 才放行 full-access，客户端请求无法绕过 |
-| C. Landlock 沙箱 | C helper `enterprise-chat/server/landlock/landlock-exec.c`（Dockerfile builder 阶段编译进 `dist/landlock-exec`）；TS 集成 `tools/landlock.ts`（feature-detect + 命令包装）；`tools/shell.ts` full-access 分支用 helper 包装 exec；`resolvePermissionMode()` 要求 Landlock 可用才放行 full-access，否则降级 workspace-write |
+| C. Landlock 沙箱 | C helper `enterprise-chat/server/landlock/landlock-exec.c`（Dockerfile builder 阶段编译进 `dist/landlock-exec`）；TS 集成 `tools/landlock.ts`（feature-detect + 命令包装）；`tools/shell.ts` full-access 分支用 helper 包装 exec；~~`resolvePermissionMode()` 要求 Landlock 可用才放行 full-access，否则降级 workspace-write~~（2026-12-11 修订：放开 Landlock 硬性要求，macOS 等无 Landlock 环境选完全权限不再降级、不再弹卡） |
 
-**full-access 放行条件（两者同时满足）：** `SHELL_ALLOW_FULL_ACCESS=true` 且 Landlock 可用（Linux + 内核 ≥5.13 + helper 二进制存在；`SHELL_LANDLOCK=off` 可强制关闭）。
+**full-access 放行条件（2026-12-11 修订）：** 仅 `SHELL_ALLOW_FULL_ACCESS=true`（管理员环境变量，客户端请求无法绕过）。Landlock 不再作为放行门槛：可用的 Linux 部署上 shell 工具照旧自动包裹内核沙箱；不可用的环境（macOS 等）完全放行，仅硬黑名单（BLOCKED_PATTERNS）兜底，部署管理员开启该变量即接受无沙箱风险。未开启开关时降级 workspace-write，保留交互式审批卡。
 
 ## 1. 背景与目标
 
@@ -103,7 +103,7 @@ const composerActions = {
   不可用时隐藏该选项（`PermissionModeSelect` 需小幅改造支持传入可用档位，
   或第一期先仅靠服务端降级兜底、UI 稍后跟进）。
 
-该开关同时是 3.2 Landlock 的**运行时兜底**：沙箱不可用时自动降级。
+该开关是 full-access 的**唯一放行门槛**（2026-12-11 修订：Landlock 不再作为放行条件，沙箱不可用的环境完全放行、仅硬黑名单兜底）。
 
 ### 3.2 下期：Landlock 沙箱（核心）
 
@@ -130,10 +130,11 @@ shell.ts 执行命令时：
      landlock_create_ruleset），exit 0 = 可用 / 126 = 内核不支持，结果缓存；
      注意不能只看内核版本号——如 Docker Desktop 的 linuxkit 内核报 6.x
      但未编译 Landlock（ENOSYS）；
-  2. 探测可用 且 permissionMode === 'full-access'：
+  2. 探测可用时（与 permissionMode 无关）：
      exec 前套一层 landlock-exec（允许集 = 项目根 + workspace 根 + /tmp +
      用户家目录，只读 /usr /bin /lib /etc 等运行必需路径），再 exec 用户命令；
-  3. 探测不可用 → full-access 自动降级为 workspace-write（审批卡兜底）。
+  3. 探测不可用 → 不包裹沙箱直接执行（2026-12-11 修订：不再降级，
+     full-access 是否放行只看 SHELL_ALLOW_FULL_ACCESS 开关）。
 ```
 
 - Helper 为零依赖 C 程序（系统调用号与结构体内联，任何工具链可编译），
@@ -144,13 +145,13 @@ shell.ts 执行命令时：
 - 部署要求：宿主机内核 ≥ 5.13 且编译了 `CONFIG_SECURITY_LANDLOCK`
   （Ubuntu 22.04 / Debian 12 / RHEL 9 默认满足；容器共享宿主机内核）。
   上线前在部署机执行 `dist/landlock-exec --probe` 确认（exit 0 即可用）；
-  不满足时系统自动降级为 workspace-write，功能不受影响。
+  不可用时命令不包沙箱直接执行（2026-12-11 修订：不再降级，管理员开关即责任边界）。
 
 #### 各层关系
 
 - Landlock 管"能做什么"（技术隔离）；
 - workspace-write 的审批卡管"要不要先问用户"（交互策略），与沙箱正交，不受影响；
-- 降级开关（B）管治理与兜底：管理员可彻底禁用 full-access；沙箱不可用时自动降级。
+- 降级开关（B）管治理：管理员可彻底禁用 full-access（2026-12-11 修订后它也是唯一放行门槛）。
 
 ## 4. 权限语义（迁移后）
 
@@ -158,7 +159,7 @@ shell.ts 执行命令时：
 |---|---|
 | read-only | 非 read-only shell 命令直接拒绝，不弹审批卡 |
 | workspace-write（默认） | 项目内写操作放行；高风险命令弹审批卡；trust:true / always-allow 前缀规则生效 |
-| full-access | 审批卡跳过；Landlock 将命令限制在项目目录 + workspace 根内；硬黑名单仍生效；`SHELL_ALLOW_FULL_ACCESS=false` 或 Landlock 不可用时自动降级为 workspace-write |
+| full-access | 审批卡跳过；Landlock 可用时命令被限制在项目目录 + workspace 根内，不可用时无沙箱直接执行；硬黑名单仍生效；`SHELL_ALLOW_FULL_ACCESS=false` 时降级为 workspace-write |
 
 ## 5. 验证清单
 
@@ -173,7 +174,7 @@ shell.ts 执行命令时：
 
 ## 6. 风险与备注
 
-- Landlock 仅 Linux 可用；macOS/Windows 开发环境走降级路径，不影响开发；
+- Landlock 仅 Linux 可用；macOS/Windows 环境不包裹沙箱（2026-12-11 修订后不再降级，硬黑名单兜底）；
 - Landlock helper 需要用 Node 原生绑定（如 npm `landlock` 包）或小型
   Go/C helper 二进制（fork → restrict → exec），二进制方式更可控；
 - 审批卡、allow-run 前缀规则、hard blocklist 等既有机制不动；

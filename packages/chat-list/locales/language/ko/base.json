@@ -186,6 +186,8 @@
   "common.show_agents": "에이전트 표시",
   "common.sign_out": "로그아웃",
   "common.skill": "스킬",
+  "common.mobile_enter_sends": "Enter로 전송 · 탭하여 줄바꿈으로 전환",
+  "common.mobile_enter_newline": "Enter로 줄바꿈 · 탭하여 전송으로 전환",
   "common.skill_tip": "클릭하여 채팅에서 스킬을 빠르게 사용하세요.",
   "common.sponsor": "해고당했어요. 햄버거🍔를 위해 $5 후원해주실 수 있나요? 신의 축복이 있기를!🙏",
   "common.stop_output": "출력 멈추다",

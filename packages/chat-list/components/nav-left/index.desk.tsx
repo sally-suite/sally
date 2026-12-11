@@ -389,7 +389,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                             </span>
                         </button>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent side="top" align="start" className="w-56 mb-1">
+                    {/* Narrow on small screens so the right-side submenu
+                        (Radix SubContent has no side prop) still fits. */}
+                    <DropdownMenuContent side="top" align="start" className="w-20 mb-1">
                         {siteConfig.enableDark && (
                             <DropdownMenuSub>
                                 <DropdownMenuSubTrigger className="gap-2 [&>svg:last-child]:ml-2">

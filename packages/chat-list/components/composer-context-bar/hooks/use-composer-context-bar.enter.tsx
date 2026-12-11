@@ -105,6 +105,17 @@ export function useComposerContextBarEnter(
         ? currentProject.name
         : t('common.select_project', 'Select project');
 
+    // Distinguish cloud vs relay-desktop projects by icon on the trigger button.
+    const projectIcon = tabMatches && currentProject
+        ? (currentProject.backend === 'desktop'
+            ? (
+                <Monitor className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-muted-foreground" />
+            )
+            : (
+                <Cloud className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-muted-foreground" />
+            ))
+        : null;
+
     const emptyHint = t('common.no_projects', 'No projects');
 
     const renderProjectItem = (proj: IProject) => {
@@ -230,6 +241,7 @@ export function useComposerContextBarEnter(
         activeTab,
         onTabChange: switchTab,
         projectLabel,
+        projectIcon,
         projectsLoading: !!projectsLoading,
         canPickFiles,
         menuOpen,

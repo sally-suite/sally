@@ -21,6 +21,7 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
         activeTab,
         onTabChange,
         projectLabel,
+        projectIcon,
         projectsLoading,
         canPickFiles,
         menuOpen,
@@ -55,7 +56,7 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
 
     return (
         <>
-            <div className="flex items-center gap-1.5 px-1 pb-1 pt-1">
+            <div className="flex items-center gap-1.5 px-1 pt-1">
                 <Popover open={menuOpen} onOpenChange={onMenuOpenChange}>
                     <PopoverTrigger asChild>
                         <button
@@ -65,7 +66,9 @@ export default function ComposerContextBarCore(props: ComposerContextBarCoreProp
                             {projectsLoading ? (
                                 <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-gray-400" />
                             ) : (
-                                <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-muted-foreground" />
+                                projectIcon ?? (
+                                    <Folder className="h-3.5 w-3.5 shrink-0 text-gray-400 dark:text-muted-foreground" />
+                                )
                             )}
                             <span className="truncate">{projectLabel}</span>
                             <ChevronDown className="h-3 w-3 shrink-0 text-gray-400" />

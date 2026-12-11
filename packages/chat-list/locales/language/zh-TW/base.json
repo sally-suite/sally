@@ -195,6 +195,8 @@
   "common.show_agents": "顯示代理人",
   "common.sign_out": "登出",
   "common.skill": "技能",
+  "common.mobile_enter_sends": "Enter 送出 · 點擊切換為換行",
+  "common.mobile_enter_newline": "Enter 換行 · 點擊切換為送出",
   "common.skill_tip": "點擊快速在對話中使用技能。",
   "common.sponsor": "我被解雇了。你能贊助我 5 美元買個漢堡🍔嗎？上帝保佑你！🙏",
   "common.stop_output": "停止輸出",

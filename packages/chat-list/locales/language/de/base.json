@@ -187,6 +187,8 @@
   "common.show_agents": "Agenten anzeigen",
   "common.sign_out": "Abmelden",
   "common.skill": "Skill",
+  "common.mobile_enter_sends": "Enter zum Senden · Tippen für Zeilenumbruch",
+  "common.mobile_enter_newline": "Enter für neue Zeile · Tippen zum Senden",
   "common.skill_tip": "Klicken Sie, um Fertigkeiten schnell im Chat zu verwenden.",
   "common.sponsor": "Ich wurde gefeuert. Können Sie mir 5 $ für einen Hamburger🍔 sponsern? Gott segne Sie!🙏",
   "common.stop_output": "Ausgabe stoppen",

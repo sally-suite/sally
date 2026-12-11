@@ -15,6 +15,7 @@ export type AgentEventType =
   | 'message.complete'
   | 'tool.call'
   | 'tool.result'
+  | 'tool.sandbox'
   | 'approval.request'
   | 'approval.decision'
   | 'frontend.tool.request'
@@ -71,6 +72,14 @@ export interface RunToolContext {
     request: import('./permissions').ApprovalToolRequest,
     signal: AbortSignal
   ) => Promise<import('./permissions').ApprovalDecision>;
+  /**
+   * Record one sandbox-enforcement fact into the audit trace ('tool.sandbox'
+   * event): which kernel backend wrapped the command ('landlock' | 'seatbelt'
+   * | 'windows-acl' | 'none') and, on rejection, that the sandbox denied it.
+   * Log-only: trace + SSE subscriber, never shown to the model. Fire-safe —
+   * implementations must not throw into the tool.
+   */
+  emitSandboxFact?: (fact: { tool: string; backend: string; denied?: boolean }) => void;
   /**
    * Desk hybrid LLM routing for tools that make their own model calls
    * (e.g. analyze_image). Mirrors AgentRunBody so a tool's streamLlm call

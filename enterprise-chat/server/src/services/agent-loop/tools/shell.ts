@@ -12,14 +12,24 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import fs from 'fs/promises';
 import path from 'path';
+import { createHash } from 'node:crypto';
 import { registerTool } from '../registry';
 import { getShellCwd, validatePathSafe } from './fs';
-import { analyzeCommand, isCommandAllowed, commandPrefix } from '../permissions';
+import { analyzeCommand, isRunApproved, rememberablePrefixes } from '../permissions';
 import { decodeBufferOutput, getDefaultShell, getEncodingEnv, PWSH_UTF8_PRELUDE } from '../../../utils/shell-encoding';
-import { isLandlockAvailable, wrapCommandWithLandlock } from './landlock';
+import { confineCommand, ensureSandboxProbed, isSandboxAvailable } from 'shell-sandbox';
 import { getProjectRoot } from './fs';
+import { SKILLS_DIR } from '../../../constants/paths';
 
 const execAsync = promisify(exec);
+
+/** Per-project tool-cache dir under /tmp. The shared server home is not
+ * writable inside the sandbox and must stay out of reach, so tool caches are
+ * redirected there (exported via ConfineOptions.cacheDir). */
+function cacheDirFor(projectRoot: string | null): string {
+  const key = createHash('sha1').update(projectRoot ?? 'workspace').digest('hex').slice(0, 12);
+  return path.join('/tmp', `sally-cache-${key}`);
+}
 
 // Sourced (best-effort) before each command so freshly installed CLIs are on PATH.
 const RC_SOURCES = ['~/.zshrc', '~/.bashrc', '~/.bash_profile', '~/.profile', '~/.zprofile'];
@@ -32,12 +42,20 @@ const BLOCKED_PATTERNS = [
   /\bshutdown\b|\breboot\b/,
 ];
 
+/** Sandbox denial dialect: stderr substrings a kernel-confined command
+ * produces when the sandbox rejects a file effect (Landlock EACCES →
+ * "Permission denied", Seatbelt EPERM → "Operation not permitted"). Matched
+ * case-insensitively and ONLY for commands that actually ran wrapped (see
+ * catch branch below). */
+const SANDBOX_DENIAL_SIGNATURES = ['permission denied', 'operation not permitted'];
+
 registerTool({
   definition: {
     name: 'shell',
     description: `Execute a shell command and return stdout, stderr, and exit code. Commands run in a login shell with the user's environment (PATH, rc files). The default working directory is the project directory when one is selected, otherwise the workspace root (~/.Sally); use cwd to change it.
 Use this for file system operations (create/modify/delete files and directories), searching, running scripts, installing packages, git, etc.
 - Blocked: sudo, mkfs, shutdown/reboot, 'rm -rf /'.
+- On enterprise deployments commands are kernel-confined to the project directory (plus /tmp, /dev): even with full permission, writes outside the project fail with a permission error — keep all outputs inside the project directory.
 - Default timeout is 30s (max 120s); pass timeout for long-running commands.
 - On Windows commands run via Windows PowerShell (powershell.exe); on macOS/Linux via the user's default shell. On Windows PowerShell 5.1 use ';' instead of '&&' to chain commands.
 - Approval: commands that are not provably read-only ask the user for approval, unless you set trust: true. Set trust: true ONLY for commands that are safe and stay within the project directory (analysis, queries, project-local builds/scripts). NEVER set trust: true for destructive, network/install, or system-modifying commands — let the user approve those.`,
@@ -97,11 +115,12 @@ Use this for file system operations (create/modify/delete files and directories)
     //   ask, sandbox denies writes)
     // - workspace-write (default): non-read-only commands ask via the
     //   approval card, unless the model declared the command safe via
-    //   trust: true, or an "always allow" prefix rule was remembered.
-    //   'allow-run' decisions append a hint to the tool result so the model
-    //   sets trust: true on subsequent commands of the same kind.
-    let runHint = '';
+    //   trust: true, or the unified prefix check passes (session-level
+    //   allow-run memory + persisted "always allow" prefixes, guarded by
+    //   command-substitution/redirect/all-segments rules — see
+    //   permissions.ts isRunApproved).
     if (ctx?.requestApproval) {
+      await ensureSandboxProbed();
       const analysis = analyzeCommand(command);
       if (analysis.needsApproval) {
         const mode = ctx.permissionMode ?? 'workspace-write';
@@ -109,21 +128,18 @@ Use this for file system operations (create/modify/delete files and directories)
           // Approval policy 'never': run without asking.
         } else if (mode === 'read-only') {
           return `Error: the current session is in read-only mode, this command was not executed: ${command}. The command ${analysis.reason}; ask the user to switch the permission mode if it is needed.`;
-        } else if (args.trust === true && isLandlockAvailable()) {
+        } else if (args.trust === true && isSandboxAvailable()) {
           // Model declared the command project-local; honor that only when the
-          // kernel actually confines it, so trust cannot skip consent on an
-          // unsandboxed host.
-        } else if (!(await isCommandAllowed(ctx.userEmail, commandPrefix(command)))) {
+          // kernel actually confines it (Landlock/Seatbelt), so trust cannot
+          // skip consent on an unsandboxed host.
+        } else if (!(await isRunApproved(command, { sessionId: ctx.sessionId, userEmail: ctx.userEmail }))) {
           const decision = await ctx.requestApproval(
-            { tool: 'shell', command, cwd, reason: analysis.reason, risk: analysis.risk },
+            // prefixes 供审批卡展示「不再询问」将记住的具体前缀
+            { tool: 'shell', command, cwd, reason: analysis.reason, risk: analysis.risk, prefixes: rememberablePrefixes(command) },
             signal
           );
           if (decision === 'reject') {
             return `Error: the user rejected the approval for this command, it was not executed: ${command}. Ask the user how to proceed or try a different approach. If the command is safe and project-local, retry with trust: true.`;
-          }
-          if (decision === 'allow-run') {
-            const approvedPrefix = commandPrefix(command);
-            runHint = `\n[hint] The user approved the command prefix "${approvedPrefix}" for the rest of this task. Pass trust: true ONLY for subsequent commands starting with "${approvedPrefix}". All other non-read-only commands still require user approval — omit trust for them.`;
           }
         }
       }
@@ -149,14 +165,31 @@ Use this for file system operations (create/modify/delete files and directories)
       : // Source rc files so freshly installed CLIs are on PATH, then exec.
       `${[...RC_SOURCES].filter(Boolean).map((f) => `[ -f ${f} ] && . ${f} 2>/dev/null;`).join(' ')} ${command}`;
 
-    // Kernel-confine EVERY preset to the project directory (+ /tmp, /dev) so
-    // neither approval-free full-access nor an approved/trusted workspace-write
-    // command can reach other users' data or server secrets. The approval card
-    // still gates mutations per preset; Landlock is the filesystem boundary.
+    // Kernel-confine EVERY preset to the project directory (+ /tmp, /dev,
+    // SKILLS_DIR) so neither approval-free full-access nor an approved/trusted
+    // workspace-write command can reach other users' data or server secrets.
+    // The approval card still gates mutations per preset; the kernel sandbox
+    // (Landlock on Linux, Seatbelt on macOS) is the filesystem boundary.
+    // No backend available → run unconstrained (honest degradation, null).
     let execCommand = loginCommand;
-    if (!isWindows && isLandlockAvailable()) {
-      execCommand = wrapCommandWithLandlock(loginCommand, getProjectRoot());
+    let confined = false;
+    let sandboxBackend = 'none';
+    if (!isWindows) {
+      await ensureSandboxProbed();
+      const confinement = confineCommand(loginCommand, {
+        writablePaths: [getProjectRoot(), '/tmp', '/dev', SKILLS_DIR],
+        cacheDir: cacheDirFor(getProjectRoot()),
+      });
+      if (confinement) {
+        execCommand = confinement.command;
+        confined = true;
+        sandboxBackend = confinement.backend;
+      }
     }
+    // Audit fact (Harness: enforcement 是上报的事实) — which kernel backend
+    // wrapped this command ('landlock' | 'seatbelt' | 'none'). Log-only:
+    // lands in the JSONL trace, never shown to the model.
+    ctx?.emitSandboxFact?.({ tool: 'shell', backend: sandboxBackend });
 
     try {
       const result = await execAsync(execCommand, {
@@ -173,7 +206,7 @@ Use this for file system operations (create/modify/delete files and directories)
       let output = '';
       if (stdout.trim()) output += `stdout:\n${stdout.trimEnd()}\n`;
       if (stderr.trim()) output += `stderr:\n${stderr.trimEnd()}\n`;
-      return (output || '(no output)').trimEnd() + `\nexit code: 0` + runHint;
+      return (output || '(no output)').trimEnd() + `\nexit code: 0`;
     } catch (error: any) {
       if (error?.killed || error?.signal === 'SIGTERM') {
         return `Command timed out after ${timeout}ms.`;
@@ -186,7 +219,19 @@ Use this for file system operations (create/modify/delete files and directories)
       let output = '';
       if (stdout.trim()) output += `stdout:\n${stdout.trimEnd()}\n`;
       if (stderr.trim()) output += `stderr:\n${stderr.trimEnd()}\n`;
-      return (output || `Error: ${String(error?.message ?? error)}`).trimEnd() + `\nexit code: ${code}` + runHint;
+      // Sandbox denial dialect (Harness sandbox-design §6.2): only when this
+      // command actually ran under a kernel sandbox (Landlock/Seatbelt) and
+      // stderr matches a denial signature, attribute the failure to the
+      // confinement so the model stops retrying blind and asks the user for
+      // a wider mode instead. The raw stderr is kept verbatim; the marker is
+      // appended context. Application-level permission errors may be
+      // misattributed (accepted, same as Harness) — the marker never masks
+      // the original output.
+      if (confined && stderr && SANDBOX_DENIAL_SIGNATURES.some((s) => stderr.toLowerCase().includes(s))) {
+        ctx?.emitSandboxFact?.({ tool: 'shell', backend: sandboxBackend, denied: true });
+        output += `[sandbox: file access denied by project confinement — the command cannot write outside the project directory; ask the user to switch the permission mode if broader access is truly needed]\n`;
+      }
+      return (output || `Error: ${String(error?.message ?? error)}`).trimEnd() + `\nexit code: ${code}`;
     }
   },
 });

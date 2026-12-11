@@ -24,7 +24,8 @@ import { waitForFrontendResult, settleFrontendRequest } from './pending';
 import {
   isApprovalDisabled,
   rememberAllowedCommand,
-  commandPrefix,
+  rememberRunApproval,
+  rememberablePrefixes,
   type ApprovalDecision,
   type ApprovalToolRequest,
 } from './permissions';
@@ -619,16 +620,39 @@ export class AgentLoop {
       const decision = VALID_APPROVAL_DECISIONS.includes(answer as ApprovalDecision)
         ? (answer as ApprovalDecision)
         : 'reject';
+      let persistFailed = false;
       if (decision === 'allow-always') {
-        try {
-          await rememberAllowedCommand(userEmail, commandPrefix(request.command));
-        } catch (err: any) {
-          console.warn('[agent-loop] failed to persist allow rule:', err?.message ?? err);
+        // 持久白名单：批量持久化全部可记忆前缀（经包装器/内联代码豁免
+        // 筛选，且覆盖复合命令的每个非只读段——不再只存首段）。失败重试
+        // 一次；仍失败则决策事件如实标记 persistFailed——用户点击产生的
+        // 放行不能反悔（本次照常执行），但审计与事实不脱节：下次该命令
+        // 照常弹卡（fail-safe）。
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            for (const prefix of rememberablePrefixes(request.command)) {
+              await rememberAllowedCommand(userEmail, prefix);
+            }
+            persistFailed = false;
+            break;
+          } catch (err: any) {
+            if (attempt === 1) {
+              persistFailed = true;
+              console.warn('[agent-loop] failed to persist allow rule:', err?.message ?? err);
+            }
+          }
         }
       }
-      // 'allow-run' needs no persistence: the shell tool appends a hint to its
-      // result telling the model to set trust: true on subsequent commands.
-      this.emit('approval.decision', { callId, decision }, turn, step);
+      if (decision === 'allow-run') {
+        // 会话级完全放行：本会话后续所有命令免审批（硬黑名单仍兜底）。
+        // 服务端内存态，同会话跨轮次/run 生效，重启即清。
+        rememberRunApproval(this.sessionId);
+      }
+      this.emit(
+        'approval.decision',
+        { callId, decision, ...(persistFailed ? { persistFailed: true } : {}) },
+        turn,
+        step,
+      );
       return decision;
     } catch (error: any) {
       // Timeout or abort: clear the parked entry so it cannot settle later.
@@ -689,6 +713,13 @@ export class AgentLoop {
                 ...toolCtx,
                 requestApproval: (request, approvalSignal) =>
                   this.requestApproval(call.id, turn, step, toolCtx.userEmail, request, approvalSignal),
+                emitSandboxFact: (fact) => {
+                  try {
+                    this.emit('tool.sandbox', fact, turn, step);
+                  } catch {
+                    // Audit facts must never break tool execution.
+                  }
+                },
               }
             : undefined;
           const content = await tool.execute(args, signal, ui, ctx);

@@ -23,6 +23,8 @@ export interface ComposerContextBarCoreProps {
     activeTab: ComposerTabId;
     onTabChange: (tab: ComposerTabId) => void;
     projectLabel: string;
+    /** Source-aware icon for the selected project (cloud vs local computer). Desktop core ignores it. */
+    projectIcon?: React.ReactNode;
     projectsLoading: boolean;
     canPickFiles: boolean;
     menuOpen: boolean;

@@ -133,9 +133,17 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     }, [files]);
 
     // Auto-size: 1 line resting, grows with content up to ~5 lines.
+    // Empty state must NOT use scrollHeight: a wrapping placeholder (long
+    // hint text on a narrow screen) would inflate the measurement and show
+    // two lines on entry. Collapse to the intrinsic rows=1 height instead.
     useEffect(() => {
       const el = textareaRef.current;
       if (!el) return;
+      if (!text) {
+        el.style.height = '';
+        el.style.overflowY = 'hidden';
+        return;
+      }
       el.style.height = 'auto';
       const next = Math.min(el.scrollHeight, TEXTAREA_MAX_HEIGHT);
       el.style.height = `${next}px`;
@@ -186,10 +194,25 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
       [send, sendOnEnter]
     );
 
+    const pendingCursorRef = useRef(false);
+
     const insertSlash = useCallback(() => {
-      onChange?.(`${text || ''} /`, null);
-      textareaRef.current?.focus();
+      onChange?.(text ? `${text} /` : '/', null);
+      // The textarea is controlled (value comes from the parent); focus and
+      // caret placement only make sense after the new value lands.
+      pendingCursorRef.current = true;
     }, [onChange, text]);
+
+    // Place the caret right after the inserted "/" so typing filters skills.
+    useEffect(() => {
+      if (!pendingCursorRef.current) return;
+      pendingCursorRef.current = false;
+      const el = textareaRef.current;
+      if (!el) return;
+      el.focus();
+      const pos = el.value.length;
+      el.setSelectionRange(pos, pos);
+    }, [text]);
 
     const onFileSelect = useCallback((selected: File[]) => {
       const oldFiles = fileList.filter(
@@ -234,13 +257,8 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
     return (
       <>
         <div className={cn('relative flex w-full flex-col', className)}>
-          {!!context && (
-            <div className="mb-1">
-              {context}
-            </div>
-          )}
-          <FileList fileList={fileList} onFileRemove={onFileRemove} />
-          <div className="flex flex-col rounded-[18px] border border-primary bg-white px-1 py-1 dark:border-border dark:bg-secondary">
+          <div className="flex flex-col overflow-hidden rounded-[18px] border border-primary bg-white dark:border-border dark:bg-secondary">
+            {!!context && context}
             <textarea
               ref={textareaRef}
               rows={1}
@@ -251,10 +269,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               onKeyDown={handleKeyDown}
               onChange={(e) => onChange?.(e.target.value, e)}
               // text-base (16px) keeps iOS Safari from zooming on focus.
-              className="flex-1 resize-none border-none bg-transparent px-1 py-2 text-base leading-5 text-foreground placeholder:text-gray-400 focus:outline-none focus:border-none disabled:opacity-60"
+              // No flex-1 here: in a column flex it forces flex-basis 0%
+              // and overrides the inline height set by the auto-size effect.
+              className="w-full resize-none border-none bg-transparent px-2 py-2 text-base leading-5 text-foreground placeholder:text-gray-400 focus:outline-none focus:border-none disabled:opacity-60"
               style={{ maxHeight: TEXTAREA_MAX_HEIGHT }}
             />
-            <div className="flex min-h-8 items-center justify-between">
+            <FileList fileList={fileList} onFileRemove={onFileRemove} />
+            <div className="flex min-h-8 items-center justify-between px-1">
               <div className="flex items-center">
                 <button
                   type="button"
@@ -264,7 +285,12 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
                   className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-muted-foreground"
                   onClick={() => setMenuOpen(true)}
                 >
-                  <Plus className="h-5 w-5" />
+                  <Plus
+                    className={cn(
+                      'h-5 w-5 transition-transform duration-200',
+                      menuOpen && 'rotate-45'
+                    )}
+                  />
                 </button>
                 {permissionActions.map((action, index: number) => (
                   <React.Fragment key={index}>{action.children}</React.Fragment>

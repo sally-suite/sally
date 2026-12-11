@@ -186,6 +186,8 @@
   "common.show_agents": "Afficher les Agents",
   "common.sign_out": "Se déconnecter",
   "common.skill": "Skill",
+  "common.mobile_enter_sends": "Entrée pour envoyer · Toucher pour passer au retour à la ligne",
+  "common.mobile_enter_newline": "Entrée pour un saut de ligne · Toucher pour envoyer",
   "common.skill_tip": "Click to quickly use skills in chat.",
   "common.sponsor": "J'ai été licencié. Pouvez-vous me sponsoriser 5 $ pour un hamburger🍔? Que Dieu vous bénisse!🙏",
   "common.stop_output": "Arrêter sortie",

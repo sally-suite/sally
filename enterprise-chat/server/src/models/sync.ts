@@ -22,6 +22,7 @@ import './user_notifications'
 import './notification_deliveries'
 import './user_skills'
 import './user_memories'
+import './user_allowed_commands'
 import './skill_stores'
 import './skill_installs'
 import './model_configs'
@@ -78,6 +79,8 @@ export const sync = async (force: boolean = false) => {
         `CREATE INDEX IF NOT EXISTS error_logs_created_at ON error_logs (created_at)`,
         // 生图模型配置：同一 provider+model 只允许一条（admin-image-models findOrCreate 去重键）
         `CREATE UNIQUE INDEX IF NOT EXISTS image_model_configs_provider_model ON image_model_configs (provider, model)`,
+        // 命令白名单：按用户查前缀（agent-loop isRunApproved），(email, prefix) 唯一去重
+        `CREATE UNIQUE INDEX IF NOT EXISTS user_allowed_commands_email_prefix ON user_allowed_commands (email, prefix)`,
     ];
     for (const sql of ensureIndexes) {
         try {

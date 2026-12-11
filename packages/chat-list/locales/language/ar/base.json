@@ -186,6 +186,8 @@
   "common.show_agents": "عرض الوكلاء",
   "common.sign_out": "تسجيل الخروج",
   "common.skill": "مهارة",
+  "common.mobile_enter_sends": "Enter للإرسال · انقر للتبديل إلى سطر جديد",
+  "common.mobile_enter_newline": "Enter لسطر جديد · انقر للتبديل إلى الإرسال",
   "common.skill_tip": "انقر لاستخدام المهارات بسرعة في الدردشة.",
   "common.sponsor": "لقد تم طردي. هل يمكنك أن تكفلني بخمسة دولارات لشراء همبرغر🍔؟ بارك الله فيك! 🙏.",
   "common.stop_output": "إيقاف الإخراج",

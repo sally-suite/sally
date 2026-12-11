@@ -186,6 +186,8 @@
   "common.show_agents": "Показать агентов",
   "common.sign_out": "Выйти",
   "common.skill": "Навык",
+  "common.mobile_enter_sends": "Enter — отправить · Нажмите для перевода на новую строку",
+  "common.mobile_enter_newline": "Enter — новая строка · Нажмите для отправки",
   "common.skill_tip": "Нажмите, чтобы быстро использовать навыки в чате.",
   "common.sponsor": "Меня уволили. Можете спонсировать 5$ на гамбургер🍔? Да благословит вас Бог!🙏",
   "common.stop_output": "Остановить вывод",

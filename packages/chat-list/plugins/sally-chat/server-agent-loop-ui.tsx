@@ -501,6 +501,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
               cwd={String(p.cwd ?? '')}
               reason={String(p.reason ?? '')}
               risk={String(p.risk ?? '')}
+              prefixes={Array.isArray(p.prefixes) ? p.prefixes.map((x) => String(x)) : []}
             />,
             'card',
             'assistant'

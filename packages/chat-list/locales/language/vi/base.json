@@ -186,6 +186,8 @@
   "common.show_agents": "Hiển thị Đại lý",
   "common.sign_out": "Đăng xuất",
   "common.skill": "Kỹ năng",
+  "common.mobile_enter_sends": "Enter để gửi · Nhấn để chuyển sang xuống dòng",
+  "common.mobile_enter_newline": "Enter để xuống dòng · Nhấn để chuyển sang gửi",
   "common.skill_tip": "Nhấp để nhanh chóng sử dụng kỹ năng trong trò chuyện.",
   "common.sponsor": "Tôi bị sa thải. Bạn có thể tài trợ cho tôi $5 để mua một chiếc hamburger🍔? Chúa phù hộ cho bạn!🙏",
   "common.stop_output": "Dừng xuất ra",

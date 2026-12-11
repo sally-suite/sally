@@ -216,6 +216,8 @@
   "common.show_agents": "智能体",
   "common.sign_out": "退出登录",
   "common.skill": "技能",
+  "common.mobile_enter_sends": "Enter 发送 · 点击切换为换行",
+  "common.mobile_enter_newline": "Enter 换行 · 点击切换为发送",
   "common.skill_tip": "点击快速在对话中使用技能。",
   "common.sponsor": "我被裁员了，能赞助我5美元买个汉堡🍔吗？拜托拜托！🙏",
   "common.stop_output": "停止输出",

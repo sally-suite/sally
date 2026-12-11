@@ -187,6 +187,8 @@
   "common.show_agents": "Mostrar Agentes",
   "common.sign_out": "Cerrar sesión",
   "common.skill": "Habilidad",
+  "common.mobile_enter_sends": "Enter para enviar · Toca para cambiar a salto de línea",
+  "common.mobile_enter_newline": "Enter para nueva línea · Toca para enviar",
   "common.skill_tip": "Haga clic para usar habilidades rápidamente en el chat.",
   "common.sponsor": "Me despidieron. ¿Puedes patrocinarme con 5 $ para una hamburguesa🍔? ¡Dios te bendiga!🙏",
   "common.stop_output": "Detener salida",

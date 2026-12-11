@@ -2,6 +2,122 @@
 # yarn lockfile v1
 
 
+"@deepseek-ai/cordis@~4.2.0-alpha.3":
+  version "4.2.0-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/cordis/-/cordis-4.2.0-alpha.4.tgz"
+  integrity sha512-B9ccNvb1Kni11GvTuKKio+lw0MMnkGwBwLu2EC3z2l/CfxQyRdPntkUHgLtgvqSSfWo1OqB2hkFLHveIGRyX5g==
+  dependencies:
+    "@deepseek-ai/cosmokit" "~1.10.0-alpha.4"
+    "@standard-schema/spec" "^1.1.0"
+
+"@deepseek-ai/cosmokit@~1.10.0-alpha.4":
+  version "1.10.0-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/cosmokit/-/cosmokit-1.10.0-alpha.4.tgz"
+  integrity sha512-6Eh0eYtMG3tEn0lvwqG5IR7t2itMDtVL+/KhUKzIKEZq0l1ctJRyNH232LHSQxgQlDkySrs9IX4Is8mxGJS0cg==
+
+"@deepseek-ai/dsh-brand@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-brand/-/dsh-brand-0.2.3-alpha.4.tgz"
+  integrity sha512-eLlNVAegZDPLjMTuDY/txDK9maozHqnjuwO8TMgVvw3lHZSFE5NWJHV6SjTMMTvAO5miAa0GM/QxUfQcLsHb0g==
+
+"@deepseek-ai/dsh-error@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-error/-/dsh-error-0.2.3-alpha.4.tgz"
+  integrity sha512-9yQ8vcF3/v18sktMOrrzWVdzcI3p7iaQlrVs4sHzzmN5QuRIobi3Qnz+VmJUugsJ56cI+YobgmoHItvKPoACCw==
+
+"@deepseek-ai/dsh-http-proxy@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-http-proxy/-/dsh-http-proxy-0.2.3-alpha.4.tgz"
+  integrity sha512-Wwfsl7Xz+m23eOF5ZQ9bOG5/K2VXbB1/mvC7QhRJQ748ApF2XG9I62+fdY+w7rl/ySj8ZWTfx0UGBh2LqOuXGQ==
+  dependencies:
+    undici "8.12.4"
+
+"@deepseek-ai/dsh-lazy-require@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-lazy-require/-/dsh-lazy-require-0.2.3-alpha.4.tgz"
+  integrity sha512-aHAbo7sbpnQ2pHtt/GugJ4nX6JG4gZ9QfdFufLjF7Bo5dvy6Ncx0wZd42KvRUmiibp7rfvMeW1YCrDJrAxi9HQ==
+
+"@deepseek-ai/dsh-llm@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-llm/-/dsh-llm-0.2.3-alpha.4.tgz"
+  integrity sha512-DJLyGVMR6B14/9w8rINi1C19OK1gSNRx/KQHkAL7HmxpmWj8w3495rnptNmQUhcu3OrFq0/unyai03IxbHiDFw==
+  dependencies:
+    "@deepseek-ai/dsh-brand" "0.2.3-alpha.4"
+    "@deepseek-ai/dsh-timeout" "0.2.3-alpha.4"
+    "@deepseek-ai/dsh-typert-protocol" "0.2.3-alpha.4"
+    "@deepseek-ai/dsh-util-crypto" "0.2.3-alpha.4"
+    "@deepseek-ai/dsh-util-values" "0.2.3-alpha.4"
+    "@deepseek-ai/schemastery" "~3.20.0-alpha.3"
+    zod "4.6.6"
+
+"@deepseek-ai/dsh-sandbox-windows-acl@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-sandbox-windows-acl/-/dsh-sandbox-windows-acl-0.2.3-alpha.4.tgz"
+  integrity sha512-ornM0NA2TpIX542eitBiQD25drQuxkesIqnqVHAfLZjQorfnEEXRwgNcDd8ZrJNE9/KtZKWJ2Pk6vtfIa54MeA==
+  dependencies:
+    "@deepseek-ai/dsh-lazy-require" "0.2.3-alpha.4"
+    "@deepseek-ai/dsh-win32-process" "0.2.3-alpha.4"
+    koffi "3.1.1"
+    yaml "^2.4.2"
+
+"@deepseek-ai/dsh-scope@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-scope/-/dsh-scope-0.2.3-alpha.4.tgz"
+  integrity sha512-qdBVwMoGP25fp4s0iFidIU/TJK6/12W05JMrwT6l88XDc1vAd0zR92fBISfoEvl3gRgKe2uO1lj/MEroS6/3kQ==
+
+"@deepseek-ai/dsh-skill@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-skill/-/dsh-skill-0.2.3-alpha.4.tgz"
+  integrity sha512-cyGZh6bIsdmLwmItVHzOq1BeTMObRIMWvHex/Y6tJ0fTSFbtrzNDGYqHfbOMBXvl1LF85ZD4yBayK2wrAVQpmA==
+  dependencies:
+    "@deepseek-ai/dsh-util-values" "0.2.3-alpha.4"
+    "@deepseek-ai/schemastery" "~3.20.0-alpha.3"
+
+"@deepseek-ai/dsh-subprocess@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-subprocess/-/dsh-subprocess-0.2.3-alpha.4.tgz"
+  integrity sha512-U3CFvQx8KV5MvTukTqfsrXMPAIPTvPtxwXHSRduF9yW+P3mrbcolLOsYbJOKn7KAtp5JS78uMhvxAfzI9b9+/A==
+
+"@deepseek-ai/dsh-timeout@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-timeout/-/dsh-timeout-0.2.3-alpha.4.tgz"
+  integrity sha512-uLbCxowL4R7L35yuLx364RWUTY1+I1bXfjAxANqWcMu0EUInfSdtqajYMWEJ0P5zFajU0AU7nHSVF5v4seJAVA==
+
+"@deepseek-ai/dsh-typert-protocol@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-typert-protocol/-/dsh-typert-protocol-0.2.3-alpha.4.tgz"
+  integrity sha512-tov0Q1Ay2/KR2cZRKqBs0vLRR9/hfYlhc7Bb5ATXd32LTzRARto7s9j4WVg1kSctUcV110YjX0i3DLIbphxpRQ==
+  dependencies:
+    "@deepseek-ai/dsh-brand" "0.2.3-alpha.4"
+    "@deepseek-ai/dsh-util-values" "0.2.3-alpha.4"
+    zod "4.6.6"
+
+"@deepseek-ai/dsh-util-crypto@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-util-crypto/-/dsh-util-crypto-0.2.3-alpha.4.tgz"
+  integrity sha512-jT3Wam1sgcZGSmjn91E98jSLgSXd7bjveUVTuAqiqCos6QceUlwijJHTbAORo6I1t9pyf3CyeLAnLaLIEZVFNQ==
+
+"@deepseek-ai/dsh-util-values@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-util-values/-/dsh-util-values-0.2.3-alpha.4.tgz"
+  integrity sha512-nSZaMhzVoKspe/vuE3BCHa+LgvT074YIhgYFK4ZlEGeWQaF6pWBzV4yEFFTyGDiN06syt4lnhDYALKdBEry1WQ==
+
+"@deepseek-ai/dsh-win32-process@0.2.3-alpha.4":
+  version "0.2.3-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/dsh-win32-process/-/dsh-win32-process-0.2.3-alpha.4.tgz"
+  integrity sha512-ytqTDcNSj+Fv/IGILa+zhaVP5mlmCDhwWnpQAU0vHXYOWHr1zUuFjXsa6Rf7HE5BlqpW4B0DivTtt9H2xyAG1g==
+  dependencies:
+    "@deepseek-ai/dsh-lazy-require" "0.2.3-alpha.4"
+    koffi "3.1.1"
+
+"@deepseek-ai/schemastery@~3.20.0-alpha.3":
+  version "3.20.0-alpha.4"
+  resolved "https://registry.npmjs.org/@deepseek-ai/schemastery/-/schemastery-3.20.0-alpha.4.tgz"
+  integrity sha512-ZiE7Itbt1Xc9iptJR37fJfbp4vs3Pxmn00fxxsBlCJwV4ZjCCgOn20+xxBqtJi1B6Sqylbp3HthhOCs9DvFtfA==
+  dependencies:
+    "@deepseek-ai/cosmokit" "~1.10.0-alpha.4"
+    "@standard-schema/spec" "^1.1.0"
+
 "@esbuild/darwin-arm64@0.28.1":
   version "0.28.1"
   resolved "https://registry.npmjs.org/@esbuild/darwin-arm64/-/darwin-arm64-0.28.1.tgz"
@@ -196,6 +312,11 @@
   version "9.0.0"
   resolved "https://registry.npmjs.org/@isaacs/cliui/-/cliui-9.0.0.tgz"
   integrity sha512-AokJm4tuBHillT+FpMtxQ60n8ObyXBatq7jD2/JA9dxbDDokKQm8KMht5ibGzLVU9IJDIKK4TPKgMHEYMn3lMg==
+
+"@koromix/koffi-darwin-arm64@3.1.1":
+  version "3.1.1"
+  resolved "https://registry.npmjs.org/@koromix/koffi-darwin-arm64/-/koffi-darwin-arm64-3.1.1.tgz"
+  integrity sha512-+Dl0zQDh1Wb55AWOn9hp7K30qgkODvrvN+ZNkFOh81Q0oFX/rpJQtocgjAuYk2zFAcajSeVDumkcHMPwnKSXzA==
 
 "@lukeed/ms@^2.0.2":
   version "2.0.2"
@@ -404,6 +525,11 @@
   dependencies:
     "@types/lodash" "^4.17.16"
     lodash "^4.17.21"
+
+"@standard-schema/spec@^1.1.0":
+  version "1.1.0"
+  resolved "https://registry.npmjs.org/@standard-schema/spec/-/spec-1.1.0.tgz"
+  integrity sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==
 
 "@tootallnate/once@1":
   version "1.1.2"
@@ -2365,6 +2491,27 @@ kind-of@^6.0.0, kind-of@^6.0.2:
   resolved "https://registry.npmjs.org/kind-of/-/kind-of-6.0.3.tgz"
   integrity sha512-dcS1ul+9tmeD95T+x28/ehLgd9mENa3LsvDTtzm3vyBEO7RPptvAD+t44WVXaUjTBRcrpFeFlC8WCruUR456hw==
 
+koffi@3.1.1:
+  version "3.1.1"
+  resolved "https://registry.npmjs.org/koffi/-/koffi-3.1.1.tgz"
+  integrity sha512-mRX6AMeeKCxSOeOopqAcLAl5jcNvge7NAG8l7rF/8gGJATI0tdHFYjteIdE0mGOtWdsrJOij+PjnP8Q9c1gwgA==
+  optionalDependencies:
+    "@koromix/koffi-darwin-arm64" "3.1.1"
+    "@koromix/koffi-darwin-x64" "3.1.1"
+    "@koromix/koffi-freebsd-arm64" "3.1.1"
+    "@koromix/koffi-freebsd-ia32" "3.1.1"
+    "@koromix/koffi-freebsd-x64" "3.1.1"
+    "@koromix/koffi-linux-arm64" "3.1.1"
+    "@koromix/koffi-linux-ia32" "3.1.1"
+    "@koromix/koffi-linux-loong64" "3.1.1"
+    "@koromix/koffi-linux-riscv64" "3.1.1"
+    "@koromix/koffi-linux-x64" "3.1.1"
+    "@koromix/koffi-openbsd-ia32" "3.1.1"
+    "@koromix/koffi-openbsd-x64" "3.1.1"
+    "@koromix/koffi-win32-arm64" "3.1.1"
+    "@koromix/koffi-win32-ia32" "3.1.1"
+    "@koromix/koffi-win32-x64" "3.1.1"
+
 levn@^0.4.1:
   version "0.4.1"
   resolved "https://registry.npmjs.org/levn/-/levn-0.4.1.tgz"
@@ -3607,6 +3754,9 @@ shebang-regex@^3.0.0:
   resolved "https://registry.npmjs.org/shebang-regex/-/shebang-regex-3.0.0.tgz"
   integrity sha512-7++dFhtcx3353uBaq8DDR4NuxBetBzC7ZQOhmTQInHEd6bSrXdiEyzCvG07Z44UYdLShWUyXt5M/yhz8ekcb1A==
 
+"shell-sandbox@file:../../../packages/shell-sandbox":
+  resolved "file:../../../packages/shell-sandbox"
+
 shimmer@^1.2.0:
   version "1.2.1"
   resolved "https://registry.npmjs.org/shimmer/-/shimmer-1.2.1.tgz"
@@ -4033,6 +4183,11 @@ undici@^7.10.0:
   resolved "https://registry.npmjs.org/undici/-/undici-7.11.0.tgz"
   integrity sha512-heTSIac3iLhsmZhUCjyS3JQEkZELateufzZuBaVM5RHXdSBMb1LPMQf5x+FH7qjsZYDP0ttAc3nnVpUB+wYbOg==
 
+undici@8.12.4:
+  version "8.12.4"
+  resolved "https://registry.npmjs.org/undici/-/undici-8.12.4.tgz"
+  integrity sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==
+
 unique-filename@^1.1.1:
   version "1.1.1"
   resolved "https://registry.npmjs.org/unique-filename/-/unique-filename-1.1.1.tgz"
@@ -4248,6 +4403,11 @@ yallist@^4.0.0:
   resolved "https://registry.npmjs.org/yallist/-/yallist-4.0.0.tgz"
   integrity sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==
 
+yaml@^2.4.2:
+  version "2.9.1"
+  resolved "https://registry.npmjs.org/yaml/-/yaml-2.9.1.tgz"
+  integrity sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==
+
 yargs-parser@^20.2.2:
   version "20.2.9"
   resolved "https://registry.npmjs.org/yargs-parser/-/yargs-parser-20.2.9.tgz"
@@ -4275,3 +4435,8 @@ zod@^3.23.8:
   version "3.25.72"
   resolved "https://registry.npmjs.org/zod/-/zod-3.25.72.tgz"
   integrity sha512-Cl+fe4dNL4XumOBNBsr0lHfA80PQiZXHI4xEMTEr8gt6aGz92t3lBA32e71j9+JeF/VAYvdfBnuwJs+BMx/BrA==
+
+zod@4.6.6:
+  version "4.6.6"
+  resolved "https://registry.npmjs.org/zod/-/zod-4.6.6.tgz"
+  integrity sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==
