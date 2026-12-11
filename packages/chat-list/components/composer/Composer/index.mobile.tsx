@@ -7,7 +7,8 @@
  * or enterprise bundles.
  *
  * Differences vs desktop:
- * - Single-row pill: [+] [textarea] [send]; textarea auto-grows 1 -> ~5 lines.
+ * - Two-row card: row 1 is the auto-growing input (1 -> ~5 lines), row 2 is
+ *   the toolbar: `+` menu on the left, rightActions + send on the right.
  * - All low-frequency actions (skills, upload, leftActions, Enter mode)
  *   live in the `+` bottom sheet (PlusSheet).
  * - Soft-keyboard Enter: default newline; toggling "Enter to send" in the
@@ -30,6 +31,7 @@ import { SendButton } from './SendButton';
 import { Action } from './Action';
 import { FileList } from './FileList';
 import { PlusSheet } from './PlusSheet';
+import { Plus } from 'lucide-react';
 
 export type InputType = 'voice' | 'text';
 
@@ -219,17 +221,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             </div>
           )}
           <FileList fileList={fileList} onFileRemove={onFileRemove} />
-          <div className="flex min-h-11 items-end rounded-[22px] border border-primary bg-white px-1 py-1 dark:border-border dark:bg-secondary">
-            <button
-              type="button"
-              title={t('base:common.more', 'More')}
-              aria-label={t('base:common.more', 'More')}
-              aria-expanded={menuOpen}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-muted-foreground"
-              onClick={() => setMenuOpen(true)}
-            >
-              <Plus className="h-5 w-5" />
-            </button>
+          <div className="flex flex-col rounded-[18px] border border-primary bg-white px-1.5 py-1 dark:border-border dark:bg-secondary">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -240,18 +232,34 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               onKeyDown={handleKeyDown}
               onChange={(e) => onChange?.(e.target.value, e)}
               // text-base (16px) keeps iOS Safari from zooming on focus.
-              className="min-h-9 flex-1 resize-none border-none bg-transparent px-1 py-2 text-base leading-5 text-foreground placeholder:text-gray-400 focus:outline-none focus:border-none disabled:opacity-60"
+              className="flex-1 resize-none border-none bg-transparent px-1 py-2 text-base leading-5 text-foreground placeholder:text-gray-400 focus:outline-none focus:border-none disabled:opacity-60"
               style={{ maxHeight: TEXTAREA_MAX_HEIGHT }}
             />
-            {(rightActions || []).map((action, index: number) => (
-              <Action key={index} className="h-9 shrink-0 px-0.5" {...action} />
-            ))}
-            <SendButton
-              onClick={handleSendClick}
-              disabled={!(text || fileList.length > 0)}
-              isStopping={isStopping}
-              className="h-9 w-9 shrink-0"
-            />
+            <div className="flex min-h-9 items-center justify-between">
+              <div className="flex items-center">
+                <button
+                  type="button"
+                  title={t('base:common.more', 'More')}
+                  aria-label={t('base:common.more', 'More')}
+                  aria-expanded={menuOpen}
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-muted-foreground"
+                  onClick={() => setMenuOpen(true)}
+                >
+                  <Plus className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex items-center">
+                {(rightActions || []).map((action, index: number) => (
+                  <Action key={index} className="h-9 shrink-0 px-0.5" {...action} />
+                ))}
+                <SendButton
+                  onClick={handleSendClick}
+                  disabled={!(text || fileList.length > 0)}
+                  isStopping={isStopping}
+                  className="h-9 w-9 shrink-0"
+                />
+              </div>
+            </div>
           </div>
           <div className="pb-safe" />
         </div>
