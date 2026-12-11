@@ -240,7 +240,7 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
             </div>
           )}
           <FileList fileList={fileList} onFileRemove={onFileRemove} />
-          <div className="flex flex-col rounded-[18px] border border-primary bg-white px-1.5 py-1 dark:border-border dark:bg-secondary">
+          <div className="flex flex-col rounded-[18px] border border-primary bg-white px-1 py-1 dark:border-border dark:bg-secondary">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -254,14 +254,14 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               className="flex-1 resize-none border-none bg-transparent px-1 py-2 text-base leading-5 text-foreground placeholder:text-gray-400 focus:outline-none focus:border-none disabled:opacity-60"
               style={{ maxHeight: TEXTAREA_MAX_HEIGHT }}
             />
-            <div className="flex min-h-9 items-center justify-between">
+            <div className="flex min-h-8 items-center justify-between">
               <div className="flex items-center">
                 <button
                   type="button"
                   title={t('base:common.more', 'More')}
                   aria-label={t('base:common.more', 'More')}
                   aria-expanded={menuOpen}
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-muted-foreground"
+                  className="-ml-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-500 dark:text-muted-foreground"
                   onClick={() => setMenuOpen(true)}
                 >
                   <Plus className="h-5 w-5" />
@@ -272,13 +272,13 @@ export const Composer = React.forwardRef<ComposerHandle, ComposerProps>(
               </div>
               <div className="flex items-center">
                 {(rightActions || []).map((action, index: number) => (
-                  <Action key={index} className="h-9 shrink-0 px-0.5" {...action} />
+                  <Action key={index} className="h-8 shrink-0 px-0.5" {...action} />
                 ))}
                 <SendButton
                   onClick={handleSendClick}
                   disabled={!(text || fileList.length > 0)}
                   isStopping={isStopping}
-                  className="h-9 w-9 shrink-0"
+                  className="h-8 w-8 shrink-0"
                 />
               </div>
             </div>
