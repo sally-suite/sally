@@ -78,6 +78,15 @@ require('./bundle');
   // Write a small wrapper that loads the bundle
   fs.writeFileSync(path.join(outDir, 'app.js'), bundleContent);
 
+  // Ship the Windows ACL sandbox runner next to bundle.js: the bundled
+  // shell-sandbox resolves it as <bundleDir>/win32-acl-runner.mjs (its
+  // __dirname is the bundle's dist dir at runtime).
+  const aclRunnerSrc = path.join(__dirname, '../../packages/shell-sandbox/win32-acl-runner.mjs');
+  if (fs.existsSync(aclRunnerSrc)) {
+    fs.copyFileSync(aclRunnerSrc, path.join(outDir, 'win32-acl-runner.mjs'));
+    console.log('📋 Copied win32-acl-runner.mjs into dist');
+  }
+
   console.log('\n✅ Bundle complete!');
   console.log(`   Bundle size: ${getDirSize(path.join(outDir, 'bundle.js'))}`);
 

@@ -33,6 +33,26 @@ const EXTERNAL_MODULES = [
   '@napi-rs/canvas-darwin-x64',
   '@napi-rs/canvas-win32-x64-msvc',
   '@napi-rs/canvas-linux-x64-gnu',
+  // Windows ACL sandbox runtime (shell-sandbox code is bundled, but the DSH
+  // ACL runner library is resolved at runtime via require.resolve from the
+  // bundle and spawns as a subprocess; koffi carries its .node binary).
+  '@deepseek-ai/dsh-sandbox-windows-acl',
+  '@deepseek-ai/dsh-subprocess',
+  '@deepseek-ai/dsh-error',
+  '@deepseek-ai/dsh-skill',
+  '@deepseek-ai/dsh-scope',
+  '@deepseek-ai/dsh-llm',
+  '@deepseek-ai/dsh-win32-process',
+  '@deepseek-ai/dsh-lazy-require',
+  '@deepseek-ai/dsh-util-values',
+  '@deepseek-ai/schemastery',
+  '@deepseek-ai/cosmokit',
+  '@deepseek-ai/cordis',
+  'koffi',
+  'yaml',
+  // koffi's native binary ships via this optional platform package (npm may
+  // not install it under the server tree through the file: dep chain).
+  '@koromix/koffi-win32-x64',
 ];
 
 let stats = { deleted: 0, kept: 0, savedBytes: 0 };
@@ -199,7 +219,14 @@ function pruneNodeModules(dir, keepSet) {
         console.log(`  🗑️ Removed: ${item} (${formatBytes(size)})`);
       }
     } catch (err) {
-      // Skip permission errors etc.
+      // lstat itself failing (ENOENT) is the signature of npm reify's broken
+      // junctions (e.g. ".shell-sandbox-fuCDKFmE" left behind by file: deps
+      // + --force): fs cannot lstat them, electron-builder's walk crashes on
+      // them, and the dead-symlink scan below cannot see them either. Force
+      // remove — an unreadable node_modules entry is worthless.
+      fs.rmSync(itemPath, { recursive: true, force: true });
+      stats.deleted++;
+      console.log(`  🗑️ Removed unreadable entry: ${item}`);
     }
   }
 }
@@ -243,6 +270,9 @@ function removeDeadSymlinks(dir) {
     try {
       lstat = fs.lstatSync(full);
     } catch {
+      // Unreadable entry (broken junction): remove best-effort so the
+      // packager never walks into it.
+      try { fs.rmSync(full, { recursive: true, force: true }); deadSymlinks++; } catch {}
       continue;
     }
     if (lstat.isSymbolicLink()) {

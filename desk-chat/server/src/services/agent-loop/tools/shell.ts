@@ -241,12 +241,14 @@ Use this for file system operations (create/modify/delete files and directories)
       `${[...RC_SOURCES].filter(Boolean).map((f) => `[ -f ${f} ] && . ${f} 2>/dev/null;`).join(' ')} ${command}`;
 
     // Windows: kernel-confine via the DSH ACL runner — writes fenced to the
-    // project directory (or ~/.Sally) + private temp. Null (package missing,
-    // SHELL_WIN_ACL=off, workspace gone) → honest fallback to the plain path.
+    // writable roots (project directory + ~/.Sally workspace, the same union
+    // the JS-layer path fence enforces for file tools) + private temp. Null
+    // (package missing, SHELL_WIN_ACL=off, no existing root) → honest
+    // fallback to the plain path.
     const win32Confined = isWindows
       ? buildWin32AclSpawn({
           command: loginCommand,
-          workspace: getProjectRoot() ?? SALLY_ROOT,
+          workspaces: [getProjectRoot(), SALLY_ROOT],
           cwd,
           baseEnv: getEncodingEnv(),
         })

@@ -28,9 +28,9 @@ import {
 
 export { probeLandlock, isLandlockAvailable, wrapWithLandlock } from './landlock';
 export { probeSeatbelt, isSeatbeltAvailable, wrapWithSeatbelt } from './seatbelt';
-import { resolveWin32AclRunner } from './win32-acl';
+import { resolveWin32AclLaunch } from './win32-acl';
 export {
-  resolveWin32AclRunner,
+  resolveWin32AclLaunch,
   assembleRunnerArgs,
   buildWin32AclSpawn,
   type Win32AclSpawn,
@@ -93,7 +93,7 @@ export function confineCommand(
 export function isSandboxAvailable(): boolean {
   if (process.platform === 'linux') return isLandlockAvailable();
   if (process.platform === 'darwin') return isSeatbeltAvailable();
-  if (process.platform === 'win32') return resolveWin32AclRunner() !== null;
+  if (process.platform === 'win32') return resolveWin32AclLaunch() !== null;
   return false;
 }
 
