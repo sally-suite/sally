@@ -2,6 +2,10 @@ import { FastifyInstance } from 'fastify';
 import Project from '../models/projects';
 import { getDefaultProjectConfig, updateDefaultProjectConfig, resolveDefaultProjectRoot } from '../utils/default-project-config';
 import { localDeskRecordEmail } from '../utils/local-data-scope';
+import {
+  readProjectContentSources,
+  writeProjectContentSources,
+} from '../utils/project-content-sources-store';
 
 /**
  * 默认项目「读时合成」出的列表首行（不落库）。
@@ -155,4 +159,29 @@ export async function projectRoutes(fastify: FastifyInstance) {
     data: { available: false, message: 'Use frontend folder picker (input[webkitdirectory] or manual path input)' },
     message: '',
   }));
+
+  // POST /api/project/get_content_sources — optional per-project integrations (wiki, zotero, …)
+  fastify.post('/get_content_sources', async (request, reply) => {
+    const { project_id: projectIdRaw } = request.body as { project_id?: number };
+    const projectId = Number(projectIdRaw);
+    if (!Number.isFinite(projectId) || projectId < 0) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid project_id' });
+    }
+    const plugins = await readProjectContentSources(projectId);
+    return { code: 0, data: { plugins }, message: '' };
+  });
+
+  // POST /api/project/set_content_sources
+  fastify.post('/set_content_sources', async (request, reply) => {
+    const body = request.body as { project_id?: number; plugins?: unknown };
+    const projectId = Number(body.project_id);
+    if (!Number.isFinite(projectId) || projectId < 0) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid project_id' });
+    }
+    if (!Array.isArray(body.plugins)) {
+      return reply.code(400).send({ code: 400, data: null, message: 'plugins must be an array' });
+    }
+    await writeProjectContentSources(projectId, body.plugins as any);
+    return { code: 0, data: { ok: true }, message: '' };
+  });
 }

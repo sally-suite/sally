@@ -78,6 +78,8 @@ export interface DataContextItem {
     data: any;
     /** Model hint explaining how to interpret this context */
     hint?: string;
+    /** Optional project content source instance (wiki / zotero plugin install). */
+    sourceInstanceId?: string;
 }
 
 export type IToolFunction = (args: {

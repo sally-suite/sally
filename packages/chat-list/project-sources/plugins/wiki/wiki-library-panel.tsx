@@ -7,11 +7,12 @@ import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
 
-function buildWikiContext(pagePaths: string[]): DataContextItem[] {
+function buildWikiContext(pagePaths: string[], sourceInstanceId: string): DataContextItem[] {
     return pagePaths.map((pagePath) => {
         const fullPath = `wiki/${pagePath}`;
         return {
             type: 'wiki_page',
+            sourceInstanceId,
             data: { path: fullPath },
             hint: `The following project wiki page is being referenced: ${fullPath}. You can read it using file tools.`,
         };
@@ -19,7 +20,7 @@ function buildWikiContext(pagePaths: string[]): DataContextItem[] {
 }
 
 export default function WikiLibraryPanel(props: SourceLibraryPanelProps) {
-    const { onClose, onOpenProjectFilePreview, previewLoadingPath } = props;
+    const { instance, onClose, onOpenProjectFilePreview } = props;
     const { t } = useTranslation(['base']);
     const { mergeDataContextItems } = useChatState();
     const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
@@ -35,7 +36,7 @@ export default function WikiLibraryPanel(props: SourceLibraryPanelProps) {
 
     const handleAddWikiToChat = useCallback(() => {
         if (selectedWikiPages.size === 0) return;
-        mergeDataContextItems?.(buildWikiContext(Array.from(selectedWikiPages)));
+        mergeDataContextItems?.(buildWikiContext(Array.from(selectedWikiPages), instance.id));
         setSelectedWikiPages(new Set());
     }, [mergeDataContextItems, selectedWikiPages]);
 

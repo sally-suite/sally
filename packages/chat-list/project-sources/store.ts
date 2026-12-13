@@ -35,9 +35,21 @@ export function loadProjectSourcePlugins(projectRef: string): ProjectSourceInsta
     }
 }
 
-function persist(projectRef: string, plugins: ProjectSourceInstance[]): void {
+export function persistProjectSourcePlugins(projectRef: string, plugins: ProjectSourceInstance[]): void {
+    if (typeof window === 'undefined') return;
     localStorage.setItem(storageKey(projectRef), JSON.stringify(plugins));
     window.dispatchEvent(new CustomEvent(PROJECT_SOURCES_CHANGED_EVENT, { detail: { projectRef } }));
+}
+
+function persist(projectRef: string, plugins: ProjectSourceInstance[]): void {
+    persistProjectSourcePlugins(projectRef, plugins);
+}
+
+export class ProjectSourceConflictError extends Error {
+    constructor(typeId: string) {
+        super(`Project already has source type: ${typeId}`);
+        this.name = 'ProjectSourceConflictError';
+    }
 }
 
 export function addProjectSourcePlugin(
@@ -46,6 +58,9 @@ export function addProjectSourcePlugin(
     options?: { title?: string; config?: Record<string, unknown> },
 ): ProjectSourceInstance {
     const list = loadProjectSourcePlugins(projectRef);
+    if (list.some((p) => p.typeId === typeId)) {
+        throw new ProjectSourceConflictError(typeId);
+    }
     const created = newInstance(typeId, list.length);
     if (options?.title) created.title = options.title;
     if (options?.config) created.config = options.config;

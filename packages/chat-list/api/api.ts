@@ -66,6 +66,8 @@ const api = {
   getDefaultProject: 'GET /project/default_project',
   removeProject: 'POST /project/remove_project',
   updateProject: 'POST /project/update_project',
+  getProjectContentSources: 'POST /project/get_content_sources',
+  setProjectContentSources: 'POST /project/set_content_sources',
   addProjectMember: 'POST /project/members/add',
   removeProjectMember: 'POST /project/members/remove',
   getProjectMembers: 'GET /project/members',

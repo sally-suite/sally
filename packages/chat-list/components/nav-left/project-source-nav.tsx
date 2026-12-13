@@ -13,6 +13,7 @@ import {
 } from 'chat-list/utils/chat-project-path';
 import type { IProject } from 'chat-list/types/api/user';
 import AddProjectSourceDialog from './add-project-source-dialog';
+import { useAlert } from 'chat-list/components/ui/use-alert';
 
 interface ProjectSourceNavProps {
     project: IProject;
@@ -26,7 +27,20 @@ export default function ProjectSourceNav(props: ProjectSourceNavProps) {
     const location = useLocation();
     const { t } = useTranslation(['base']);
     const { plugins, removePlugin } = useProjectSourcePlugins();
+    const { showAlert } = useAlert();
     const [addOpen, setAddOpen] = useState(false);
+
+    const confirmRemove = (inst: { id: string; typeId: string; title?: string }, onDone: () => void) => {
+        const plugin = getProjectSourcePlugin(inst.typeId);
+        const name = inst.title || t(plugin?.meta.labelKey ?? 'common.files', inst.typeId);
+        showAlert({
+            title: t('desk.remove_source_title', 'Remove source'),
+            description: t('desk.remove_source_desc', 'Remove "{{name}}" from this project? You can add it again later.', { name }),
+            confirmText: t('common.remove', 'Remove'),
+            cancelText: t('common.cancel', 'Cancel'),
+            onConfirm: onDone,
+        });
+    };
 
     if (!expanded) return null;
 
@@ -77,8 +91,10 @@ export default function ProjectSourceNav(props: ProjectSourceNavProps) {
                             onNavigate={() => go(path)}
                             onRemove={() => {
                                 const wasActive = active;
-                                void removePlugin(inst.id).then(() => {
-                                    if (wasActive) go(home);
+                                confirmRemove(inst, () => {
+                                    void removePlugin(inst.id).then(() => {
+                                        if (wasActive) go(home);
+                                    });
                                 });
                             }}
                         />

@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import useChatState from 'chat-list/hook/useChatState';
 import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
+import { ProjectSourceConflictError } from 'chat-list/project-sources/store';
+import { useAlert } from 'chat-list/components/ui/use-alert';
 import { listCatalogPlugins } from 'chat-list/project-sources/registry';
 import { loadProjectSourcePlugins } from 'chat-list/project-sources/store';
 import type { ProjectSourceBuild } from 'chat-list/project-sources/types';
@@ -32,6 +34,7 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
     const { t } = useTranslation(['base']);
     const { currentProject } = useChatState();
     const { projectRef, addPlugin } = useProjectSourcePlugins();
+    const { showAlert } = useAlert();
     const build = detectBuild();
 
     const catalog = useMemo(() => {
@@ -53,6 +56,14 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
             onOpenChange(false);
             onAdded?.(instance.id, typeId);
         } catch (e) {
+            if (e instanceof ProjectSourceConflictError) {
+                showAlert({
+                    title: t('desk.source_already_added', 'Already added'),
+                    description: t('desk.source_already_added_desc', 'This project already has that source. Remove it first to re-add.'),
+                    confirmText: t('common.got_it', 'Got it'),
+                });
+                return;
+            }
             console.error('add project source failed', e);
         }
     };
