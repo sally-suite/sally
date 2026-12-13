@@ -14,6 +14,7 @@ import { ShellApprovalCard } from 'chat-list/components/card-shell-approval';
 import { CardError } from 'chat-list/components/card-error';
 import { getPermissionMode } from 'chat-list/components/permission-mode-select';
 import { canRegisterDeskBrowserTools, DESK_BROWSER_TOOL_NAMES } from 'chat-list/utils/desk-embedded-browser';
+import { dispatchBrowserAgentNavigate } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import i18n from 'chat-list/locales/i18n';
@@ -440,6 +441,12 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
+          if (typeof name === 'string' && name.startsWith('browser_')) {
+            const url = typeof args === 'object' && args && 'url' in args
+              ? String((args as { url?: string }).url ?? '')
+              : undefined;
+            dispatchBrowserAgentNavigate(url || undefined);
+          }
           runningToolCalls += 1;
           setAgentActivity?.(null);
           // Close the pre-tool text bubble; the next text delta (usually the
@@ -510,7 +517,10 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'tool.result': {
-          const { callId, content, isError, durationMs } = event.payload;
+          const { callId, content, isError, durationMs, name } = event.payload;
+          if (!isError && name === 'browser_navigate') {
+            window.dispatchEvent(new CustomEvent('sally:browser-history-changed'));
+          }
           runningToolCalls = Math.max(0, runningToolCalls - 1);
           const handle = toolCards.get(callId);
           if (handle) {

@@ -19,6 +19,6 @@ registerProjectSourcePlugin({
     },
     LibraryPanel: BrowserLibraryPanel,
     onUninstall: async () => {
-        // WebContents lifecycle is tied to agent session; no persistent data in v0.
+        // Keep project browser/ folder (history.txt) — same as wiki/ on remove.
     },
 });

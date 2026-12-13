@@ -183,6 +183,8 @@ const api = {
   zoteroSaveConfig: 'POST /zotero/config',
   zoteroSaveLink: 'POST /zotero/link',
   zoteroPing: 'POST /zotero/ping',
+  browserHistoryList: 'GET /browser/history',
+  browserNavigate: 'POST /browser/navigate',
   zoteroGroups: 'POST /zotero/groups',
   zoteroCollections: 'POST /zotero/collections',
   zoteroItems: 'POST /zotero/items',

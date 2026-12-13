@@ -10,6 +10,8 @@ import {
   browserSnapshot,
   isBrowserBridgeAvailable,
 } from '../../../lib/browser-bridge/client';
+import { appendBrowserHistory } from '../../../lib/browser-history/store';
+import { getProjectRoot } from './fs';
 
 const BRIDGE_UNAVAILABLE_MSG =
   'Embedded browser bridge is not available. Use the Sally desktop app (not the web client), switch to a local project backend, add a Browser content source and open its panel, then fully quit and relaunch Sally so the local bridge starts. Do not use shell/open to substitute for browser_navigate.';
@@ -24,7 +26,7 @@ registerTool({
   definition: {
     name: 'browser_navigate',
     description:
-      'Open a URL in the user\'s embedded Agent browser panel (same view they see in the Sally window). Only http/https. Use browser_snapshot afterward to read page content.',
+      'Open a URL in the user\'s embedded Agent browser panel (same view they see in the Sally window). Only http/https. Appends to project browser/history.txt. Use browser_snapshot afterward to read page content.',
     parameters: {
       type: 'object',
       properties: {
@@ -43,7 +45,16 @@ registerTool({
     const url = String(args.url ?? '').trim();
     if (!url) return 'Error: url is required';
     try {
-      return await browserNavigate(sessionId, url);
+      const out = await browserNavigate(sessionId, url);
+      const projectRoot = getProjectRoot();
+      if (projectRoot) {
+        const titleMatch = out.match(/\(([^)]+)\)/);
+        await appendBrowserHistory(projectRoot, {
+          url,
+          title: titleMatch?.[1],
+        }).catch(() => undefined);
+      }
+      return out;
     } catch (err) {
       return `Error: ${err instanceof Error ? err.message : String(err)}`;
     }

@@ -776,7 +776,7 @@ FileListViewer 若短期保留 Tab：Tab 切换时 `navigate` 到对应路由，
 2. 构建入口增加 side-effect `import`
 3. 若允许每项目多个浏览器配置：设 `allowMultiple: true`，Catalog 允许多次 `POST` 同一 `typeId`
 4. 企业租户策略：`allowedTypeIds` 限制 Catalog（服务端），客户端 `isAvailableInCatalog` 读策略缓存
-5. 浏览器插件：`LibraryPanel` = `AgentBrowserPanel`（desk Phase 0）；`PreviewPanel` 与库同屏；交互工具见 `desk-chat/docs/agent-embedded-browser.md`
+5. 浏览器插件（desk）：`LibraryPanel` = 左侧 `browser/history.txt` 列表 + 右侧 `AgentBrowserPanel`；访问记录纯文本落盘；Agent `browser_*` 自动跳转 Browser 来源；见 `desk-chat/docs/agent-embedded-browser.md`
 
 ---
 

@@ -15,6 +15,7 @@ import { registerServerCard, getServerCard } from 'chat-list/components/card-reg
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import { canRegisterDeskBrowserTools, DESK_BROWSER_TOOL_NAMES } from 'chat-list/utils/desk-embedded-browser';
+import { dispatchBrowserAgentNavigate } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import i18n from 'chat-list/locales/i18n';
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
@@ -360,6 +361,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
+          if (typeof name === 'string' && name.startsWith('browser_')) {
+            const url = typeof args === 'object' && args && 'url' in args
+              ? String((args as { url?: string }).url ?? '')
+              : undefined;
+            dispatchBrowserAgentNavigate(url || undefined);
+          }
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
           textId = '';

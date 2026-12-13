@@ -291,3 +291,14 @@ Renderer (.desk.tsx)
 | 工具列表无 `browser_*` | 当前 scope 非 local 或非 Electron | 预期行为：`canRegisterDeskBrowserTools()` 为 false |
 
 实现：`browser-bridge.json` 落盘 + server 读文件兜底；`GET /api/browser-bridge/status`；带 `browser_*` 的 run 强制 `useLocalScope`（`desk-embedded-browser.ts`）。
+
+### 项目 `browser/` 历史（收藏夹式）
+
+| 路径 | 说明 |
+|------|------|
+| `browser/history.txt` | 纯文本，一行一次访问：`[ISO8601] URL — 标题`；`browser_navigate` 与面板点击打开时追加 |
+| `browser/README.txt` | 格式说明（首次访问自动创建） |
+
+- **Browser 来源面板**：左侧历史列表 + 关键字搜索 + 点击在内嵌区打开；右侧 `WebContentsView`。
+- **Agent**：`browser_*` 触发时自动跳转到 Browser 来源路由（`BrowserNavigateHost`），便于未打开面板时也能 layout + 操控。
+- **API**：`GET /api/browser/history?projectId=&q=`，`POST /api/browser/navigate`（UI 点击用）。
