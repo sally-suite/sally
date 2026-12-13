@@ -804,54 +804,18 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             <FolderOpen className="h-3.5 w-3.5" />
                             {t('common.files', 'Files')}
                         </Button>
-                        {!pickMode && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setActiveTab('wiki')}
-                                style={{ WebkitAppRegion: 'no-drag' as any }}
-                                className={cn(
-                                    'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                    activeTab === 'wiki'
-                                        ? 'border-primary text-primary'
-                                        : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
-                                )}
-                            >
-                                <BookOpen className="h-3.5 w-3.5" />
-                                {t('common.wiki', 'Wiki')}
-                            </Button>
-                        )}
-                        {!isRemoteProject && !pickMode && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setActiveTab('zotero')}
-                                style={{ WebkitAppRegion: 'no-drag' as any }}
-                                className={cn(
-                                    'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                    activeTab === 'zotero'
-                                        ? 'border-primary text-primary'
-                                        : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
-                                )}
-                            >
-                                <Library className="h-3.5 w-3.5" />
-                                {t('common.zotero', 'Zotero')}
-                            </Button>
-                        )}
                         <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
                             {currentProject?.path && (
                                 <button
                                     onClick={() => {
-                                        const folderPath = activeTab === 'wiki'
-                                            ? currentProject.path + '/wiki'
-                                            : currentProject.path;
+                                        const folderPath = currentProject.path;
                                         api.fileOpen({
                                             projectId: currentProject?.id,
                                             filePath: folderPath,
                                         });
                                     }}
                                     className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
-                                    title={activeTab === 'wiki' ? t('common.open_wiki_folder', 'Open Wiki Folder') : t('common.open_project_folder', 'Open Project Folder')}
+                                    title={t('common.open_project_folder', 'Open Project Folder')}
                                 >
                                     <ExternalLink className="h-4 w-4" />
                                 </button>
@@ -877,7 +841,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         </div>
                     </div>
 
-                    {activeTab === 'files' ? (
                     <div className="flex flex-col flex-1 overflow-auto">
                         {/* Shared: upload + search + filter */}
                         <FileListHeader
@@ -943,22 +906,9 @@ export default function FileListViewer(props: IFileListViewerProps) {
 
 
                     </div>
-                    ) : activeTab === 'wiki' ? (
-                        <WikiTab
-                            onPreviewFile={onPreviewFile}
-                            selectedPages={selectedWikiPages}
-                            onToggleSelectPage={toggleWikiPageSelection}
-                        />
-                    ) : !isRemoteProject && activeTab === 'zotero' ? (
-                        <ZoteroTab
-                            onPreviewFile={onPreviewFile}
-                            selectedItems={new Set(selectedZoteroItems.keys())}
-                            onToggleSelectItem={toggleZoteroItemSelection}
-                        />
-                    ) : null}
 
-                    {/* Footer: Add to chat (files tab only) */}
-                    {activeTab === 'files' && (selectedFiles.size > 0 || selectedFolderPaths.length > 0) && (
+                    {/* Footer: Add to chat */}
+                    {(selectedFiles.size > 0 || selectedFolderPaths.length > 0) && (
                         <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
                             <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
                                 {selectedFolderPaths.length > 0
@@ -1015,62 +965,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
                         </div>
                     )}
 
-                    {activeTab === 'wiki' && selectedWikiPages.size > 0 && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
-                            <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
-                                {t('common.selected_count_pages', 'Selected {{count}} pages', { count: selectedWikiPages.size })}
-                            </div>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant="default"
-                                    size="sm"
-                                    className="flex-1 h-8"
-                                    onClick={handleAddWikiToChat}
-                                >
-                                    {t('common.add_to_chat', 'Add to chat')}
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="flex-1 h-8"
-                                    onClick={() => setSelectedWikiPages(new Set())}
-                                >
-                                    {t('common.cancel', 'Cancel')}
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-
-                    {activeTab === 'zotero' && selectedZoteroItems.size > 0 && (
-                        <div className="flex-shrink-0 py-2 px-3 border-t dark:border-border space-y-1.5 dark:bg-card">
-                            <div className="text-xs text-gray-500 dark:text-muted-foreground font-medium">
-                                {addingZotero
-                                    ? zoteroProgress
-                                    : t('common.selected_count_references', 'Selected {{count}} references', { count: selectedZoteroItems.size })}
-                            </div>
-                            <div className="flex gap-2">
-                                <Button
-                                    variant="default"
-                                    size="sm"
-                                    className="flex-1 h-8"
-                                    onClick={handleAddZoteroToChat}
-                                    disabled={addingZotero}
-                                >
-                                    {addingZotero && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
-                                    {t('common.add_to_chat', 'Add to chat')}
-                                </Button>
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    className="flex-1 h-8"
-                                    onClick={() => setSelectedZoteroItems(new Map())}
-                                    disabled={addingZotero}
-                                >
-                                    {t('common.cancel', 'Cancel')}
-                                </Button>
-                            </div>
-                        </div>
-                    )}
                 </div>
             ) : (
                 <div className="flex flex-col items-center justify-center flex-1 text-center py-20 dark:bg-card">

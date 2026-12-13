@@ -1,9 +1,15 @@
-import type { ProjectSourceCatalogContext, ProjectSourcePluginMeta } from './types';
+import type { ComponentType } from 'react';
+import type {
+    ProjectSourceCatalogContext,
+    ProjectSourcePluginMeta,
+    SourceLibraryPanelProps,
+} from './types';
 
-/** Full plugin contract — panels wired in later phases (wiki / zotero). */
+/** Full plugin contract — panels wired per type (wiki / zotero / …). */
 export interface ProjectSourcePlugin {
     meta: ProjectSourcePluginMeta;
     isAvailableInCatalog: (ctx: ProjectSourceCatalogContext) => boolean;
+    LibraryPanel: ComponentType<SourceLibraryPanelProps>;
 }
 
 const plugins = new Map<string, ProjectSourcePlugin>();

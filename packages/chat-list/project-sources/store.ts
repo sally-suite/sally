@@ -1,0 +1,89 @@
+import type { ProjectSourceInstance } from './types';
+
+const STORAGE_PREFIX = 'sally_project_sources_v1:';
+
+export const PROJECT_SOURCES_CHANGED_EVENT = 'project_sources_changed';
+
+function storageKey(projectRef: string): string {
+    return `${STORAGE_PREFIX}${projectRef}`;
+}
+
+function newInstance(typeId: string, order: number): ProjectSourceInstance {
+    const now = new Date().toISOString();
+    return {
+        id: typeof crypto !== 'undefined' && crypto.randomUUID
+            ? crypto.randomUUID()
+            : `src_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
+        typeId,
+        enabled: true,
+        order,
+        config: {},
+        createdAt: now,
+        updatedAt: now,
+    };
+}
+
+export function loadProjectSourcePlugins(projectRef: string): ProjectSourceInstance[] {
+    if (typeof window === 'undefined') return [];
+    try {
+        const raw = localStorage.getItem(storageKey(projectRef));
+        if (!raw) return [];
+        const parsed = JSON.parse(raw) as ProjectSourceInstance[];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch {
+        return [];
+    }
+}
+
+function persist(projectRef: string, plugins: ProjectSourceInstance[]): void {
+    localStorage.setItem(storageKey(projectRef), JSON.stringify(plugins));
+    window.dispatchEvent(new CustomEvent(PROJECT_SOURCES_CHANGED_EVENT, { detail: { projectRef } }));
+}
+
+export function addProjectSourcePlugin(
+    projectRef: string,
+    typeId: string,
+    options?: { title?: string; config?: Record<string, unknown> },
+): ProjectSourceInstance {
+    const list = loadProjectSourcePlugins(projectRef);
+    const created = newInstance(typeId, list.length);
+    if (options?.title) created.title = options.title;
+    if (options?.config) created.config = options.config;
+    persist(projectRef, [...list, created]);
+    return created;
+}
+
+export function removeProjectSourcePlugin(projectRef: string, instanceId: string): void {
+    const list = loadProjectSourcePlugins(projectRef).filter((p) => p.id !== instanceId);
+    persist(projectRef, list);
+}
+
+export function updateProjectSourcePlugin(
+    projectRef: string,
+    instanceId: string,
+    patch: Partial<Pick<ProjectSourceInstance, 'title' | 'enabled' | 'order' | 'config'>>,
+): ProjectSourceInstance | null {
+    const list = loadProjectSourcePlugins(projectRef);
+    const idx = list.findIndex((p) => p.id === instanceId);
+    if (idx === -1) return null;
+    const updated: ProjectSourceInstance = {
+        ...list[idx],
+        ...patch,
+        updatedAt: new Date().toISOString(),
+    };
+    const next = [...list];
+    next[idx] = updated;
+    persist(projectRef, next);
+    return updated;
+}
+
+export function findProjectSourcePlugin(
+    projectRef: string,
+    instanceId: string,
+): ProjectSourceInstance | undefined {
+    return loadProjectSourcePlugins(projectRef).find((p) => p.id === instanceId);
+}
+
+export function hasProjectSourceType(projectRef: string, typeId: string): boolean {
+    return loadProjectSourcePlugins(projectRef).some((p) => p.typeId === typeId && p.enabled);
+}

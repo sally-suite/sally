@@ -1,3 +1,4 @@
+import 'chat-list/project-sources/register-builtin.enter';
 import React from 'react';
 
 import { createRoot } from 'react-dom/client';
@@ -16,6 +17,7 @@ import ChatLayout from 'chat-list/pages/chat/layout';
 import ChatWorkspace from 'chat-list/pages/chat/chat-workspace';
 import SkillsWorkspace from 'chat-list/pages/chat/skills-workspace';
 import ProjectFilesWorkspace from 'chat-list/pages/chat/project-files-workspace';
+import PluginLibraryWorkspace from 'chat-list/pages/chat/plugin-library-workspace';
 import DocumentWorkspacePage from 'chat-list/pages/document-workspace';
 import DocumentSharePage from 'chat-list/pages/document-share';
 
@@ -51,13 +53,13 @@ const router = createHashRouter(
                 { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
                 { path: 'skills', element: <SkillsWorkspace /> },
                 { path: 'files', element: <ProjectFilesWorkspace /> },
+                { path: 'source/:instanceId', element: <PluginLibraryWorkspace /> },
                 {
                     path: 'p/:projectId',
                     children: [
                         { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
-                        // Project-scoped files (sidebar project click toggles
-                        // chat ↔ files, mirroring the desk build).
                         { path: 'files', element: <ProjectFilesWorkspace /> },
+                        { path: 'source/:instanceId', element: <PluginLibraryWorkspace /> },
                     ],
                 },
                 { path: ':agent/*', element: <ChatWorkspace editorOpenMode="external" /> },

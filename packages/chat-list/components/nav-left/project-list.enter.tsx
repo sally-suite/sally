@@ -1,6 +1,6 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Folder, Plus, Loader2, Check, Trash2, FolderOpen } from 'lucide-react';
+import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
@@ -9,7 +9,12 @@ import { IProject } from 'chat-list/types/api/user';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePath, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
+import {
+    chatHomePathForProject,
+    isProjectLibraryPath,
+    projectHomeWithActiveView,
+} from 'chat-list/utils/chat-project-path';
+import ProjectSourceNav from './project-source-nav';
 import { sameProject } from 'chat-list/components/composer-context-bar/composer-tab/same-project';
 
 interface IProjectListProps {
@@ -20,7 +25,14 @@ interface IProjectListProps {
 export default function ProjectList(props: IProjectListProps) {
     const { onOpen } = props;
     const location = useLocation();
-    const filesActive = location.pathname.endsWith('/files');
+    const libraryPathActive = isProjectLibraryPath(location.pathname);
+    const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
+
+    useEffect(() => {
+        if (!currentProject || !libraryPathActive) return;
+        const key = `${currentProject.backend || 'local'}:${currentProject.sourceId || ''}:${currentProject.id}`;
+        setExpandedKeys((prev) => new Set(prev).add(key));
+    }, [currentProject, libraryPathActive]);
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -56,7 +68,7 @@ export default function ProjectList(props: IProjectListProps) {
             setCurrentProject(newProject);
         }
         window.dispatchEvent(new CustomEvent('project_changed', { detail: newProject }));
-        navigate(chatHomePath(newProject.id), { replace: true });
+        navigate(chatHomePathForProject(newProject), { replace: true });
     };
 
     const selectProject = async (proj: any) => {
@@ -66,12 +78,11 @@ export default function ProjectList(props: IProjectListProps) {
             const realPath = await fetchDefaultProjectPath();
             resolved = { ...proj, path: realPath };
         }
-        const home = chatHomePath(resolved.id);
-        // Clicking the already-active project toggles between chat and files;
-        // switching to another project keeps the current view (files stays open).
+        const home = chatHomePathForProject(resolved);
         const target = isSameProject
-            ? (filesActive ? home : joinProjectHomePath(home, 'files'))
+            ? home
             : projectHomeWithActiveView(location.pathname, home);
+        setExpandedKeys((prev) => new Set(prev).add(`${resolved.backend || 'local'}:${resolved.sourceId || ''}:${resolved.id}`));
         if (setCurrentProject) {
             setCurrentProject(resolved);
         }
@@ -129,7 +140,7 @@ export default function ProjectList(props: IProjectListProps) {
                             }
                             setCurrentProject(target);
                             window.dispatchEvent(new CustomEvent('project_changed', { detail: target }));
-                            navigate(chatHomePath(target.id), { replace: true });
+                            navigate(chatHomePathForProject(target), { replace: true });
                         }
                     }
                 } catch (error) {
@@ -174,43 +185,71 @@ export default function ProjectList(props: IProjectListProps) {
                             const isDeleting = deletingId === proj.id;
                             const itemName =
                                 proj.id === 0 ? t('common.default_project', 'Default Project') : proj.name;
+                            const rowKey = `${proj.backend || 'local'}:${proj.sourceId || ''}:${proj.id}`;
+                            const expanded = isActive && expandedKeys.has(rowKey);
                             return (
-                                <div
-                                    key={proj.id}
-                                    onClick={() => selectProject(proj)}
-                                    className={cn(
-                                        'group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
-                                        isActive
-                                            ? 'bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground'
-                                            : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
-                                    )}
-                                >
-                                    {isActive && filesActive ? (
-                                        <FolderOpen size={14} className="text-primary" />
-                                    ) : (
-                                        <Folder
-                                            size={14}
-                                            className={cn(isActive ? 'text-primary' : 'text-gray-400 dark:text-muted-foreground')}
+                                <div key={rowKey} className="flex flex-col gap-0.5">
+                                    <div
+                                        onClick={() => selectProject(proj)}
+                                        className={cn(
+                                            'group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
+                                            isActive
+                                                ? 'bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground'
+                                                : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
+                                        )}
+                                    >
+                                        {isActive && libraryPathActive ? (
+                                            <FolderOpen size={14} className="text-primary" />
+                                        ) : (
+                                            <Folder
+                                                size={14}
+                                                className={cn(isActive ? 'text-primary' : 'text-gray-400 dark:text-muted-foreground')}
+                                            />
+                                        )}
+                                        <span className="truncate flex-1">{itemName}</span>
+                                        <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
+                                            {isActive && <Check size={12} className="text-primary group-hover:hidden" />}
+                                            {isActive && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setExpandedKeys((prev) => {
+                                                            const next = new Set(prev);
+                                                            if (next.has(rowKey)) next.delete(rowKey);
+                                                            else next.add(rowKey);
+                                                            return next;
+                                                        });
+                                                    }}
+                                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400"
+                                                >
+                                                    {expanded ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
+                                                </button>
+                                            )}
+                                            {proj.id !== 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => onDeleteProject(proj.id, e)}
+                                                    className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
+                                                    disabled={isDeleting}
+                                                    title={t('common.remove', 'Remove')}
+                                                >
+                                                    {isDeleting ? (
+                                                        <Loader2 className="animate-spin h-3 w-3" />
+                                                    ) : (
+                                                        <Trash2 size={11} />
+                                                    )}
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                    {isActive && (
+                                        <ProjectSourceNav
+                                            project={proj}
+                                            expanded={expanded}
+                                            onOpen={onOpen}
                                         />
                                     )}
-                                    <span className="truncate flex-1">{itemName}</span>
-                                    <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
-                                        {isActive && <Check size={12} className="text-primary" />}
-                                        {proj.id !== 0 && (
-                                            <button
-                                                onClick={(e) => onDeleteProject(proj.id, e)}
-                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
-                                                disabled={isDeleting}
-                                                title={t('common.remove', 'Remove')}
-                                            >
-                                                {isDeleting ? (
-                                                    <Loader2 className="animate-spin h-3 w-3" />
-                                                ) : (
-                                                    <Trash2 size={11} />
-                                                )}
-                                            </button>
-                                        )}
-                                    </div>
                                 </div>
                             );
                         })

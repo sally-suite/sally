@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
 import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
@@ -11,7 +11,13 @@ import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-l
 import { IProject } from 'chat-list/types/api/user';
 import { Badge } from 'chat-list/components/ui/badge';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { chatHomePathForProject, isDefaultProject, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
+import {
+    chatHomePathForProject,
+    isDefaultProject,
+    isProjectLibraryPath,
+    projectHomeWithActiveView,
+} from 'chat-list/utils/chat-project-path';
+import ProjectSourceNav from './project-source-nav';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -27,7 +33,13 @@ export default function ProjectList(props: IProjectListProps) {
     const { onOpen } = props;
     const navigate = useNavigate();
     const location = useLocation();
-    const filesActive = location.pathname.endsWith('/files') || location.pathname === '/files';
+    const libraryPathActive = isProjectLibraryPath(location.pathname);
+    const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
+
+    useEffect(() => {
+        if (!currentProject || !libraryPathActive) return;
+        setExpandedKeys((prev) => new Set(prev).add(projectKey(currentProject)));
+    }, [currentProject, libraryPathActive]);
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -89,26 +101,27 @@ export default function ProjectList(props: IProjectListProps) {
         && (a.backend || 'local') === (b.backend || 'local')
         && (a.sourceId || '') === (b.sourceId || '');
 
+    const toggleExpanded = (key: string) => {
+        setExpandedKeys((prev) => {
+            const next = new Set(prev);
+            if (next.has(key)) next.delete(key);
+            else next.add(key);
+            return next;
+        });
+    };
+
     const selectProject = (proj: IProject) => {
-        const isSameProject = sameProject(currentProject, proj);
         const home = chatHomePathForProject(proj);
-        // Clicking the already-active project toggles between chat and files;
-        // switching to another project keeps the current view (files stays open).
-        // Use joinProjectHomePath: for the default local project home is '/',
-        // so a naive `${home}/files` yields '//files', which matches no route.
-        const target = isSameProject
-            ? (filesActive ? home : joinProjectHomePath(home, 'files'))
+        const target = sameProject(currentProject, proj)
+            ? home
             : projectHomeWithActiveView(location.pathname, home);
-        // Switch backend scope immediately so in-flight API calls hit the right
-        // server; useProjectUrlSync then applies the full project (incl. path).
         applyProjectBackendScope(proj);
         navigate(target);
-        if (!isSameProject) {
+        setExpandedKeys((prev) => new Set(prev).add(projectKey(proj)));
+        if (!sameProject(currentProject, proj)) {
             window.dispatchEvent(new CustomEvent('project_changed', { detail: proj }));
         }
-        if (onOpen) {
-            onOpen(false);
-        }
+        onOpen?.(false);
     };
 
     const onDeleteProject = (proj: IProject, e: React.MouseEvent) => {
@@ -173,74 +186,77 @@ export default function ProjectList(props: IProjectListProps) {
         const isActive = sameProject(currentProject, proj);
         const isDeleting = deletingKey === projectKey(proj);
         const itemName = proj.name;
+        const key = projectKey(proj);
+        const expanded = isActive && expandedKeys.has(key);
         return (
-                                <div
-                                    key={projectKey(proj)}
-                                    onClick={() => selectProject(proj)}
-                                    className={cn(
-                                        "group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150",
-                                        isActive
-                                            ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground"
-                                            : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
-                                    )}
+            <div key={key} className="flex flex-col gap-0.5">
+                <div
+                    onClick={() => selectProject(proj)}
+                    className={cn(
+                        'group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
+                        isActive
+                            ? 'bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground'
+                            : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
+                    )}
+                >
+                    {isActive && libraryPathActive ? (
+                        <FolderOpen size={14} className="text-primary" />
+                    ) : (
+                        <Folder
+                            size={14}
+                            className={cn(isActive ? 'text-primary' : 'text-gray-400 dark:text-muted-foreground')}
+                        />
+                    )}
+                    <span className="truncate flex-1">{itemName}</span>
+                    {proj.backend === 'remote' && proj.shared && (
+                        <Badge variant="outline" className="text-[9px] px-1 py-0 h-4">
+                            {t('desk.shared', 'Shared')}
+                        </Badge>
+                    )}
+                    <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
+                        {isActive && (
+                            <>
+                                <Check size={12} className="text-primary group-hover:hidden" />
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        toggleExpanded(key);
+                                    }}
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary transition-all"
+                                    title={expanded
+                                        ? t('desk.collapse_project_menu', 'Collapse menu')
+                                        : t('desk.expand_project_menu', 'Expand menu')}
                                 >
-                                    {isActive && filesActive ? (
-                                        <FolderOpen
-                                            size={14}
-                                            className="text-primary"
-                                        />
-                                    ) : (
-                                        <Folder
-                                            size={14}
-                                            className={cn(isActive ? "text-primary" : "text-gray-400 dark:text-muted-foreground")}
-                                        />
-                                    )}
-                                    <span className="truncate flex-1">{itemName}</span>
-                                    {proj.backend === 'remote' && proj.shared && (
-                                        <Badge variant="outline" className="text-[9px] px-1 py-0 h-4">
-                                            {t('desk.shared', 'Shared')}
-                                        </Badge>
-                                    )}
-                                    <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
-                                        {isActive && (
-                                            <>
-                                                <Check size={12} className="text-primary group-hover:hidden" />
-                                                {/* Persistent arrow toggle: click expands/collapses the
-                                                    project's file category panel. Right arrow = collapsed,
-                                                    left arrow = expanded. */}
-                                                <button
-                                                    onClick={(e) => {
-                                                        e.stopPropagation();
-                                                        const home = chatHomePathForProject(proj);
-                                                        navigate(filesActive ? home : joinProjectHomePath(home, 'files'));
-                                                    }}
-                                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary transition-all"
-                                                    title={filesActive
-                                                        ? t('desk.collapse_files', 'Collapse files')
-                                                        : t('desk.open_files', 'Open files')}
-                                                >
-                                                    {filesActive
-                                                        ? <ChevronLeft size={12} />
-                                                        : <ChevronRight size={12} />}
-                                                </button>
-                                            </>
-                                        )}
-                                        {!isDefaultProject(proj) && (
-                                            <button
-                                                onClick={(e) => onDeleteProject(proj, e)}
-                                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
-                                                disabled={isDeleting}
-                                                title={t('common.remove', 'Remove')}
-                                            >
-                                                {isDeleting ? (
-                                                    <Loader2 className="animate-spin h-3 w-3" />
-                                                ) : (
-                                                    <Trash2 size={11} />
-                                                )}
-                                            </button>
-                                        )}
-                                    </div>
-                                </div>
+                                    {expanded ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
+                                </button>
+                            </>
+                        )}
+                        {!isDefaultProject(proj) && (
+                            <button
+                                type="button"
+                                onClick={(e) => onDeleteProject(proj, e)}
+                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
+                                disabled={isDeleting}
+                                title={t('common.remove', 'Remove')}
+                            >
+                                {isDeleting ? (
+                                    <Loader2 className="animate-spin h-3 w-3" />
+                                ) : (
+                                    <Trash2 size={11} />
+                                )}
+                            </button>
+                        )}
+                    </div>
+                </div>
+                {isActive && (
+                    <ProjectSourceNav
+                        project={proj}
+                        expanded={expanded}
+                        onOpen={onOpen}
+                    />
+                )}
+            </div>
         );
     };
 

@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react';
 import type { IProject } from 'chat-list/types/api/user';
+import type { PreviewStoreKind } from 'chat-list/pages/chat/use-file-preview';
 
 /** Plugin-owned preview payload; Core only forwards opaque handles. */
 export type SourcePreviewPayload = unknown;
@@ -46,4 +47,17 @@ export type ProjectSourceBuild = 'desk' | 'enter';
 export interface ProjectSourceCatalogContext {
     build: ProjectSourceBuild;
     project: IProject;
+}
+
+export interface CoreFilesInstancePlaceholder {
+    id: 'core:files';
+    typeId: 'files';
+}
+
+export interface SourceLibraryPanelProps {
+    project: IProject;
+    instance: ProjectSourceInstance;
+    onClose: () => void;
+    onOpenProjectFilePreview: (path: string, store?: PreviewStoreKind) => void;
+    previewLoadingPath?: string | null;
 }

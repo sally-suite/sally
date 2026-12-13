@@ -201,10 +201,32 @@ export function joinProjectHomePath(projectHome: string, sub: string): string {
  * When switching projects, keep the sub-view the user is currently on
  * (today only `files`): `/p/5/files` → `/p/6/files`, chat home → chat home.
  */
+export function parseSourceInstanceIdFromPathname(pathname: string): string | null {
+    const p = normalizePathname(pathname);
+    const match = p.match(/\/source\/([^/]+)$/);
+    return match ? decodeURIComponent(match[1]) : null;
+}
+
+export function isProjectLibraryPath(pathname: string): boolean {
+    const p = normalizePathname(pathname);
+    if (p === '/files' || p.endsWith('/files')) return true;
+    return /\/source\/[^/]+$/.test(p);
+}
+
+export function joinProjectSourcePath(projectHome: string, instanceId: string): string {
+    return joinProjectHomePath(projectHome, `source/${encodeURIComponent(instanceId)}`);
+}
+
 export function projectHomeWithActiveView(pathname: string, projectHome: string): string {
-    return (pathname || '').endsWith('/files')
-        ? joinProjectHomePath(projectHome, 'files')
-        : projectHome;
+    const p = pathname || '';
+    if (p.endsWith('/files') || p === '/files') {
+        return joinProjectHomePath(projectHome, 'files');
+    }
+    const instanceId = parseSourceInstanceIdFromPathname(p);
+    if (instanceId) {
+        return joinProjectSourcePath(projectHome, instanceId);
+    }
+    return projectHome;
 }
 
 /** True for main chat routes (`/` or `/p/:ref`), not document edit or other apps. */
