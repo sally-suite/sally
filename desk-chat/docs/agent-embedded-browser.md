@@ -261,4 +261,14 @@ Renderer (.desk.tsx)
 
 ---
 
-**文档状态**：初稿（设计评审用）。实现 PR 应在本目录或 `BUILD.md` 增加「实现状态」链接回本章 Phase 勾选。
+**文档状态**：Phase 0 骨架已落盘（2025-12-13）。
+
+| Phase 0 项 | 状态 | 路径 |
+|---|---|---|
+| Main loopback bridge + `WebContentsView` | 完成 | `electron/browser/bridge.js` |
+| env 注入子进程 | 完成 | `electron/main.js`, `electron/server.js` |
+| `browser_navigate` / `browser_snapshot` | 完成 | `server/src/services/agent-loop/tools/browser.ts` |
+| Desk 面板 + layout IPC | 完成 | `components/agent-browser/agent-browser-panel.desk.tsx`, `preload.js` |
+| 项目来源 `typeId: browser` | 完成（v0） | `project-sources/plugins/browser/` |
+
+**验收（手测）**：添加 Browser 来源 → 打开 `/source/...` 面板 → 对话「打开 https://example.com 并读出标题」→ 嵌入区可见页面 + trace 有 tool 记录。

@@ -57,6 +57,8 @@ function startFastifyServer(serverDir, port, httpsPort) {
         HTTPS_PORT: String(httpsPort || port + 1),
         NODE_ENV: process.env.NODE_ENV || 'production',
         NODE_TLS_REJECT_UNAUTHORIZED: '0',
+        SALLY_BROWSER_BRIDGE_URL: process.env.SALLY_BROWSER_BRIDGE_URL || '',
+        SALLY_BROWSER_BRIDGE_TOKEN: process.env.SALLY_BROWSER_BRIDGE_TOKEN || '',
       },
       stdio: ['pipe', 'pipe', 'pipe'],
     });

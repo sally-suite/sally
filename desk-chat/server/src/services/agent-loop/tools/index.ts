@@ -15,6 +15,7 @@ import './pdf-to-image';
 import './analyze-image';
 import './create-images';
 import './siege';
+import './browser';
 
 /** Tool names exposed to the model by default. */
 export const BUILTIN_TOOL_NAMES = [

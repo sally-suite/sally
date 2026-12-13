@@ -58,5 +58,12 @@ contextBridge.exposeInMainWorld('electronAPI', {
      * Get the current app version.
      * @returns {Promise<string>} The app version string (e.g. '1.26.0')
      */
-    getVersion: () => ipcRenderer.invoke('app:getVersion')
+    getVersion: () => ipcRenderer.invoke('app:getVersion'),
+    browser: {
+        /**
+         * Position the embedded Agent browser WebContentsView within the main window.
+         * @param {{ sessionId: string, x: number, y: number, width: number, height: number, visible: boolean }} layout
+         */
+        setLayout: (layout) => ipcRenderer.invoke('browser:setLayout', layout),
+    },
 });

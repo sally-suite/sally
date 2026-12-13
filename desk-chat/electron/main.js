@@ -7,6 +7,7 @@ const { registerPdfParser } = require('./pdf-parser');
 const { createMenu } = require('./menu');
 const { createTray } = require('./tray');
 const { setupDualServer } = require('./server');
+const { initBrowserBridge, registerBrowserIpc } = require('./browser/bridge');
 const { ensureUserDir } = require('./init-user-dir');
 const DEFAULT_PORT = 5893;
 const DEFAULT_HTTPS_PORT = 5894;
@@ -69,6 +70,11 @@ async function createMainWindow() {
     // 设置环境变量以允许自签名证书（开发环境）
     process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 
+    const browserBridge = await initBrowserBridge();
+    process.env.SALLY_BROWSER_BRIDGE_URL = browserBridge.baseUrl;
+    process.env.SALLY_BROWSER_BRIDGE_TOKEN = browserBridge.token;
+    registerBrowserIpc(ipcMain);
+
     // 设置服务器
     server = await setupDualServer(serverDir, port, httpsPort);
     console.log('✅ Server setup completed');
@@ -76,6 +82,7 @@ async function createMainWindow() {
     // 创建窗口
     const devFrontendPort = process.env.DEV_FRONTEND_PORT;
     mainWindow = await createWindow(port, devFrontendPort);
+    browserBridge.attachWindow(mainWindow);
     console.log('✅ Window created');
 
     // 创建菜单
