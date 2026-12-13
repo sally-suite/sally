@@ -261,14 +261,23 @@ Renderer (.desk.tsx)
 
 ---
 
-**文档状态**：Phase 0 骨架已落盘（2025-12-13）。
+**文档状态**：Phase 0 已落盘；Phase 1 交互层已实现（2025-12-13），会话超时/Handoff 仍属 Phase 2。
 
-| Phase 0 项 | 状态 | 路径 |
+| 项 | 状态 | 路径 |
 |---|---|---|
 | Main loopback bridge + `WebContentsView` | 完成 | `electron/browser/bridge.js` |
+| `POST …/snapshot`（`text+refs`，`data-sally-ref`） | 完成 | `electron/browser/bridge.js` |
+| `POST …/act`（click / fill / press） | 完成 | `electron/browser/bridge.js` |
 | env 注入子进程 | 完成 | `electron/main.js`, `electron/server.js` |
+| Bridge client（navigate / snapshot / act） | 完成 | `server/src/lib/browser-bridge/client.ts` |
 | `browser_navigate` / `browser_snapshot` | 完成 | `server/src/services/agent-loop/tools/browser.ts` |
+| `browser_click` / `browser_type` | 完成 | `server/src/services/agent-loop/tools/browser.ts` |
 | Desk 面板 + layout IPC | 完成 | `components/agent-browser/agent-browser-panel.desk.tsx`, `preload.js` |
+| 工具池（desk + `electronAPI.browser`） | 完成 | `plugins/sally-chat/index.tsx`, `server-agent-loop-ui.tsx` |
 | 项目来源 `typeId: browser` | 完成（v0） | `project-sources/plugins/browser/` |
+| Session 超时 / 工具结果截断 | 未做 | Phase 1 余量 / Phase 2 |
 
-**验收（手测）**：添加 Browser 来源 → 打开 `/source/...` 面板 → 对话「打开 https://example.com 并读出标题」→ 嵌入区可见页面 + trace 有 tool 记录。
+**验收（手测）**
+
+1. Phase 0：添加 Browser 来源 → 打开面板 →「打开 https://example.com 并读出标题」→ 嵌入区可见 + trace 有 `browser_*`。
+2. Phase 1：同一 session 先 `browser_snapshot`，对某个 `e*` ref 调用 `browser_click` 或 `browser_type`（可加 `submit`）→ act 成功后再 snapshot 验证页面变化。

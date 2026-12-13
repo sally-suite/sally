@@ -5,6 +5,7 @@
 
 import { registerTool } from '../registry';
 import {
+  browserAct,
   browserNavigate,
   browserSnapshot,
   isBrowserBridgeAvailable,
@@ -50,7 +51,7 @@ registerTool({
   definition: {
     name: 'browser_snapshot',
     description:
-      'Capture the current embedded browser page: URL, title, and visible text (truncated). Use after browser_navigate or when the user has the browser source open.',
+      'Capture the embedded page: URL, title, visible text, and numbered element refs (e1, e2, …). Call before browser_click / browser_type. Re-run after navigation.',
     parameters: {
       type: 'object',
       properties: {},
@@ -65,6 +66,73 @@ registerTool({
     const sessionId = requireSession(ctx?.sessionId);
     try {
       return await browserSnapshot(sessionId);
+    } catch (err) {
+      return `Error: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  },
+});
+
+registerTool({
+  definition: {
+    name: 'browser_click',
+    description:
+      'Click an element in the embedded browser by ref from browser_snapshot (e.g. e3).',
+    parameters: {
+      type: 'object',
+      properties: {
+        ref: { type: 'string', description: 'Element ref from browser_snapshot.' },
+      },
+      required: ['ref'],
+    },
+  },
+  mode: 'server',
+  execute: async (args, signal, _ui, ctx) => {
+    void signal;
+    if (!isBrowserBridgeAvailable()) {
+      return 'Error: browser bridge unavailable (Sally desk embedded browser not running).';
+    }
+    const sessionId = requireSession(ctx?.sessionId);
+    const ref = String(args.ref ?? '').trim();
+    if (!ref) return 'Error: ref is required';
+    try {
+      return await browserAct(sessionId, { action: 'click', ref });
+    } catch (err) {
+      return `Error: ${err instanceof Error ? err.message : String(err)}`;
+    }
+  },
+});
+
+registerTool({
+  definition: {
+    name: 'browser_type',
+    description:
+      'Type text into an input or textarea in the embedded browser by ref from browser_snapshot. Optionally press Enter after typing.',
+    parameters: {
+      type: 'object',
+      properties: {
+        ref: { type: 'string', description: 'Element ref from browser_snapshot.' },
+        text: { type: 'string', description: 'Text to enter.' },
+        submit: { type: 'boolean', description: 'If true, press Enter after typing.' },
+      },
+      required: ['ref', 'text'],
+    },
+  },
+  mode: 'server',
+  execute: async (args, signal, _ui, ctx) => {
+    void signal;
+    if (!isBrowserBridgeAvailable()) {
+      return 'Error: browser bridge unavailable (Sally desk embedded browser not running).';
+    }
+    const sessionId = requireSession(ctx?.sessionId);
+    const ref = String(args.ref ?? '').trim();
+    const text = String(args.text ?? '');
+    if (!ref) return 'Error: ref is required';
+    try {
+      let out = await browserAct(sessionId, { action: 'fill', ref, text });
+      if (args.submit) {
+        out += `\n${await browserAct(sessionId, { action: 'press', key: 'Enter' })}`;
+      }
+      return out;
     } catch (err) {
       return `Error: ${err instanceof Error ? err.message : String(err)}`;
     }

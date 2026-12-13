@@ -583,7 +583,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'create_images',
             'mcp:*',
             ...(typeof window !== 'undefined' && (window as { electronAPI?: { browser?: unknown } }).electronAPI?.browser
-              ? ['browser_navigate', 'browser_snapshot'] as const
+              ? ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_type'] as const
               : []),
           ],
           // Always send a project id: 0 = default project, whose root the

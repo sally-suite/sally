@@ -2,6 +2,12 @@
  * Agent-loop client for the Electron main-process browser bridge (desk only).
  */
 
+export type BrowserSnapshotRef = {
+  ref: string;
+  tag: string;
+  label: string;
+};
+
 function bridgeConfig(): { baseUrl: string; token: string } | null {
   const baseUrl = process.env.SALLY_BROWSER_BRIDGE_URL?.trim();
   const token = process.env.SALLY_BROWSER_BRIDGE_TOKEN?.trim();
@@ -46,7 +52,30 @@ export async function browserNavigate(sessionId: string, url: string): Promise<s
   if (!res.ok) {
     throw new Error(data?.error?.message || `browser_navigate failed (${res.status})`);
   }
-  return `Navigated to ${data.url || url} (${data.title || 'untitled'})`;
+  const hint = data.hint ? ` ${data.hint}` : '';
+  return `Navigated to ${data.url || url} (${data.title || 'untitled'}).${hint}`;
+}
+
+function formatSnapshotBody(data: {
+  url?: string;
+  title?: string;
+  text?: string;
+  refs?: BrowserSnapshotRef[];
+}): string {
+  const lines = [
+    `URL: ${data.url || ''}`,
+    `Title: ${data.title || ''}`,
+    '',
+  ];
+  if (data.refs?.length) {
+    lines.push('Interactive elements (use ref with browser_click / browser_type):');
+    for (const r of data.refs) {
+      lines.push(`- ${r.ref} [${r.tag}] ${r.label}`);
+    }
+    lines.push('');
+  }
+  lines.push(data.text || '');
+  return lines.join('\n').trim();
 }
 
 export async function browserSnapshot(sessionId: string): Promise<string> {
@@ -56,13 +85,28 @@ export async function browserSnapshot(sessionId: string): Promise<string> {
   if (!res.ok) {
     throw new Error(data?.error?.message || `browser_snapshot failed (${res.status})`);
   }
-  const lines = [
-    `URL: ${data.url || ''}`,
-    `Title: ${data.title || ''}`,
-    '',
-    data.text || '',
-  ];
-  return lines.join('\n').trim();
+  return formatSnapshotBody(data);
+}
+
+export async function browserAct(
+  sessionId: string,
+  action: {
+    action: 'click' | 'fill' | 'type' | 'press';
+    ref?: string;
+    text?: string;
+    key?: string;
+  },
+): Promise<string> {
+  await ensureBrowserSession(sessionId);
+  const res = await bridgeFetch(sessionId, '/act', {
+    method: 'POST',
+    body: JSON.stringify(action),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.error?.message || `browser_act failed (${res.status})`);
+  }
+  return `Action ${action.action} succeeded.`;
 }
 
 export function isBrowserBridgeAvailable(): boolean {
