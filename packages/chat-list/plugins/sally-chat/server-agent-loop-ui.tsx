@@ -13,6 +13,7 @@ import { registerServerCard, getServerCard } from 'chat-list/components/card-reg
 import { ShellApprovalCard } from 'chat-list/components/card-shell-approval';
 import { CardError } from 'chat-list/components/card-error';
 import { getPermissionMode } from 'chat-list/components/permission-mode-select';
+import { canRegisterDeskBrowserTools, DESK_BROWSER_TOOL_NAMES } from 'chat-list/utils/desk-embedded-browser';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import i18n from 'chat-list/locales/i18n';
@@ -707,9 +708,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
             'analyze_image',
             'create_images',
             'mcp:*',
-            ...(typeof window !== 'undefined' && (window as { electronAPI?: { browser?: unknown } }).electronAPI?.browser
-              ? ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_type'] as const
-              : []),
+            ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],
           // Always send a project id: 0 = default project, whose root the
           // server resolves from ~/.Sally/config/default-project.json.

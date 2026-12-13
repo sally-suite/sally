@@ -2,17 +2,44 @@
  * Agent-loop client for the Electron main-process browser bridge (desk only).
  */
 
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
 export type BrowserSnapshotRef = {
   ref: string;
   tag: string;
   label: string;
 };
 
+let fileConfigCache: { baseUrl: string; token: string } | null | undefined;
+
+function bridgeConfigFromFile(): { baseUrl: string; token: string } | null {
+  if (fileConfigCache !== undefined) return fileConfigCache;
+  const userDir = process.env.SALLY_USER_DIR?.trim() || path.join(os.homedir(), '.Sally');
+  const filePath = path.join(userDir, 'browser-bridge.json');
+  try {
+    const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+    const baseUrl = String(data.baseUrl ?? '').trim();
+    const token = String(data.token ?? '').trim();
+    if (baseUrl && token) {
+      fileConfigCache = { baseUrl: baseUrl.replace(/\/+$/, ''), token };
+      return fileConfigCache;
+    }
+  } catch {
+    /* file missing or invalid */
+  }
+  fileConfigCache = null;
+  return null;
+}
+
 function bridgeConfig(): { baseUrl: string; token: string } | null {
   const baseUrl = process.env.SALLY_BROWSER_BRIDGE_URL?.trim();
   const token = process.env.SALLY_BROWSER_BRIDGE_TOKEN?.trim();
-  if (!baseUrl || !token) return null;
-  return { baseUrl: baseUrl.replace(/\/+$/, ''), token };
+  if (baseUrl && token) {
+    return { baseUrl: baseUrl.replace(/\/+$/, ''), token };
+  }
+  return bridgeConfigFromFile();
 }
 
 async function bridgeFetch(

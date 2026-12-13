@@ -1,5 +1,6 @@
 // electron/main.js
 const { app, BrowserWindow, net: electronNet, ipcMain } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const nodeNet = require('net');
 const { createWindow } = require('./window');
@@ -73,6 +74,19 @@ async function createMainWindow() {
     const browserBridge = await initBrowserBridge();
     process.env.SALLY_BROWSER_BRIDGE_URL = browserBridge.baseUrl;
     process.env.SALLY_BROWSER_BRIDGE_TOKEN = browserBridge.token;
+    try {
+      fs.writeFileSync(
+        path.join(userDir, 'browser-bridge.json'),
+        JSON.stringify({
+          baseUrl: browserBridge.baseUrl,
+          token: browserBridge.token,
+          port: browserBridge.port,
+        }),
+        { mode: 0o600 },
+      );
+    } catch (err) {
+      console.warn('[browser-bridge] could not write browser-bridge.json:', err?.message || err);
+    }
     registerBrowserIpc(ipcMain);
 
     // 设置服务器

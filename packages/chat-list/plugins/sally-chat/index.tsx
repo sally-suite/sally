@@ -14,6 +14,7 @@ import CardMarkdownToWord from 'chat-list/components/card-markdown-to-word';
 import { registerServerCard, getServerCard } from 'chat-list/components/card-registry';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
+import { canRegisterDeskBrowserTools, DESK_BROWSER_TOOL_NAMES } from 'chat-list/utils/desk-embedded-browser';
 import i18n from 'chat-list/locales/i18n';
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
@@ -582,9 +583,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'analyze_image',
             'create_images',
             'mcp:*',
-            ...(typeof window !== 'undefined' && (window as { electronAPI?: { browser?: unknown } }).electronAPI?.browser
-              ? ['browser_navigate', 'browser_snapshot', 'browser_click', 'browser_type'] as const
-              : []),
+            ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],
           // Always send a project id: 0 = default project, whose root the
           // server resolves from ~/.Sally/config/default-project.json.

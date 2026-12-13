@@ -11,6 +11,9 @@ import {
   isBrowserBridgeAvailable,
 } from '../../../lib/browser-bridge/client';
 
+const BRIDGE_UNAVAILABLE_MSG =
+  'Embedded browser bridge is not available. Use the Sally desktop app (not the web client), switch to a local project backend, add a Browser content source and open its panel, then fully quit and relaunch Sally so the local bridge starts. Do not use shell/open to substitute for browser_navigate.';
+
 function requireSession(sessionId: string | undefined): string {
   const id = sessionId?.trim();
   if (!id) throw new Error('No agent session id');
@@ -34,7 +37,7 @@ registerTool({
   execute: async (args, signal, _ui, ctx) => {
     void signal;
     if (!isBrowserBridgeAvailable()) {
-      return 'Error: browser bridge unavailable (Sally desk embedded browser not running).';
+      return `Error: ${BRIDGE_UNAVAILABLE_MSG}`;
     }
     const sessionId = requireSession(ctx?.sessionId);
     const url = String(args.url ?? '').trim();
@@ -61,7 +64,7 @@ registerTool({
   execute: async (_args, signal, _ui, ctx) => {
     void signal;
     if (!isBrowserBridgeAvailable()) {
-      return 'Error: browser bridge unavailable (Sally desk embedded browser not running).';
+      return `Error: ${BRIDGE_UNAVAILABLE_MSG}`;
     }
     const sessionId = requireSession(ctx?.sessionId);
     try {
@@ -89,7 +92,7 @@ registerTool({
   execute: async (args, signal, _ui, ctx) => {
     void signal;
     if (!isBrowserBridgeAvailable()) {
-      return 'Error: browser bridge unavailable (Sally desk embedded browser not running).';
+      return `Error: ${BRIDGE_UNAVAILABLE_MSG}`;
     }
     const sessionId = requireSession(ctx?.sessionId);
     const ref = String(args.ref ?? '').trim();
@@ -121,7 +124,7 @@ registerTool({
   execute: async (args, signal, _ui, ctx) => {
     void signal;
     if (!isBrowserBridgeAvailable()) {
-      return 'Error: browser bridge unavailable (Sally desk embedded browser not running).';
+      return `Error: ${BRIDGE_UNAVAILABLE_MSG}`;
     }
     const sessionId = requireSession(ctx?.sessionId);
     const ref = String(args.ref ?? '').trim();

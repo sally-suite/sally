@@ -183,6 +183,11 @@ async function buildApp() {
     };
   });
 
+  app.get('/api/browser-bridge/status', async () => {
+    const { isBrowserBridgeAvailable } = await import('./lib/browser-bridge/client');
+    return { available: isBrowserBridgeAvailable() };
+  });
+
   // ── Health check ─────────────────────────────────────
   app.get('/health', async () => {
     return { status: 'ok', timestamp: new Date().toISOString() };

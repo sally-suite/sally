@@ -281,3 +281,13 @@ Renderer (.desk.tsx)
 
 1. Phase 0：添加 Browser 来源 → 打开面板 →「打开 https://example.com 并读出标题」→ 嵌入区可见 + trace 有 `browser_*`。
 2. Phase 1：同一 session 先 `browser_snapshot`，对某个 `e*` ref 调用 `browser_click` 或 `browser_type`（可加 `submit`）→ act 成功后再 snapshot 验证页面变化。
+
+### 故障：`embedded browser not running`
+
+| 现象 | 原因 | 处理 |
+|------|------|------|
+| `browser_navigate` 报错后 Agent 用 `open` 打开系统浏览器 | Agent 跑在**无 bridge** 的进程（远程企业 backend、纯 Web） | 切 **本地项目** + Sally **桌面端**；添加并打开 **Browser** 来源面板 |
+| 本地 desk 仍报错 | 子进程未拿到 env | 完全退出 Sally 重启；检查 `~/.Sally/browser-bridge.json` 与 Main 日志 `[browser-bridge] listening` |
+| 工具列表无 `browser_*` | 当前 scope 非 local 或非 Electron | 预期行为：`canRegisterDeskBrowserTools()` 为 false |
+
+实现：`browser-bridge.json` 落盘 + server 读文件兜底；`GET /api/browser-bridge/status`；带 `browser_*` 的 run 强制 `useLocalScope`（`desk-embedded-browser.ts`）。

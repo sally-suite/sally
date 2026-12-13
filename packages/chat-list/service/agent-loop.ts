@@ -8,11 +8,20 @@
  */
 
 import http from 'chat-list/utils/request';
+import type { RequestConfig, StreamRequestConfig } from 'chat-list/utils/request';
 import { gen } from 'chat-list/utils/api';
 import api from 'chat-list/api/api';
+import {
+  agentLoopShouldUseLocalDesk,
+  markAgentLoopUsesLocalDesk,
+} from 'chat-list/utils/desk-embedded-browser';
 
 const cancelAgentLoop = gen(api.cancelAgentLoop);
 export const respondAgentLoop = gen(api.respondAgentLoop);
+
+function agentLoopDeskScope(sessionId: string): Pick<RequestConfig, 'useLocalScope'> {
+  return agentLoopShouldUseLocalDesk(sessionId) ? { useLocalScope: true } : {};
+}
 const getAgentLoopTraces = gen(api.getAgentLoopTraces);
 const getAgentLoopStatusApi = gen(api.agentLoopStatus);
 
@@ -221,11 +230,16 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
   // New run resets seq to 1 server-side — drop stale cursor or reconnect would filter all events
   resetAgentLoopSeq(params.sessionId);
 
+  if (params.tools?.some((t) => typeof t === 'string' && t.startsWith('browser_'))) {
+    markAgentLoopUsesLocalDesk(params.sessionId);
+  }
+
   await http.interceptFetchByStreamLine('/api/agent-loop/run', {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
     method: 'POST',
     signal,
+    ...agentLoopDeskScope(params.sessionId),
   }, async (done, line) => {
     if (done) return;
     await handleLine(line);
@@ -241,7 +255,7 @@ export async function getAgentLoopStatus(
   sessionId: string
 ): Promise<{ running: boolean; runId?: string }> {
   try {
-    const result: any = await getAgentLoopStatusApi({ sessionId });
+    const result: any = await getAgentLoopStatusApi({ sessionId }, agentLoopDeskScope(sessionId));
     return { running: result?.running === true, runId: result?.runId };
   } catch (error) {
     console.warn('[agent-loop] status probe failed', error);
@@ -267,7 +281,8 @@ export async function attachAgentLoop(
   await http.interceptSseGet('/api/agent-loop/events', {
     params: { sessionId, ...(fromSeq > 0 ? { fromSeq } : {}) },
     signal,
-  }, (line) => {
+    ...agentLoopDeskScope(sessionId),
+  } as StreamRequestConfig, (line) => {
     handleLine(line);
   });
 }
@@ -387,7 +402,7 @@ function waitForOnline(timeoutMs: number, signal?: AbortSignal): Promise<void> {
 
 /** Abort the session's live server-side run. */
 export async function cancelAgentLoopRun(sessionId: string): Promise<void> {
-  await cancelAgentLoop({ sessionId });
+  await cancelAgentLoop({ sessionId }, agentLoopDeskScope(sessionId));
 }
 
 /** Extract the payload array from the standard {code, data} wrapper (or raw array). */
