@@ -7,7 +7,8 @@ import { GptModel, IChatBody, IChatResult, ICompletionsBody, IMessageBody, Role,
 import { IChatTree, IChatTreeSnapshot } from "./tree";
 import { IUserState } from "./user";
 import { IProject } from "./api/user";
-import { AGENT_AGENT, getLocalStore, getProjectWikiEnable } from "chat-list/local/local";
+import { AGENT_AGENT, getLocalStore } from "chat-list/local/local";
+import { isProjectWikiActive } from 'chat-list/project-sources/wiki-enabled';
 import i18n from 'chat-list/locales/i18n';
 import { IsSupportSystemRoleModel, IsSupportToolCallModel } from "chat-list/config/model";
 import taskExecListPrompt from 'chat-list/service/react/task_exec_list.md';
@@ -389,7 +390,7 @@ export abstract class ChatPluginBase implements IChatPlugin {
         instruction += `\n\n##Project & Document Library\nProject Name: ${currentProject?.name ?? 'Default Project'}\nProject root path: ${currentProject?.path || '(the configured default project directory)'}\n${fileHint}`;
 
         // Inject wiki prompts when project wiki is enabled
-        if (typeof currentProject?.id !== 'undefined' && getProjectWikiEnable(currentProject.id)) {
+        if (isProjectWikiActive(currentProject)) {
             instruction += wiki_prompt;
         }
 
@@ -2253,6 +2254,7 @@ export type ChatState = {
     removeDataContextItemByType?: (type: string) => void;
     /** Remove one context item by index */
     removeDataContextItemByIndex?: (index: number) => void;
+    removeDataContextItemsBySourceInstanceId?: (sourceInstanceId: string) => void;
     dataAsContext: boolean;
     setDataAsContext?: (dataAsContext: boolean) => void;
     tools: ITool[];

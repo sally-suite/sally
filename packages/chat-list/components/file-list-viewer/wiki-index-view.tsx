@@ -61,7 +61,7 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
     ];
 
     return (
-        <div className="relative flex flex-col h-full overflow-y-auto dark:bg-card">
+        <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden dark:bg-card">
             {/* Stats header */}
             <div className="px-3 py-3 border-b dark:border-border">
                 <div className="flex items-center justify-between">
@@ -84,7 +84,7 @@ export default function WikiIndexView(props: IWikiIndexViewProps) {
             </div>
 
             {/* Sections */}
-            <div className="flex-1 overflow-y-auto py-1">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-1">
                 {sections.map((section) => (
                     <div key={section.key}>
                         {/* Section header */}

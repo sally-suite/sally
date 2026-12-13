@@ -6,6 +6,8 @@ import { Button } from 'chat-list/components/ui/button';
 import useChatState from 'chat-list/hook/useChatState';
 import { DataContextItem } from 'chat-list/types/plugin';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
+import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
+import { wikiPreviewHandleFromNavigatePath } from './wiki-preview-handles';
 
 function buildWikiContext(pagePaths: string[], sourceInstanceId: string): DataContextItem[] {
     return pagePaths.map((pagePath) => {
@@ -20,7 +22,8 @@ function buildWikiContext(pagePaths: string[], sourceInstanceId: string): DataCo
 }
 
 export default function WikiLibraryPanel(props: SourceLibraryPanelProps) {
-    const { instance, onClose, onOpenProjectFilePreview } = props;
+    const { instance, onClose } = props;
+    const preview = useWorkspacePreview();
     const { t } = useTranslation(['base']);
     const { mergeDataContextItems } = useChatState();
     const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
@@ -57,7 +60,11 @@ export default function WikiLibraryPanel(props: SourceLibraryPanelProps) {
             </div>
             <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
                 <WikiTab
-                    onPreviewFile={onOpenProjectFilePreview}
+                    onPreviewFile={(path) => {
+                        preview.openWorkspacePreview(
+                            wikiPreviewHandleFromNavigatePath(instance.id, path),
+                        );
+                    }}
                     selectedPages={selectedWikiPages}
                     onToggleSelectPage={toggleWikiPageSelection}
                 />

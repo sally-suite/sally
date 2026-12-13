@@ -1,13 +1,19 @@
 import React, { createContext, useContext } from 'react';
+import type { PreviewFile } from 'chat-list/components/file-preview/types';
 import type { PreviewStoreKind } from 'chat-list/pages/chat/use-file-preview';
 import { CORE_FILES_SOURCE_INSTANCE_ID } from 'chat-list/project-sources/constants';
-import type { WorkspacePreviewState } from 'chat-list/project-sources/types';
+import type { SourcePreviewHandle, WorkspacePreviewState } from 'chat-list/project-sources/types';
 
 export interface WorkspacePreviewContextValue {
     preview: WorkspacePreviewState | null;
+    /** Shared file loader output (core files + wiki pages). Owned by ProjectWorkspaceShell only. */
+    previewFile: PreviewFile | null;
     previewLoadingPath: string | null;
     openProjectFilePreview: (path: string, store?: PreviewStoreKind) => void;
+    openWorkspacePreview: (state: WorkspacePreviewState) => void;
+    replacePreview: (handle: SourcePreviewHandle) => void;
     closePreview: () => void;
+    savePreviewFile: (payload: { path: string; content: string }) => Promise<void>;
 }
 
 const WorkspacePreviewContext = createContext<WorkspacePreviewContextValue | null>(null);

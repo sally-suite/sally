@@ -17,6 +17,8 @@ import {
     isProjectLibraryPath,
     projectHomeWithActiveView,
 } from 'chat-list/utils/chat-project-path';
+import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
+import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import ProjectSourceNav from './project-source-nav';
 
 interface IProjectListProps {
@@ -35,11 +37,6 @@ export default function ProjectList(props: IProjectListProps) {
     const location = useLocation();
     const libraryPathActive = isProjectLibraryPath(location.pathname);
     const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
-
-    useEffect(() => {
-        if (!currentProject || !libraryPathActive) return;
-        setExpandedKeys((prev) => new Set(prev).add(projectKey(currentProject)));
-    }, [currentProject, libraryPathActive]);
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -48,6 +45,13 @@ export default function ProjectList(props: IProjectListProps) {
         projectsLoading,
         loadProjects,
     } = useChatState();
+
+    useEffect(() => {
+        if (!currentProject || !libraryPathActive) return;
+        const key = `${currentProject.backend || 'local'}:${currentProject.sourceId || ''}:${currentProject.id}`;
+        setExpandedKeys((prev) => new Set(prev).add(key));
+    }, [currentProject, libraryPathActive]);
+
     const { showAlert } = useAlert();
     const [deletingKey, setDeletingKey] = useState<string | null>(null);
 
@@ -114,7 +118,12 @@ export default function ProjectList(props: IProjectListProps) {
         const home = chatHomePathForProject(proj);
         const target = sameProject(currentProject, proj)
             ? home
-            : projectHomeWithActiveView(location.pathname, home);
+            : resolveTargetLibraryPath(
+                location.pathname,
+                home,
+                projectRefFromProject(currentProject || undefined),
+                projectRefFromProject(proj),
+            );
         applyProjectBackendScope(proj);
         navigate(target);
         setExpandedKeys((prev) => new Set(prev).add(projectKey(proj)));

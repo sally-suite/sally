@@ -213,6 +213,24 @@ export function isProjectLibraryPath(pathname: string): boolean {
     return /\/source\/[^/]+$/.test(p);
 }
 
+/** Core files workspace route only (not plugin `/source/…` libraries). */
+export function isCoreFilesRoute(pathname: string): boolean {
+    const p = normalizePathname(pathname);
+    return p === '/files' || p.endsWith('/files');
+}
+
+/** Global skills library route (not project-scoped). */
+export function isSkillsRoute(pathname: string): boolean {
+    return normalizePathname(pathname) === '/skills';
+}
+
+/** Stable key for library sub-routes (files vs one plugin instance). Used to reset preview on nav. */
+export function libraryRouteKey(pathname: string): string {
+    if (isCoreFilesRoute(pathname)) return 'core:files';
+    const instanceId = parseSourceInstanceIdFromPathname(pathname);
+    return instanceId ? `source:${instanceId}` : normalizePathname(pathname);
+}
+
 export function joinProjectSourcePath(projectHome: string, instanceId: string): string {
     return joinProjectHomePath(projectHome, `source/${encodeURIComponent(instanceId)}`);
 }

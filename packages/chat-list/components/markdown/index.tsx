@@ -3,6 +3,7 @@
 // @ts-nocheck
 import React, { useEffect, useRef, useState } from 'react';
 import ReactMarkdown, { uriTransformer as defaultUrlTransformer } from 'react-markdown';
+import { isPassThroughChatContentHref } from 'chat-list/workspace-preview/workspace-open-target';
 import remarkGfm from 'remark-gfm';
 // import remarkMath from 'remark-math';
 import remarkMath2 from 'remark-math-slash';
@@ -124,7 +125,8 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
       decoded.startsWith('§') ||
       /^@[\w-]+$/.test(decoded) ||
       /^T\d+/.test(decoded) ||
-      decoded.startsWith('wiki/')
+      decoded.startsWith('wiki/') ||
+      isPassThroughChatContentHref(decoded)
     ) {
       return uri;
     }

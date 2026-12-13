@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2, Store, Wand2 } from 'lucide-react';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import { FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
+import { chatHomePathForProject } from 'chat-list/utils/chat-project-path';
 import SkillHub from 'chat-list/components/skills-panel/skillhub';
 import Markdown from 'chat-list/components/markdown/plain';
 import { Button } from 'chat-list/components/ui/button';
@@ -24,10 +25,8 @@ import {
 export default function SkillsWorkspace() {
     const { t } = useTranslation(['base']);
     const navigate = useNavigate();
-    const location = useLocation();
-    // Project home: strip trailing /skills (/skills and /p/{ref}/skills)
-    const projectHome = location.pathname.replace(/\/skills$/, '') || '/';
-    const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
+    const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
+    const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });
 
     const skillService = useMemo(() => new SallyFileService('skills'), []);
 

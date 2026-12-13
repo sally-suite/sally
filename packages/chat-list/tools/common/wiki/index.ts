@@ -20,7 +20,7 @@ import { getProjectFileService } from 'chat-list/service/file';
 import { wikiIngestWithProgress, JobState } from 'chat-list/service/wiki';
 import { buildProjectSourceRef } from 'chat-list/service/backend-scope';
 import { parseWikiCommand, WikiAction } from './parser';
-import { getProjectWikiEnable } from 'chat-list/local/local';
+import { isProjectWikiActive } from 'chat-list/project-sources/wiki-enabled';
 
 // ──────────────────────────────────────────────────────────────────────────────
 //  Handlers
@@ -427,9 +427,9 @@ async function handleWikiCommand(
     context: ChatState,
 ): Promise<string> {
     const projectId = getProjectId(context);
-    const enable = getProjectWikiEnable(projectId || 0);
-    if (!enable) {
-        return 'Wiki is disabled for this project.';
+    const project = context.currentProject;
+    if (!isProjectWikiActive(project)) {
+        return 'Wiki is disabled for this project. Add a Wiki source in the project sidebar.';
     }
     switch (action) {
         case 'ingest':

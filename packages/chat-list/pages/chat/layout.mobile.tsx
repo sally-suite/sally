@@ -13,6 +13,7 @@ import SessionHistoryList from 'chat-list/components/session-history-list';
 import { useNewChatSession } from 'chat-list/hook/useNewChatSession';
 import { useBackClose } from 'chat-list/hook/useBackClose';
 import { useTranslation } from 'react-i18next';
+import { ProjectSourcePluginsProvider } from 'chat-list/project-sources/project-source-plugins-context';
 
 interface ChatLayoutProps {
     children?: React.ReactNode;
@@ -77,6 +78,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
 
     if (!isDesktop) {
         return (
+            <ProjectSourcePluginsProvider>
             <div className="flex flex-col h-screen w-full">
                 <ProjectUrlSync />
                 <div className="w-full flex-shrink-0 bg-white dark:bg-background border-b dark:border-border px-3 py-2 flex items-center gap-2 sm:hidden">
@@ -149,10 +151,12 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                     </div>
                 </div>
             </div>
+            </ProjectSourcePluginsProvider>
         );
     }
 
     return (
+        <ProjectSourcePluginsProvider>
         <div className="h-screen w-full bg-gray-100/90 dark:bg-background">
             <ProjectUrlSync />
             <PanelGroup direction="horizontal" autoSaveId="sally-main-layout" className="h-full w-full">
@@ -192,5 +196,6 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
 
             <ColResizeDragShield active={isResizing} />
         </div>
+        </ProjectSourcePluginsProvider>
     );
 }

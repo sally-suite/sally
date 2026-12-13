@@ -8,6 +8,7 @@ import { Panel, PanelGroup, ImperativePanelHandle } from 'react-resizable-panels
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
 import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
 import { WorkspaceContentFrame } from 'chat-list/components/workspace-content-frame';
+import { ProjectSourcePluginsProvider } from 'chat-list/project-sources/project-source-plugins-context';
 
 interface ChatLayoutProps {
     /** When rendered outside a route, pass the page content directly. */
@@ -75,6 +76,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
 
     if (!isDesktop) {
         return (
+            <ProjectSourcePluginsProvider>
             <div className="flex flex-col h-screen w-full">
                 <ProjectUrlSync />
                 <div className="w-full flex-shrink-0 bg-white dark:bg-background border-b dark:border-border p-3 flex items-center gap-2 sm:hidden">
@@ -102,10 +104,12 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                     </div>
                 </div>
             </div>
+            </ProjectSourcePluginsProvider>
         );
     }
 
     return (
+        <ProjectSourcePluginsProvider>
         <div className="h-screen w-full bg-gray-100/90 dark:bg-background">
             {/* Keeps the chat project context in sync with the URL. Mounted here
                 so every consumer of ChatLayout (chat routes, note/references
@@ -148,5 +152,6 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
 
             <ColResizeDragShield active={isResizing} />
         </div>
+        </ProjectSourcePluginsProvider>
     );
 }

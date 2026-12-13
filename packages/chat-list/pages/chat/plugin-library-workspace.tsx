@@ -6,6 +6,7 @@ import { getProjectSourcePlugin } from 'chat-list/project-sources/registry';
 import { findProjectSourcePlugin } from 'chat-list/project-sources/store';
 import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
 import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
+import { joinProjectHomePath } from 'chat-list/utils/chat-project-path';
 import { ProjectWorkspaceShell } from './project-workspace-main';
 
 const PLUGIN_LIBRARY_SIDEBAR_WIDTH_KEY = 'sally-plugin-library-sidebar-width';
@@ -66,7 +67,8 @@ export default function PluginLibraryWorkspace() {
     }
 
     if (!instance || !instance.enabled) {
-        return <Navigate to={projectHome.replace(/\/$/, '') || '/'} replace />;
+        const fallback = joinProjectHomePath(projectHome.replace(/\/$/, '') || '/', 'files');
+        return <Navigate to={fallback} replace />;
     }
 
     if (!getProjectSourcePlugin(instance.typeId)) {

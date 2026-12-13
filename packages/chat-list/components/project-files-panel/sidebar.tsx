@@ -16,7 +16,6 @@ export default function ProjectFilesSidebar(props: IProjectFilesSidebarProps) {
             <div className="h-full flex flex-col overflow-hidden">
                 {/* File list content */}
                 <FileListViewer
-                    hideHeader={true}
                     hideUpload={false}
                     className="h-full"
                     onPreviewFile={onPreviewFile}

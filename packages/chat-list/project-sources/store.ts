@@ -35,10 +35,29 @@ export function loadProjectSourcePlugins(projectRef: string): ProjectSourceInsta
     }
 }
 
-export function persistProjectSourcePlugins(projectRef: string, plugins: ProjectSourceInstance[]): void {
+function pluginsSnapshotEqual(a: ProjectSourceInstance[], b: ProjectSourceInstance[]): boolean {
+    if (a.length !== b.length) return false;
+    try {
+        return JSON.stringify(a) === JSON.stringify(b);
+    } catch {
+        return false;
+    }
+}
+
+export function persistProjectSourcePlugins(
+    projectRef: string,
+    plugins: ProjectSourceInstance[],
+    options?: { notify?: boolean },
+): void {
     if (typeof window === 'undefined') return;
+    const prev = loadProjectSourcePlugins(projectRef);
+    if (pluginsSnapshotEqual(prev, plugins)) {
+        return;
+    }
     localStorage.setItem(storageKey(projectRef), JSON.stringify(plugins));
-    window.dispatchEvent(new CustomEvent(PROJECT_SOURCES_CHANGED_EVENT, { detail: { projectRef } }));
+    if (options?.notify !== false) {
+        window.dispatchEvent(new CustomEvent(PROJECT_SOURCES_CHANGED_EVENT, { detail: { projectRef } }));
+    }
 }
 
 function persist(projectRef: string, plugins: ProjectSourceInstance[]): void {

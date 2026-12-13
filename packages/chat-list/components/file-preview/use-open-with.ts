@@ -56,10 +56,19 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
         listeners: new Set(),
     });
 
+    const appsInflightRef = useRef<Map<string, Promise<{ apps: OpenableApp[]; tempPath?: string; error: string | null }>>>(new Map());
+
     const fetchOpenableApps = useCallback(async (): Promise<{ apps: OpenableApp[]; tempPath?: string; error: string | null }> => {
         if (projectId === undefined || projectId === null) {
             return { apps: [], error: 'No active project' };
         }
+        const inflightKey = hasPath
+            ? `path:${projectId}:${previewFilePath.split('?')[0]}`
+            : `blob:${projectId}:${(normalizedFile || (file as File))?.name || ''}`;
+        const inflight = appsInflightRef.current.get(inflightKey);
+        if (inflight) return inflight;
+
+        const task = (async (): Promise<{ apps: OpenableApp[]; tempPath?: string; error: string | null }> => {
         try {
             let res: any;
             if (hasPath) {
@@ -87,6 +96,11 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
             console.error('[useOpenWithApps] failed to list openable apps:', err);
             return { apps: [], error: String((err as any)?.message || err || 'Failed to list apps') };
         }
+        })().finally(() => {
+            appsInflightRef.current.delete(inflightKey);
+        });
+        appsInflightRef.current.set(inflightKey, task);
+        return task;
     }, [projectId, hasPath, previewFilePath, normalizedFile, file]);
 
     const handleOpenWith = useCallback(async (app: { id: string }) => {
@@ -102,6 +116,10 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
             console.error('[useOpenWithApps] failed to open file with app:', err);
         }
     }, [projectId, hasPath, previewFilePath]);
+
+    const appsListKey = hasPath
+        ? `${projectId}:${previewFilePath.split('?')[0]}`
+        : `blob:${(normalizedFile || (file as File))?.name || ''}`;
 
     useEffect(() => {
         const store = storeRef.current;
@@ -124,7 +142,7 @@ export function useOpenWithApps(args: UseOpenWithAppsArgs) {
             store.listeners.forEach((fn) => fn());
         })();
         return () => { cancelled = true; };
-    }, [fetchOpenableApps, isRemoteProject, hasPath, normalizedFile]);
+    }, [fetchOpenableApps, isRemoteProject, hasPath, normalizedFile, appsListKey]);
 
     const handleOpenDefault = useCallback(() => {
         void handleOpenWith({ id: '' });

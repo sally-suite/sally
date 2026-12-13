@@ -17,6 +17,10 @@ import {
   removeProjectMember,
   requestProjectAccess,
 } from '../service/project-access';
+import {
+  listProjectContentSources,
+  replaceProjectContentSources,
+} from '../service/project-content-sources';
 
 export async function projectRoutes(fastify: FastifyInstance) {
   // POST /api/project/add_project
@@ -358,4 +362,44 @@ export async function projectRoutes(fastify: FastifyInstance) {
     data: { available: false, message: 'Use frontend folder picker (input[webkitdirectory] or manual path input)' },
     message: '',
   }));
+
+  // POST /api/project/get_content_sources — optional per-project integrations (wiki, zotero, …)
+  fastify.post('/get_content_sources', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { project_id: projectIdRaw } = request.body as { project_id?: number };
+    const projectId = Number(projectIdRaw);
+    if (!Number.isFinite(projectId) || projectId < 0) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid project_id' });
+    }
+    try {
+      const plugins = await listProjectContentSources(projectId, email);
+      return { code: 0, data: { plugins }, message: '' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
+
+  // POST /api/project/set_content_sources
+  fastify.post('/set_content_sources', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const body = request.body as { project_id?: number; plugins?: unknown };
+    const projectId = Number(body.project_id);
+    if (!Number.isFinite(projectId) || projectId < 0) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Invalid project_id' });
+    }
+    try {
+      await replaceProjectContentSources(projectId, email, body.plugins);
+      return { code: 0, data: { ok: true }, message: '' };
+    } catch (err: any) {
+      const code = err?.statusCode || 500;
+      return reply.code(code).send({ code, data: null, message: err?.message || 'Failed' });
+    }
+  });
 }

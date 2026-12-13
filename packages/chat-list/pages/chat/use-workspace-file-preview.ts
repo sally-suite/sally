@@ -3,13 +3,30 @@ import type { ImperativePanelHandle } from 'react-resizable-panels';
 import useChatState from 'chat-list/hook/useChatState';
 import { getProjectFileService } from 'chat-list/service/file';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
+import {
+    OPEN_FILE_PREVIEW_EVENT,
+    WIKI_NAVIGATE_EVENT,
+    normalizeWikiContentPath,
+} from 'chat-list/workspace-preview/workspace-open-target';
 import { useFilePreview, type PreviewStoreKind } from './use-file-preview';
 
 export interface UseWorkspaceFilePreviewOptions {
     /** When set (skills workspace), all previews read from ~/.Sally. */
     previewResolveService?: () => SallyFileService;
-    /** Subscribe to global preview events (library routes); chat home keeps its own listener when internal. */
+    /** Chat-home internal preview OR library middle column — never both on one route. */
+    /** Wiki / file link events from chat markdown (`openWorkspaceContent`). */
     listenToGlobalPreviewEvents?: boolean;
+    listenToOpenFilePreviewEvents?: boolean;
+    /** Refresh open preview on `file_watcher_change` (library middle column). */
+    listenToFileWatcherEvents?: boolean;
+    /** Return true to skip default file-path wiki preview (plugin-owned preview). */
+    resolveWikiNavigate?: (fullWikiPath: string) => boolean;
+    /** Library shell: chat `openWorkspaceContent` → middle preview (`openProjectFilePreview`). */
+    onGlobalOpenFromChat?: (path: string, store?: PreviewStoreKind) => void;
+    /** Disable sessionStorage restore while a plugin owns the preview column. */
+    restoreSessionPreview?: boolean;
+    /** When set, only restore session when persisted store matches (legacy null = project). */
+    restoreSessionStore?: PreviewStoreKind;
     isDesktop: boolean;
     filePreviewPanelRef: RefObject<ImperativePanelHandle | null>;
     chatPanelRef: RefObject<ImperativePanelHandle | null>;
@@ -19,10 +36,17 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
     const {
         previewResolveService,
         listenToGlobalPreviewEvents = true,
+        listenToOpenFilePreviewEvents = true,
+        resolveWikiNavigate,
+        onGlobalOpenFromChat,
+        listenToFileWatcherEvents,
+        restoreSessionPreview = true,
+        restoreSessionStore,
         isDesktop,
         filePreviewPanelRef,
         chatPanelRef,
     } = options;
+    const listenFileWatcher = listenToFileWatcherEvents ?? listenToGlobalPreviewEvents;
     const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
 
     const skillsFileServiceRef = useRef<SallyFileService | null>(null);
@@ -67,16 +91,23 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
         resolveService: resolvePreviewService,
         resolveProject: () => currentProject,
         onFileSelected: handleFileSelected,
+        restoreSessionPreview,
+        restoreSessionStore,
     });
 
     useEffect(() => {
         if (!isDesktop) return;
         const panel = filePreviewPanelRef.current;
+        const chatPanel = chatPanelRef.current;
         if (panel) {
-            if (previewFile) panel.expand();
-            else panel.collapse();
+            if (previewFile) {
+                panel.expand();
+                if (chatPanel?.isCollapsed()) chatPanel.expand();
+            } else {
+                panel.collapse();
+            }
         }
-    }, [isDesktop, previewFile, filePreviewPanelRef]);
+    }, [isDesktop, previewFile, filePreviewPanelRef, chatPanelRef]);
 
     const handleClosePreview = useCallback(() => {
         closePreview();
@@ -90,23 +121,43 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
             const detail = (e as CustomEvent).detail;
             const wikiPath = detail?.path;
             if (!wikiPath) return;
-            const fullPath = 'wiki/' + (wikiPath.endsWith('.md') ? wikiPath : wikiPath + '.md');
+            const fullPath = normalizeWikiContentPath(wikiPath);
+            if (resolveWikiNavigate?.(fullPath)) return;
+            if (onGlobalOpenFromChat) {
+                onGlobalOpenFromChat(fullPath, 'project');
+                return;
+            }
             void openPreview(fullPath, { store: 'project' });
         };
         const fileHandler = (e: Event) => {
             const detail = (e as CustomEvent).detail;
-            if (detail?.path) void openPreview(detail.path, { store: detail.store });
+            if (!detail?.path) return;
+            if (onGlobalOpenFromChat) {
+                onGlobalOpenFromChat(detail.path, detail.store);
+                return;
+            }
+            void openPreview(detail.path, { store: detail.store });
         };
-        window.addEventListener('wiki_navigate', wikiHandler);
-        window.addEventListener('open_file_preview', fileHandler);
+        window.addEventListener(WIKI_NAVIGATE_EVENT, wikiHandler);
+        if (listenToOpenFilePreviewEvents) {
+            window.addEventListener(OPEN_FILE_PREVIEW_EVENT, fileHandler);
+        }
         return () => {
-            window.removeEventListener('wiki_navigate', wikiHandler);
-            window.removeEventListener('open_file_preview', fileHandler);
+            window.removeEventListener(WIKI_NAVIGATE_EVENT, wikiHandler);
+            if (listenToOpenFilePreviewEvents) {
+                window.removeEventListener(OPEN_FILE_PREVIEW_EVENT, fileHandler);
+            }
         };
-    }, [listenToGlobalPreviewEvents, openPreview]);
+    }, [
+        listenToGlobalPreviewEvents,
+        listenToOpenFilePreviewEvents,
+        openPreview,
+        resolveWikiNavigate,
+        onGlobalOpenFromChat,
+    ]);
 
     useEffect(() => {
-        if (!listenToGlobalPreviewEvents) return;
+        if (!listenFileWatcher) return;
         const handler = (e: Event) => {
             const changedPath = (e as CustomEvent).detail?.path;
             if (!changedPath || previewFile?.path !== changedPath) return;
@@ -115,7 +166,7 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
         };
         window.addEventListener('file_watcher_change', handler);
         return () => window.removeEventListener('file_watcher_change', handler);
-    }, [listenToGlobalPreviewEvents, previewFile?.path, openPreview, shouldIgnorePreviewWatcher]);
+    }, [listenFileWatcher, previewFile?.path, openPreview, shouldIgnorePreviewWatcher]);
 
     return {
         previewFile,

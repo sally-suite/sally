@@ -6,6 +6,12 @@ import api from '@api/index';
 import useChatState from 'chat-list/hook/useChatState';
 import { openUrl } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
+import {
+    isWikiFilesystemHref,
+    normalizeProjectRelativePath,
+    openWikiResolvedPage,
+    openWorkspaceContent,
+} from 'chat-list/workspace-preview/workspace-open-target';
 
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
@@ -21,7 +27,8 @@ export default function Link(props: any = {}) {
     const isDocStableAnchor = docType === 'doc' && /^@[\w-]+$/.test(decodedHref);
     const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref) || isDocStableAnchor;
     const isCellRef = decodedHref.startsWith('!');
-    const isResolveLink = decodedHref.startsWith('wiki/');
+    const isWikiLink = decodedHref.startsWith('wiki/');
+    const projectRelativePath = normalizeProjectRelativePath(decodedHref);
     const baseClass =
         "inline-flex items-center py-0.5 rounded-sm " +
         "text-primary font-medium cursor-pointer transition-all";
@@ -30,25 +37,32 @@ export default function Link(props: any = {}) {
         openUrl(decodedHref)
     }
 
-    if (isResolveLink) {
-        const pageName = decodeURIComponent(decodedHref.replace('wiki/', ''));
+    if (isWikiLink) {
+        if (isWikiFilesystemHref(decodedHref)) {
+            const onClick = (e: React.MouseEvent) => {
+                e.preventDefault();
+                openWorkspaceContent(decodedHref, { store: 'project' });
+            };
+            return (
+                <a href={decodedHref} onClick={onClick} className={baseClass} {...rest}>
+                    <span>{children}</span>
+                </a>
+            );
+        }
+
+        const pageName = decodedHref.replace(/^wiki\//, '');
 
         const onClick = async (e: React.MouseEvent) => {
-
             e.preventDefault();
             const projectId = currentProject?.id;
-            
-            if (typeof projectId == 'undefined' || projectId == null)
-                return;
+            if (projectId == null) return;
 
             setResolveState('loading');
             try {
                 const result = await api.wikiResolveLink({ projectId, pageName });
                 if (result?.path) {
                     setResolveState('found');
-                    window.dispatchEvent(new CustomEvent('wiki_navigate', {
-                        detail: { path: result.path }
-                    }));
+                    openWikiResolvedPage(result.path);
                 } else {
                     setResolveState('not_found');
                     setTimeout(() => setResolveState('idle'), 3000);
@@ -76,6 +90,19 @@ export default function Link(props: any = {}) {
                 {...rest}
             >
                 <span>{children}{stateSuffix}</span>
+            </a>
+        );
+    }
+
+    if (projectRelativePath) {
+        const onClick = (e: React.MouseEvent) => {
+            e.preventDefault();
+            console.log(projectRelativePath);
+            openWorkspaceContent(projectRelativePath, { store: 'project' });
+        };
+        return (
+            <a href={decodedHref} onClick={onClick} className={baseClass} {...rest}>
+                <span>{children}</span>
             </a>
         );
     }

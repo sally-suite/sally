@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, X, Trash2, Settings, BookOpen, Loader2 } from "lucide-react";
+import { FolderOpen, X, Trash2, Settings, Loader2 } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
+import { useWikiIndexedProjectFiles } from 'chat-list/hook/useWikiIndexedProjectFiles';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { downloadDesktopFileViaTransit, fetchDesktopFileBlob } from 'chat-list/service/relay-scope';
@@ -14,7 +15,6 @@ import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
 import ImageGrid from './image-grid';
 import { isImageFile } from './image-preview';
-import WikiTab from './wiki-tab';
 import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import { useFileWatch } from './use-file-watch';
@@ -38,6 +38,10 @@ interface IFileListViewerProps {
     imageOnly?: boolean;
     /** Pick mode only: confirm button label */
     confirmLabel?: string;
+    /** Dialog embed with ProjectContentPicker source tabs — omit inner toolbar row */
+    embedInContentPicker?: boolean;
+    /** Legacy single «Files» tab strip; default off — library uses title row + left nav */
+    showFilesTabBar?: boolean;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -65,14 +69,26 @@ function getFileCategory(filename: string): FileCategory {
 const POLL_INTERVAL = 500;
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd, onPickFiles, imageOnly, confirmLabel } = props;
+    const {
+        className,
+        hideUpload,
+        hideHeader,
+        title,
+        onPreviewFile,
+        onClose,
+        previewLoadingPath,
+        closeOnAdd,
+        onPickFiles,
+        imageOnly,
+        confirmLabel,
+        embedInContentPicker,
+        showFilesTabBar = false,
+    } = props;
     const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType, setProjects, setCurrentProject, loadProjects } = useChatState() as any;
+    const { wikiBadgeActive, wikiIndexedPaths } = useWikiIndexedProjectFiles(currentProject);
     const { showAlert } = useAlert();
-    const [activeTab, setActiveTab] = useState<'files' | 'wiki'>('files');
     const [files, setFiles] = useState<FileEntry[]>([]);
-    // Selected wiki page paths (relative to wiki/) for "Add to chat"
-    const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
@@ -184,8 +200,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
         }
         setSelectedFiles(new Set());
         setSelectedFolderPaths([]);
-        setSelectedWikiPages(new Set());
-        setActiveTab('files');
         setFileFilter('all');
         setSearchQuery('');
     }, [currentProject?.id, loadProjectFiles]);
@@ -458,42 +472,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
         setSelectedFiles(updated);
     };
 
-    // Add selected files and folders to chat context (explicit user action)
-    // ─── Wiki selection ───────────────────────────────────────
-    const toggleWikiPageSelection = (pagePath: string) => {
-        setSelectedWikiPages(prev => {
-            const updated = new Set(prev);
-            if (updated.has(pagePath)) {
-                updated.delete(pagePath);
-            } else {
-                updated.add(pagePath);
-            }
-            return updated;
-        });
-    };
-
-    // Wiki pages live in the project's wiki/ directory, so they can be read
-    // with the regular file tools.
-    const buildWikiContext = (pagePaths: string[]): DataContextItem[] => {
-        return pagePaths.map(pagePath => {
-            const fullPath = `wiki/${pagePath}`;
-            const name = pagePath.split('/').pop() || pagePath;
-            return {
-                type: 'wiki_page',
-                data: { path: fullPath, name },
-                hint: `The following project wiki page is being referenced: ${fullPath}. You can read it using file tools.`
-            };
-        });
-    };
-
-    const handleAddWikiToChat = () => {
-        if (selectedWikiPages.size === 0) return;
-        const items = buildWikiContext(Array.from(selectedWikiPages));
-        mergeDataContextItems?.(items);
-        setSelectedWikiPages(new Set());
-        if (closeOnAdd) onClose?.();
-    };
-
     const handleAddToChat = () => {
         if (selectedFiles.size === 0 && selectedFolderPaths.length === 0) return;
         const items = [
@@ -571,67 +549,35 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const showUpload = !hideUpload;
     const pickMode = Boolean(onPickFiles);
     const effectiveFilter: FileCategory = pickMode && imageOnly ? 'image' : fileFilter;
+    const dialogEmbedLayout = hideHeader && (embedInContentPicker || Boolean(closeOnAdd));
 
     return (
-        <div className={cn("flex flex-col flex-1 overflow-auto dark:bg-card", className)}>
+        <div className={cn(
+            'flex flex-col flex-1 dark:bg-card',
+            dialogEmbedLayout ? 'min-h-0 overflow-hidden' : 'overflow-auto',
+            className,
+        )}>
             {/* Header */}
             {!hideHeader && (
                 <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
-                    <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                    <div className="flex items-center gap-2 min-w-0" style={{ WebkitAppRegion: 'no-drag' as any }}>
                         <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
                             {title || t('common.files', 'Files')}
                         </span>
                         {currentProject && (
-                            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/8 text-primary text-[10px] font-medium">
-                                <FolderOpen className="h-2.5 w-2.5" />
+                            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/8 text-primary text-[10px] font-medium truncate max-w-[10rem]">
+                                <FolderOpen className="h-2.5 w-2.5 shrink-0" />
                                 {currentProject.name}
                             </span>
                         )}
                     </div>
-                </div>
-            )}
-
-            {currentProject ? (
-                <div className="flex flex-col flex-1 overflow-hidden">
-                    {/* Tab bar */}
-                    <div className="flex items-center  border-b dark:border-border shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setActiveTab('files')}
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
-                            className={cn(
-                                'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                activeTab === 'files'
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
-                            )}
-                        >
-                            <FolderOpen className="h-3.5 w-3.5" />
-                            {t('common.files', 'Files')}
-                        </Button>
-                        <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
-                            {/* {currentProject?.path && (
-                                <button
-                                    onClick={() => {
-                                        const folderPath = activeTab === 'wiki'
-                                            ? currentProject.path + '/wiki'
-                                            : currentProject.path;
-                                        api.fileOpen({
-                                            projectId: currentProject?.id,
-                                            filePath: folderPath,
-                                        });
-                                    }}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
-                                    title={activeTab === 'wiki' ? t('common.open_wiki_folder', 'Open Wiki Folder') : t('common.open_project_folder', 'Open Project Folder')}
-                                >
-                                    <ExternalLink className="h-4 w-4" />
-                                </button>
-                            )}*/}
+                    {!showFilesTabBar && (
+                        <div className="flex items-center gap-0.5 shrink-0" style={{ WebkitAppRegion: 'no-drag' as any }}>
                             {!pickMode && (
                                 <button
+                                    type="button"
                                     onClick={openEditDialog}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
                                     title={t('common.project_settings', 'Project Settings')}
                                 >
                                     <Settings className="h-4 w-4" />
@@ -639,17 +585,76 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             )}
                             {onClose && (
                                 <button
+                                    type="button"
                                     onClick={onClose}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
                                     title={t('common.close', 'Close')}
                                 >
                                     <X className="h-4 w-4" />
                                 </button>
                             )}
                         </div>
-                    </div>
+                    )}
+                </div>
+            )}
 
-                    <div className="flex flex-col flex-1 overflow-auto">
+            {currentProject ? (
+                <div className={cn('flex flex-col flex-1 overflow-hidden', dialogEmbedLayout && 'min-h-0')}>
+                    {showFilesTabBar && (
+                        <div className="flex items-center border-b dark:border-border shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
+                                className={cn(
+                                    'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
+                                    'border-primary text-primary'
+                                )}
+                            >
+                                <FolderOpen className="h-3.5 w-3.5" />
+                                {t('common.files', 'Files')}
+                            </Button>
+                            <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                                {!pickMode && (
+                                    <button
+                                        type="button"
+                                        onClick={openEditDialog}
+                                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                        title={t('common.project_settings', 'Project Settings')}
+                                    >
+                                        <Settings className="h-4 w-4" />
+                                    </button>
+                                )}
+                                {onClose && (
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                        title={t('common.close', 'Close')}
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                    {hideHeader && !pickMode && !embedInContentPicker && (
+                        <div className="flex items-center justify-end gap-0.5 border-b px-2 py-1 dark:border-border shrink-0">
+                            <button
+                                type="button"
+                                onClick={openEditDialog}
+                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                title={t('common.project_settings', 'Project Settings')}
+                            >
+                                <Settings className="h-4 w-4" />
+                            </button>
+                        </div>
+                    )}
+
+                    <div className={cn(
+                        'flex flex-col flex-1',
+                        dialogEmbedLayout ? 'min-h-0 overflow-hidden' : 'overflow-auto',
+                    )}>
                         {/* Shared: upload + search + filter (files tab only) */}
                         {(
                             <FileListHeader
@@ -688,7 +693,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 )}
                             </div>
                         ) : (
-                            <div className="flex-1 min-h-0 dark:bg-card">
+                            <div className={cn('flex-1 min-h-0 dark:bg-card', dialogEmbedLayout && 'overflow-y-auto overscroll-contain')}>
                             <FileTree
                                 isLocalStorage={isLocalStorage}
                                 selectedFiles={selectedFiles}
@@ -712,6 +717,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 onSortChange={handleSortChange}
                                 onOpenProjectSettings={openEditDialog}
                                 onDocumentShare={isProjectOwner ? handleDocumentShare : undefined}
+                                wikiBadgeActive={wikiBadgeActive}
+                                wikiIndexedPaths={wikiIndexedPaths}
                             />
                         </div>
                         )}

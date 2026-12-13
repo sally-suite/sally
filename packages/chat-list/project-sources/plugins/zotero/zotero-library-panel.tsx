@@ -7,10 +7,13 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import type { ZoteroItem } from 'chat-list/service/zotero';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
+import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
 import { buildZoteroContextItems } from './zotero-chat-context';
+import { buildZoteroAttachmentPreviewHandle } from './zotero-preview-handles';
 
 export default function ZoteroLibraryPanel(props: SourceLibraryPanelProps) {
-    const { instance, onClose, onOpenProjectFilePreview } = props;
+    const { instance, onClose } = props;
+    const preview = useWorkspacePreview();
     const { t } = useTranslation(['base']);
     const { showAlert } = useAlert();
     const { currentProject, mergeDataContextItems } = useChatState();
@@ -87,7 +90,11 @@ export default function ZoteroLibraryPanel(props: SourceLibraryPanelProps) {
             </div>
             <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
                 <ZoteroTab
-                    onPreviewFile={onOpenProjectFilePreview}
+                    onPreviewFile={(path, meta) => {
+                        preview.openWorkspacePreview(
+                            buildZoteroAttachmentPreviewHandle(instance.id, path, meta),
+                        );
+                    }}
                     selectedItems={new Set(selectedZoteroItems.keys())}
                     onToggleSelectItem={toggleZoteroItemSelection}
                 />

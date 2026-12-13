@@ -54,10 +54,41 @@ export interface CoreFilesInstancePlaceholder {
     typeId: 'files';
 }
 
+export interface SourceConfigPanelProps {
+    project: IProject;
+    build: ProjectSourceBuild;
+    config: Record<string, unknown>;
+    onConfigChange: (config: Record<string, unknown>) => void;
+}
+
+export interface SourceConfigValidation {
+    ok: boolean;
+    messageKey?: string;
+}
+
 export interface SourceLibraryPanelProps {
     project: IProject;
     instance: ProjectSourceInstance;
     onClose: () => void;
     onOpenProjectFilePreview: (path: string, store?: PreviewStoreKind) => void;
     previewLoadingPath?: string | null;
+}
+
+export type WikiPreviewPayload =
+    | { kind: 'wiki-page'; pagePath: string }
+    | { kind: 'wiki-graph' };
+
+export type ZoteroPreviewPayload = {
+    kind: 'zotero-attachment';
+    path: string;
+    itemKey?: string;
+};
+
+export interface SourcePreviewPanelProps {
+    project: IProject;
+    instance: ProjectSourceInstance;
+    handle: SourcePreviewHandle;
+    onClose: () => void;
+    onOpenProjectFilePreview: (path: string, store?: PreviewStoreKind) => void;
+    replacePreview: (handle: SourcePreviewHandle) => void;
 }

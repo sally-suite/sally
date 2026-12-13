@@ -58,6 +58,7 @@ const router = createHashRouter(
                     path: 'p/:projectId',
                     children: [
                         { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
+                        { path: 'skills', element: <Navigate to="/skills" replace /> },
                         { path: 'files', element: <ProjectFilesWorkspace /> },
                         { path: 'source/:instanceId', element: <PluginLibraryWorkspace /> },
                     ],

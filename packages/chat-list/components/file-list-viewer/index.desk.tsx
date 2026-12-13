@@ -1,13 +1,13 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { FolderOpen, BookOpen, X, Loader2, Trash2, FileText, Settings, ExternalLink, Library, Upload } from "lucide-react";
+import { FolderOpen, X, Loader2, Trash2, FileText, Settings, ExternalLink, Upload } from "lucide-react";
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
-import { zoteroItem, zoteroDownload, ZoteroItem, ZoteroAttachment } from 'chat-list/service/zotero';
 // Remote projects: enterprise sidebar variant (explicit suffix while dual builds coexist).
 import FileListViewerEnter from './index.enter';
 import useChatState from 'chat-list/hook/useChatState';
+import { useWikiIndexedProjectFiles } from 'chat-list/hook/useWikiIndexedProjectFiles';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import api from '@api/index';
@@ -16,8 +16,6 @@ import { FileListHeader } from './file-list';
 import FileTree from './file-tree';
 import ImageGrid from './image-grid';
 import { isImageFile } from './image-preview';
-import WikiTab from './wiki-tab';
-import ZoteroTab from './zotero-tab';
 import {
     Dialog,
     DialogContent,
@@ -51,6 +49,8 @@ interface IFileListViewerProps {
     imageOnly?: boolean;
     /** Pick mode only: confirm button label */
     confirmLabel?: string;
+    embedInContentPicker?: boolean;
+    showFilesTabBar?: boolean;
 }
 
 // ─── helper functions ────────────────────────────────────
@@ -76,24 +76,31 @@ function getFileCategory(filename: string): FileCategory {
 const POLL_INTERVAL = 500;
 
 export default function FileListViewer(props: IFileListViewerProps) {
-    const { className, hideUpload, hideHeader, title, onPreviewFile, onClose, previewLoadingPath, closeOnAdd, onPickFiles, imageOnly, confirmLabel } = props;
-    const { t } = useTranslation(['base', 'wiki']);
+    const {
+        className,
+        hideUpload,
+        hideHeader,
+        title,
+        onPreviewFile,
+        onClose,
+        previewLoadingPath,
+        closeOnAdd,
+        onPickFiles,
+        imageOnly,
+        confirmLabel,
+        embedInContentPicker,
+        showFilesTabBar = false,
+    } = props;
+    const { t } = useTranslation(['base']);
     const { currentProject, mergeDataContextItems, removeDataContextItemByType, setCurrentProject, loadProjects } = useChatState() as any;
+    const { wikiBadgeActive, wikiIndexedPaths } = useWikiIndexedProjectFiles(currentProject);
     const { showAlert } = useAlert();
-    const [activeTab, setActiveTab] = useState<'files' | 'wiki' | 'zotero'>('files');
     const [files, setFiles] = useState<FileEntry[]>([]);
     const [loading, setLoading] = useState(false);
     const [uploading, setUploading] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
     // Folder paths checked via folder checkboxes (reported by FileTree)
     const [selectedFolderPaths, setSelectedFolderPaths] = useState<string[]>([]);
-    // Wiki pages checked in the Wiki tab (paths relative to the wiki/ directory)
-    const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
-    // Zotero items checked in the Zotero tab (key -> item metadata)
-    const [selectedZoteroItems, setSelectedZoteroItems] = useState<Map<string, ZoteroItem>>(new Map());
-    // Progress message while downloading Zotero attachments for "Add to chat"
-    const [addingZotero, setAddingZotero] = useState(false);
-    const [zoteroProgress, setZoteroProgress] = useState('');
     // Resolved focus directory reported by FileTree (upload target)
     const [focusDir, setFocusDir] = useState<string>('/');
     // Incremented to ask FileTree to refresh itself (e.g. after upload)
@@ -206,9 +213,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
             setFiles([]);
         }
         setSelectedFiles(new Set());
-        setSelectedWikiPages(new Set());
-        setSelectedZoteroItems(new Map());
-        setActiveTab('files');
         setFileFilter('all');
         setSearchQuery('');
     }, [currentProject, loadProjectFiles]);
@@ -423,166 +427,6 @@ export default function FileListViewer(props: IFileListViewerProps) {
         });
     };
 
-    // ─── Wiki selection ───────────────────────────────────────
-    const toggleWikiPageSelection = (pagePath: string) => {
-        setSelectedWikiPages(prev => {
-            const updated = new Set(prev);
-            if (updated.has(pagePath)) {
-                updated.delete(pagePath);
-            } else {
-                updated.add(pagePath);
-            }
-            return updated;
-        });
-    };
-
-    // Wiki pages live in the project's wiki/ directory, so they can be read
-    // with the regular file tools.
-    const buildWikiContext = (pagePaths: string[]): DataContextItem[] => {
-        return pagePaths.map(pagePath => {
-            const fullPath = `wiki/${pagePath}`;
-            const name = pagePath.split('/').pop() || pagePath;
-            return {
-                type: 'wiki_page',
-                data: { path: fullPath, name },
-                hint: `The following project wiki page is being referenced: ${fullPath}. You can read it using file tools.`
-            };
-        });
-    };
-
-    // ─── Zotero selection ─────────────────────────────────────
-    const toggleZoteroItemSelection = (item: ZoteroItem) => {
-        setSelectedZoteroItems(prev => {
-            const updated = new Map(prev);
-            if (updated.has(item.key)) {
-                updated.delete(item.key);
-            } else {
-                updated.set(item.key, item);
-            }
-            return updated;
-        });
-    };
-
-    const pickBestZoteroAttachment = (attachments: ZoteroAttachment[]): ZoteroAttachment | null => {
-        if (!attachments || attachments.length === 0) return null;
-        return (
-            attachments.find((a) => a.linkMode === 'imported_file' && (a.contentType || '').includes('pdf')) ||
-            attachments.find((a) => (a.contentType || '').includes('pdf')) ||
-            attachments.find((a) => a.linkMode === 'imported_file') ||
-            attachments[0]
-        );
-    };
-
-    // Build context items for the selected Zotero references. When a suitable
-    // attachment can be downloaded into the project, reference it as a project
-    // file; otherwise fall back to the item metadata and point the model to the
-    // built-in Zotero MCP tools. Returns per-item stats so the caller can tell
-    // the user which items were added only as metadata.
-    const buildZoteroContext = async (items: ZoteroItem[]): Promise<{
-        items: DataContextItem[];
-        downloaded: number;
-        noAttachment: number;
-        failed: number;
-    }> => {
-        const result: DataContextItem[] = [];
-        let downloaded = 0;
-        let noAttachment = 0;
-        let failed = 0;
-        const projectId = currentProject?.id ?? 0;
-        for (let i = 0; i < items.length; i++) {
-            const item = items[i];
-            setZoteroProgress(t('common.downloading_reference_progress', 'Downloading reference {{count}}/{{total}}...', { count: i + 1, total: items.length }));
-            let downloadedPath: string | null = null;
-            try {
-                const res = await zoteroItem(projectId, item.key);
-                const att = pickBestZoteroAttachment(res.attachments || []);
-                if (att) {
-                    const dl = await zoteroDownload(projectId, item.key, att);
-                    downloadedPath = dl?.relativePath || null;
-                    if (!downloadedPath) {
-                        failed += 1;
-                    }
-                } else {
-                    noAttachment += 1;
-                }
-            } catch (error) {
-                console.warn('Failed to download Zotero attachment, falling back to item metadata:', error);
-                failed += 1;
-            }
-
-            if (downloadedPath) {
-                downloaded += 1;
-                result.push({
-                    type: 'zotero_file',
-                    data: { path: downloadedPath, name: item.title, zoteroKey: item.key },
-                    hint: `The following reference attachment is a project file: ${downloadedPath} (Zotero item: ${item.creators.slice(0, 3).join(', ')}${item.date ? `, ${item.date.slice(0, 4)}` : ''}). You can read it using file tools.`
-                });
-            } else {
-                result.push({
-                    type: 'zotero_item',
-                    data: {
-                        key: item.key,
-                        title: item.title,
-                        itemType: item.itemType,
-                        creators: item.creators,
-                        date: item.date,
-                        doi: item.doi,
-                        publicationTitle: item.publicationTitle,
-                        abstract: item.abstract,
-                        tags: item.tags,
-                    },
-                    hint: `This is a Zotero reference item (key: ${item.key}) without a locally downloaded attachment. Use the built-in Zotero MCP tools to retrieve details: 'zotero_item_metadata' or 'zotero_item_fulltext' with item_key="${item.key}", and 'zotero_search_items' to search the library.`
-                });
-            }
-        }
-        return { items: result, downloaded, noAttachment, failed };
-    };
-
-    const handleAddWikiToChat = () => {
-        if (selectedWikiPages.size === 0) return;
-        const items = buildWikiContext(Array.from(selectedWikiPages));
-        mergeDataContextItems?.(items);
-        setSelectedWikiPages(new Set());
-        if (closeOnAdd) onClose?.();
-    };
-
-    const handleAddZoteroToChat = async () => {
-        if (selectedZoteroItems.size === 0 || addingZotero) return;
-        setAddingZotero(true);
-        try {
-            const { items, downloaded, noAttachment, failed } = await buildZoteroContext(Array.from(selectedZoteroItems.values()));
-            if (items.length > 0) {
-                mergeDataContextItems?.(items);
-            }
-            setSelectedZoteroItems(new Map());
-            if (closeOnAdd && items.length > 0) onClose?.();
-
-            // Tell the user when some references could not be added as local
-            // files (download failed or no attachment): they were still added
-            // as item metadata for the Zotero MCP tools to look up.
-            const fallbackCount = noAttachment + failed;
-            if (fallbackCount > 0) {
-                showAlert({
-                    title: t('common.zotero_partial_added', 'References Added'),
-                    description: failed > 0
-                        ? t('common.zotero_download_failed_desc', '{{downloaded}} attachment(s) downloaded. {{fallback}} item(s) could not be downloaded and were added as metadata only — the assistant can still look them up with the Zotero tools.', { downloaded, fallback: fallbackCount })
-                        : t('common.zotero_no_attachment_desc', '{{downloaded}} attachment(s) downloaded. {{noAttachment}} item(s) have no downloadable attachment and were added as metadata — the assistant can look them up with the Zotero tools.', { downloaded, noAttachment }),
-                    confirmText: t('common.got_it', 'Got it'),
-                });
-            }
-        } catch (error) {
-            console.error('Failed to add Zotero items to chat:', error);
-            showAlert({
-                title: t('common.add_to_chat_failed', 'Add to Chat Failed'),
-                description: t('common.add_to_chat_failed_desc', 'Failed to prepare the selected references. Please try again.'),
-                confirmText: t('common.got_it', 'Got it'),
-            });
-        } finally {
-            setAddingZotero(false);
-            setZoteroProgress('');
-        }
-    };
-
     const toggleFileSelection = (path: string) => {
         const updated = new Set(selectedFiles);
         if (updated.has(path)) {
@@ -762,84 +606,131 @@ export default function FileListViewer(props: IFileListViewerProps) {
                 onPickFiles={onPickFiles}
                 imageOnly={imageOnly}
                 confirmLabel={confirmLabel}
+                embedInContentPicker={embedInContentPicker}
+                showFilesTabBar={showFilesTabBar}
             />
         );
     }
 
+    const headerActions = !showFilesTabBar && (
+        <div className="flex items-center gap-0.5 shrink-0" style={{ WebkitAppRegion: 'no-drag' as any }}>
+            {currentProject?.path && (
+                <button
+                    type="button"
+                    onClick={() => {
+                        api.fileOpen({
+                            projectId: currentProject?.id,
+                            filePath: currentProject.path,
+                        });
+                    }}
+                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
+                    title={t('common.open_project_folder', 'Open Project Folder')}
+                >
+                    <ExternalLink className="h-4 w-4" />
+                </button>
+            )}
+            {!pickMode && (
+                <button
+                    type="button"
+                    onClick={openEditDialog}
+                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:text-foreground"
+                    title={t('common.project_settings', 'Project Settings')}
+                >
+                    <Settings className="h-4 w-4" />
+                </button>
+            )}
+            {onClose && (
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground"
+                    title={t('common.close', 'Close')}
+                >
+                    <X className="h-4 w-4" />
+                </button>
+            )}
+        </div>
+    );
+
     return (
         <div className={cn("flex flex-col flex-1 overflow-auto dark:bg-card", className)}>
-            {/* Header */}
             {!hideHeader && (
                 <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
-                    <div className="flex items-center gap-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                    <div className="flex items-center gap-2 min-w-0" style={{ WebkitAppRegion: 'no-drag' as any }}>
                         <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
                             {title || t('common.files', 'Files')}
                         </span>
                         {currentProject && (
-                            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/8 text-primary text-[10px] font-medium">
-                                <FolderOpen className="h-2.5 w-2.5" />
+                            <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-primary/8 text-primary text-[10px] font-medium truncate max-w-[10rem]">
+                                <FolderOpen className="h-2.5 w-2.5 shrink-0" />
                                 {currentProject.name}
                             </span>
                         )}
                     </div>
+                    {headerActions}
                 </div>
             )}
 
             {currentProject ? (
                 <div className="flex flex-col flex-1 overflow-hidden">
-                    {/* Tab bar */}
-                    <div className="flex items-center  border-b dark:border-border shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setActiveTab('files')}
-                            style={{ WebkitAppRegion: 'no-drag' as any }}
-                            className={cn(
-                                'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
-                                activeTab === 'files'
-                                    ? 'border-primary text-primary'
-                                    : 'border-transparent text-gray-500 dark:text-muted-foreground hover:text-gray-700 dark:hover:text-foreground'
-                            )}
-                        >
-                            <FolderOpen className="h-3.5 w-3.5" />
-                            {t('common.files', 'Files')}
-                        </Button>
-                        <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
-                            {currentProject?.path && (
-                                <button
-                                    onClick={() => {
-                                        const folderPath = currentProject.path;
-                                        api.fileOpen({
-                                            projectId: currentProject?.id,
-                                            filePath: folderPath,
-                                        });
-                                    }}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
-                                    title={t('common.open_project_folder', 'Open Project Folder')}
-                                >
-                                    <ExternalLink className="h-4 w-4" />
-                                </button>
-                            )}
-                            {!pickMode && (
-                                <button
-                                    onClick={openEditDialog}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
-                                    title={t('common.project_settings', 'Project Settings')}
-                                >
-                                    <Settings className="h-4 w-4" />
-                                </button>
-                            )}
-                            {onClose && (
-                                <button
-                                    onClick={onClose}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
-                                    title={t('common.close', 'Close')}
-                                >
-                                    <X className="h-4 w-4" />
-                                </button>
-                            )}
+                    {showFilesTabBar && (
+                        <div className="flex items-center border-b dark:border-border shrink-0 h-8" style={{ WebkitAppRegion: 'drag' as any }}>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                style={{ WebkitAppRegion: 'no-drag' as any }}
+                                className={cn(
+                                    'flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-none h-8 border-b-2 -mb-[1px]',
+                                    'border-primary text-primary'
+                                )}
+                            >
+                                <FolderOpen className="h-3.5 w-3.5" />
+                                {t('common.files', 'Files')}
+                            </Button>
+                            <div className="ml-auto flex items-center gap-0.5 mr-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                                {currentProject?.path && (
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            api.fileOpen({
+                                                projectId: currentProject?.id,
+                                                filePath: currentProject.path,
+                                            });
+                                        }}
+                                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                        title={t('common.open_project_folder', 'Open Project Folder')}
+                                    >
+                                        <ExternalLink className="h-4 w-4" />
+                                    </button>
+                                )}
+                                {!pickMode && (
+                                    <button
+                                        type="button"
+                                        onClick={openEditDialog}
+                                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                        title={t('common.project_settings', 'Project Settings')}
+                                    >
+                                        <Settings className="h-4 w-4" />
+                                    </button>
+                                )}
+                                {onClose && (
+                                    <button
+                                        type="button"
+                                        onClick={onClose}
+                                        className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground shrink-0"
+                                        title={t('common.close', 'Close')}
+                                    >
+                                        <X className="h-4 w-4" />
+                                    </button>
+                                )}
+                            </div>
                         </div>
-                    </div>
+                    )}
+                    {hideHeader && !pickMode && !embedInContentPicker && (
+                        <div className="flex items-center justify-end gap-0.5 border-b px-2 py-1 dark:border-border shrink-0">
+                            {headerActions}
+                        </div>
+                    )}
 
                     <div className="flex flex-col flex-1 overflow-auto">
                         {/* Shared: upload + search + filter */}
@@ -900,6 +791,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
                                 sortKey={sortKey}
                                 sortOrder={sortOrder}
                                 onSortChange={handleSortChange}
+                                wikiBadgeActive={wikiBadgeActive}
+                                wikiIndexedPaths={wikiIndexedPaths}
                             />
                         </div>
                         )}

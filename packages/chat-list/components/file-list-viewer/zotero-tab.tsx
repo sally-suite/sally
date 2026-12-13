@@ -48,7 +48,7 @@ import {
 const PAGE_SIZE = 25;
 
 interface IZoteroTabProps {
-    onPreviewFile?: (path: string) => void;
+    onPreviewFile?: (path: string, meta?: { itemKey?: string; title?: string }) => void;
     selectedItems?: Set<string>;
     onToggleSelectItem?: (item: ZoteroItem) => void;
 }
@@ -274,7 +274,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                 return;
             }
             const res = await zoteroDownload(projectId, item.key, att);
-            onPreviewFile?.(res.relativePath);
+            onPreviewFile?.(res.relativePath, { itemKey: item.key, title: item.title });
         } catch (e: any) {
             notify(e?.response?.data?.message || e?.message || t('download_failed', 'Download failed'), true);
         } finally {
@@ -435,7 +435,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
         : t('all_collections', 'All Collections');
 
     return (
-        <div className="flex flex-col flex-1 overflow-hidden">
+        <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
             <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-b dark:border-border">
                 <div className="relative flex-1">
                     <Search className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
@@ -455,7 +455,7 @@ export default function ZoteroTab(props: IZoteroTabProps) {
                 </Button>
             </div>
 
-            <div className="flex-1 overflow-y-auto">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                 {loadingItems ? (
                     <div className="flex items-center justify-center py-10 text-gray-400">
                         <Loader2 className="h-4 w-4 animate-spin mr-2" />

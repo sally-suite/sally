@@ -111,6 +111,12 @@ function withTransitReads(
     });
 }
 
+export interface OpenPreviewOptions {
+    store?: PreviewStoreKind;
+    /** When false, do not write WORKSPACE_PREVIEW_* session keys (plugin-owned previews). */
+    persistSession?: boolean;
+}
+
 export interface UseFilePreviewOptions {
     /** Resolve the file service to read from. Called lazily on each preview open
      * / save with the clean path and the explicit store kind (when known); may
@@ -119,6 +125,10 @@ export interface UseFilePreviewOptions {
     resolveService: (path: string, store?: PreviewStoreKind) => IFileService | null | undefined | Promise<IFileService | null | undefined>;
     /** Current project (backend/deviceId); desktop previews use cloud transit when set. */
     resolveProject?: () => { backend?: string; deviceId?: string; id: number } | null | undefined;
+    /** Restore last preview path from sessionStorage when previewFile is empty. */
+    restoreSessionPreview?: boolean;
+    /** When set, only restore when persisted store matches (legacy null counts as project). */
+    restoreSessionStore?: PreviewStoreKind;
     /**
      * Optional callback fired right before a file is loaded.
      * Use it to update the chat data context (e.g. add the file to context).
@@ -132,7 +142,7 @@ export interface UseFilePreviewResult {
     /** Load a file for preview. Falls back to a placeholder on read errors.
      * `store` explicitly names the backing file store; omit it to let the
      * resolver disambiguate. */
-    openPreview: (path: string, opts?: { store?: PreviewStoreKind }) => Promise<void>;
+    openPreview: (path: string, opts?: OpenPreviewOptions) => Promise<void>;
     /** Clear the preview and revoke any active blob URL. */
     closePreview: () => void;
     /** Save edited content back through the same service used for reading. */
@@ -149,7 +159,22 @@ export interface UseFilePreviewResult {
  * variable is *which* file service backs the preview (project files vs skills),
  * supplied via `resolveService`.
  */
-export function useFilePreview({ resolveService, resolveProject, onFileSelected }: UseFilePreviewOptions): UseFilePreviewResult {
+function persistedStoreMatchesFilter(
+    filter: PreviewStoreKind | undefined,
+    persisted: PreviewStoreKind | null,
+): boolean {
+    if (!filter) return true;
+    if (filter === 'project') return persisted === 'project' || persisted === null;
+    return persisted === filter;
+}
+
+export function useFilePreview({
+    resolveService,
+    resolveProject,
+    onFileSelected,
+    restoreSessionPreview = true,
+    restoreSessionStore,
+}: UseFilePreviewOptions): UseFilePreviewResult {
     const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null);
     const [previewLoadingPath, setPreviewLoadingPath] = useState<string | null>(null);
     const previewBlobUrlRef = useRef<string | null>(null);
@@ -374,9 +399,12 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
         }
     }, [resolveService, resolveProject, onFileSelected, revokePreviewBlobUrl]);
 
-    const openPreview = useCallback(async (path: string, opts?: { store?: PreviewStoreKind }) => {
+    const openPreview = useCallback(async (path: string, opts?: OpenPreviewOptions) => {
         const store = opts?.store;
-        if (typeof window !== 'undefined') {
+        const cleanForSession = path.split('?')[0];
+        const persistSession = opts?.persistSession !== false
+            && !cleanForSession.replace(/^\/+/, '').startsWith('wiki/');
+        if (persistSession && typeof window !== 'undefined') {
             sessionStorage.setItem(WORKSPACE_PREVIEW_PATH_KEY, path);
             if (store) sessionStorage.setItem(WORKSPACE_PREVIEW_STORE_KEY, store);
             else sessionStorage.removeItem(WORKSPACE_PREVIEW_STORE_KEY);
@@ -421,16 +449,32 @@ export function useFilePreview({ resolveService, resolveProject, onFileSelected 
 
     const restoredPreviewPathRef = useRef<string | null>(null);
     useEffect(() => {
+        if (!restoreSessionPreview) return;
         if (previewFile) return;
         const persisted = getPersistedPreviewPath();
         if (!persisted) {
             restoredPreviewPathRef.current = null;
             return;
         }
+        const persistedClean = persisted.split('?')[0].replace(/^\/+/, '');
+        if (persistedClean.startsWith('wiki/')) {
+            sessionStorage.removeItem(WORKSPACE_PREVIEW_PATH_KEY);
+            sessionStorage.removeItem(WORKSPACE_PREVIEW_STORE_KEY);
+            restoredPreviewPathRef.current = null;
+            return;
+        }
+        const persistedStore = getPersistedPreviewStore();
+        if (!persistedStoreMatchesFilter(restoreSessionStore, persistedStore)) {
+            restoredPreviewPathRef.current = null;
+            return;
+        }
         if (restoredPreviewPathRef.current === persisted) return;
         restoredPreviewPathRef.current = persisted;
-        void openPreview(persisted, { store: getPersistedPreviewStore() ?? undefined });
-    }, [previewFile, openPreview]);
+        void openPreview(persisted, {
+            store: getPersistedPreviewStore() ?? undefined,
+            persistSession: true,
+        });
+    }, [previewFile, openPreview, restoreSessionPreview, restoreSessionStore]);
 
     // Reuse the same service the read went through (skills → ~/.Sally, project → current project)
     const savePreviewFile = useCallback(async ({ path, content }: { path: string; content: string }) => {

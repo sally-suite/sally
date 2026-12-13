@@ -47,7 +47,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const { onOpen, onToggleCollapse } = props;
     const navigate = useNavigate();
     const location = useLocation();
-    const skillsActive = location.pathname.endsWith('/skills') || location.pathname === '/skills';
+    const skillsActive = location.pathname === '/skills';
     const { user } = useUserState();
     const { t, i18n } = useTranslation(['base']);
     const { theme, setTheme } = useTheme();
@@ -281,7 +281,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
 
                     <button
                         onClick={() => {
-                            navigate(joinProjectHomePath(projectHome, 'skills'));
+                            navigate('/skills');
                             onOpen?.(false);
                         }}
                         className={cn(

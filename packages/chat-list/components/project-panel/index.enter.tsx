@@ -24,6 +24,8 @@ import useChatState from 'chat-list/hook/useChatState';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { chatHomePath, isHostDefaultProject, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
+import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
+import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 interface IProjectPanelProps {
@@ -52,7 +54,16 @@ export default function ProjectPanel(props: IProjectPanelProps) {
         if (e) {
             e.stopPropagation();
         }
-        navigate(projectHomeWithActiveView(location.pathname, chatHomePath(project.id)));
+        const home = chatHomePath(project.id);
+        const sameProject = currentProject?.id === project.id;
+        navigate(sameProject
+            ? projectHomeWithActiveView(location.pathname, home)
+            : resolveTargetLibraryPath(
+                location.pathname,
+                home,
+                projectRefFromProject(currentProject || undefined),
+                projectRefFromProject(project),
+            ));
         if (onProjectSelect) {
             onProjectSelect(project);
         }

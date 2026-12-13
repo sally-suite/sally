@@ -1,7 +1,9 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useChatState from 'chat-list/hook/useChatState';
-import { chatHomePath, chatHomePathForProject, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
+import { chatHomePath, chatHomePathForProject } from 'chat-list/utils/chat-project-path';
+import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
+import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import api from '@api/index';
 import type { IProject } from 'chat-list/types/api/user';
 import ComposerContextBarCore from './components/core';
@@ -12,14 +14,19 @@ import React from 'react';
  * Enter build: cloud / My Computer tabs above the composer.
  */
 export default function ComposerContextBarEnter() {
-    const { setCurrentProject } = useChatState();
+    const { setCurrentProject, currentProject } = useChatState();
     const navigate = useNavigate();
     const location = useLocation();
 
     const navigateToProject = useCallback(async (project: IProject) => {
         if (project.backend === 'desktop' && project.deviceId) {
             setCurrentProject?.(project);
-            navigate(projectHomeWithActiveView(location.pathname, chatHomePathForProject(project)));
+            navigate(resolveTargetLibraryPath(
+                location.pathname,
+                chatHomePathForProject(project),
+                projectRefFromProject(currentProject || undefined),
+                projectRefFromProject(project),
+            ));
             return;
         }
         let resolved = project;
@@ -32,8 +39,13 @@ export default function ComposerContextBarEnter() {
             }
         }
         setCurrentProject?.(resolved);
-        navigate(projectHomeWithActiveView(location.pathname, chatHomePath(resolved.id)));
-    }, [setCurrentProject, navigate, location.pathname]);
+        navigate(resolveTargetLibraryPath(
+            location.pathname,
+            chatHomePath(resolved.id),
+            projectRefFromProject(currentProject || undefined),
+            projectRefFromProject(resolved),
+        ));
+    }, [setCurrentProject, navigate, location.pathname, currentProject]);
 
     const coreProps = useComposerContextBarEnter(navigateToProject);
 

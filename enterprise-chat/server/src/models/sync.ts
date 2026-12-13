@@ -14,6 +14,7 @@ import './user_providers'
 import './user_prompts'
 import './projects'
 import './project_members'
+import './project_content_sources'
 import './project_access_requests'
 import './document_thread_messages'
 import './document_share_links'
@@ -81,6 +82,8 @@ export const sync = async (force: boolean = false) => {
         `CREATE UNIQUE INDEX IF NOT EXISTS image_model_configs_provider_model ON image_model_configs (provider, model)`,
         // 命令白名单：按用户查前缀（agent-loop isRunApproved），(email, prefix) 唯一去重
         `CREATE UNIQUE INDEX IF NOT EXISTS user_allowed_commands_email_prefix ON user_allowed_commands (email, prefix)`,
+        // Per-project optional integrations (wiki, zotero, …); default project scopes by scope_email
+        `CREATE UNIQUE INDEX IF NOT EXISTS project_content_sources_project_scope_type ON project_content_sources (project_id, scope_email, type_id)`,
     ];
     for (const sql of ensureIndexes) {
         try {

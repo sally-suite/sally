@@ -6,11 +6,11 @@ import { cn } from 'chat-list/lib/utils';
 import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
 import { getProjectSourcePlugin } from 'chat-list/project-sources/registry';
 import {
-    chatHomePathForProject,
     joinProjectHomePath,
     joinProjectSourcePath,
     parseSourceInstanceIdFromPathname,
 } from 'chat-list/utils/chat-project-path';
+import { sidebarProjectHomePath } from 'chat-list/utils/sidebar-project-path';
 import type { IProject } from 'chat-list/types/api/user';
 import AddProjectSourceDialog from './add-project-source-dialog';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -44,7 +44,7 @@ export default function ProjectSourceNav(props: ProjectSourceNavProps) {
 
     if (!expanded) return null;
 
-    const home = chatHomePathForProject(project);
+    const home = sidebarProjectHomePath(project);
     const filesPath = joinProjectHomePath(home, 'files');
     const pathname = location.pathname;
     const chatActive = pathname === home || pathname === `${home}/`;
@@ -93,7 +93,7 @@ export default function ProjectSourceNav(props: ProjectSourceNavProps) {
                                 const wasActive = active;
                                 confirmRemove(inst, () => {
                                     void removePlugin(inst.id).then(() => {
-                                        if (wasActive) go(home);
+                                        if (wasActive) go(filesPath);
                                     });
                                 });
                             }}

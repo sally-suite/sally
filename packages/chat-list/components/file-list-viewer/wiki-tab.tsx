@@ -24,7 +24,7 @@ import {
 } from 'chat-list/service/wiki';
 import { buildProjectSourceRef } from 'chat-list/service/backend-scope';
 import { getProjectFileService } from 'chat-list/service/file';
-import { getProjectWikiEnable, setProjectWikiEnable } from 'chat-list/local/local';
+import { dispatchWikiIndexChanged } from 'chat-list/hook/useWikiIndexedProjectFiles';
 import WikiGuide from './wiki-guide';
 import WikiIndexView from './wiki-index-view';
 import WikiFilePicker from './wiki-file-picker';
@@ -83,22 +83,10 @@ export default function WikiTab(props: IWikiTabProps) {
         ? `${currentProject.sourceId}:${projectId}`
         : projectId;
 
-    const [wikiEnabled, setWikiEnabled] = useState(false);
-
-    useEffect(() => {
-        if (projectId != null) {
-            setWikiEnabled(getProjectWikiEnable(projectKey) === true);
-        } else {
-            setWikiEnabled(false);
-        }
-    }, [projectId, projectKey]);
-
-    const handleToggleWiki = useCallback((enabled: boolean) => {
-        setWikiEnabled(enabled);
-        if (projectId != null) {
-            setProjectWikiEnable(projectKey, enabled);
-        }
-    }, [projectId, projectKey]);
+    const notifyWikiIndexChanged = useCallback(() => {
+        onWikiFilesChanged?.();
+        dispatchWikiIndexChanged();
+    }, [onWikiFilesChanged]);
 
     const [pickerOpen, setPickerOpen] = useState(false);
     const [indexedFiles, setIndexedFiles] = useState<Set<string>>(new Set());
@@ -226,7 +214,7 @@ export default function WikiTab(props: IWikiTabProps) {
                     wikiJobRef.current = null;
                     removeBackgroundJob(job);
                     loadWikiList();
-                    onWikiFilesChanged?.();
+                    notifyWikiIndexChanged();
                     break;
                 case 'failed':
                     stopPolling();
@@ -245,7 +233,7 @@ export default function WikiTab(props: IWikiTabProps) {
                     break;
             }
         }, WIKI_JOB_POLL_MS);
-    }, [stopPolling, loadWikiList, onWikiFilesChanged, removeBackgroundJob]);
+    }, [stopPolling, loadWikiList, notifyWikiIndexChanged, removeBackgroundJob]);
 
     const handleCancelBuild = useCallback(async () => {
         const job = wikiJobRef.current;
@@ -290,8 +278,6 @@ export default function WikiTab(props: IWikiTabProps) {
     const handleIngest = useCallback(async (paths: string[]) => {
         if (paths.length === 0) return;
 
-        handleToggleWiki(true);
-
         const sourceRef = buildProjectSourceRef(currentProject);
 
         try {
@@ -317,7 +303,7 @@ export default function WikiTab(props: IWikiTabProps) {
         } finally {
             setIngesting(false);
         }
-    }, [projectId, currentProject, provider, model, startPolling, registerBackgroundJob, t, handleToggleWiki]);
+    }, [projectId, currentProject, provider, model, startPolling, registerBackgroundJob, t]);
 
     const handleStartBuildAll = useCallback(async () => {
         const sourceRef = buildProjectSourceRef(currentProject);
@@ -373,7 +359,7 @@ export default function WikiTab(props: IWikiTabProps) {
                     }
                     setViewState('guide');
                     setWikiData(null);
-                    onWikiFilesChanged?.();
+                    notifyWikiIndexChanged();
                 } catch (error: any) {
                     console.error('Delete wiki failed:', error);
                 } finally {
@@ -381,7 +367,7 @@ export default function WikiTab(props: IWikiTabProps) {
                 }
             },
         });
-    }, [onWikiFilesChanged, showAlert, t]);
+    }, [notifyWikiIndexChanged, showAlert, t]);
 
     const handleBackFromLint = useCallback(() => {
         setViewState('index');
@@ -402,7 +388,7 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex items-center justify-center flex-1 dark:bg-card">
+                <div className="flex h-full min-h-0 flex-1 items-center justify-center dark:bg-card">
                     <Loader2 className="h-5 w-5 animate-spin text-gray-400 dark:text-muted-foreground" />
                 </div>
             </>
@@ -413,7 +399,7 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex flex-col flex-1 overflow-hidden dark:bg-card">
+                <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden dark:bg-card">
                 <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-border shrink-0">
                     <Button
                         variant="ghost"
@@ -426,7 +412,7 @@ export default function WikiTab(props: IWikiTabProps) {
                     <span className="text-xs font-semibold text-gray-600 dark:text-muted-foreground">{t('lint_title')}</span>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-3">
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 space-y-3">
                     {lintReport ? (
                         <>
                             <div className="text-xs text-gray-600 dark:text-muted-foreground p-2 bg-gray-50 dark:bg-card rounded">
@@ -510,38 +496,6 @@ export default function WikiTab(props: IWikiTabProps) {
         );
     }
 
-    if (wikiEnabled === false) {
-        return (
-            <>
-                {filePicker}
-                <div className="flex flex-col items-center justify-center flex-1 text-center px-6 py-8 dark:bg-card">
-                <div className="h-14 w-14 rounded-full bg-gray-100 dark:bg-card flex items-center justify-center mb-3">
-                    <BookOpen className="h-7 w-7 text-gray-400 dark:text-muted-foreground" />
-                </div>
-                <h3 className="text-base font-semibold text-gray-700 dark:text-foreground mb-2">
-                    {t('tab_enable_title')}
-                </h3>
-                <p className="text-sm text-gray-500 dark:text-muted-foreground max-w-[280px] mb-6">
-                    {t('tab_enable_desc')}
-                </p>
-                {/* <p className="text-xs text-gray-400 dark:text-muted-foreground max-w-[260px] mb-6">
-                    {t('tab_enable_hint')}
-                </p> */}
-
-                <Button
-                    variant="default"
-                    size="sm"
-                    onClick={() => handleToggleWiki(true)}
-                    className="h-8"
-                >
-                    <Play className="h-4 w-4" />
-                    {t('tab_enable_button')}
-                </Button>
-            </div>
-            </>
-        );
-    }
-
     if (viewState === 'guide') {
         return (
             <>
@@ -562,7 +516,7 @@ export default function WikiTab(props: IWikiTabProps) {
         return (
             <>
                 {filePicker}
-                <div className="flex flex-col flex-1 overflow-hidden dark:bg-card">
+                <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden dark:bg-card">
                 {/* Delete Wiki button at top - ghost variant with Trash2 icon */}
                 {/* {wikiData.stats.totalPages > 0 && (
                     <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 border-b dark:border-border">
@@ -580,14 +534,16 @@ export default function WikiTab(props: IWikiTabProps) {
                     </div>
                 )} */}
 
-                <WikiIndexView
-                    data={wikiData}
-                    onSelectPage={handleSelectPage}
-                    currentPage={currentPage}
-                    onOpenGraph={handleOpenGraph}
-                    selectedPages={selectedPages}
-                    onToggleSelectPage={onToggleSelectPage}
-                />
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                    <WikiIndexView
+                        data={wikiData}
+                        onSelectPage={handleSelectPage}
+                        currentPage={currentPage}
+                        onOpenGraph={handleOpenGraph}
+                        selectedPages={selectedPages}
+                        onToggleSelectPage={onToggleSelectPage}
+                    />
+                </div>
 
                 {/* Bottom toolbar */}
                 {/* <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-t dark:border-border">

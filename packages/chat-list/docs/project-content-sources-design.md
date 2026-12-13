@@ -32,6 +32,7 @@
 - 运行时从网络下载任意第三方 UI 代码。
 - 同一项目内同类型多实例（wiki / zotero 明确不支持）。
 - 替换现有文件读写、Wiki 服务、Zotero API 的后端实现（仅调整前端导航与安装模型）。
+- **地址栏深链到具体文档**：不在 URL 中嵌入文件路径、wiki 页名或预览 handle（无 `?open=` / path 后缀等）；分享单篇文档仍走现有 `/share/d/:token`，与本工作区导航无关。
 
 ---
 
@@ -86,14 +87,7 @@
 | 预览 | `ChatWorkspace` → `useFilePreview` + `FilePreview` | 中间可折叠 Panel |
 | 聊天 | `ChatRender` | 右侧 |
 
-打通预览的方式：
-
-- `ProjectFilesWorkspace` 中 `onPreviewFile` → 自定义事件 `open_file_preview`（`detail.path`、`detail.store`）
-- `ChatWorkspace` 监听并调用 `openPreview`
-- Wiki 内链：`wiki_navigate` → 拼 `wiki/...md` 路径再走文件预览管线
-- 特殊虚拟路径：如 `*.wikigraph` 在 `use-file-preview.ts` 内分支处理
-
-问题：浏览在 library 侧栏，预览逻辑却集中在 **通用 FilePreview**，Wiki/Zotero/文件共用「路径字符串」耦合，新来源（浏览器 WebView 等）难以插入。
+**（历史）** 曾用 `open_file_preview` / `wiki_navigate` 事件 + `ChatWorkspace` 内嵌预览。现状见 §6.3.2（单一预览槽、`workspace-open-target.ts`、库壳 `WorkspacePreviewHost`）。
 
 ---
 
@@ -205,6 +199,42 @@ interface ProjectSourcesSnapshot {
 1. `POST` 时：若已存在相同 `typeId` 且该插件 `allowMultiple === false` → `409 Conflict`
 2. `DELETE`：`typeId === 'files'` 或固定 core id → `403`
 3. 切换 `projectRef` 时：客户端重新 `GET` 对应快照
+
+### 6.3.2 实现收口（预览与 Store）
+
+- **预览**：`ProjectWorkspaceShell` 持有**唯一** `useFilePreview`；插件 `PreviewPanel` 只通过 `WorkspacePreviewContext.previewFile` 读内容，经 `syncFilePreviewForPluginState` 按 handle 触发加载（见 `workspace-preview/preview-handle-sync.ts`）。不再在插件内 second `useFilePreview`。
+- **Session**：仅 **core `/files`** 路由恢复 `sessionStorage` 中的预览路径；`wiki/` 永不写入/读出 session。插件预览走 `persistSession: false`（`PLUGIN_OWNED_FILE_PREVIEW_OPTS`）。
+- **Wiki 链接**：`openWorkspaceContent` / `wiki_navigate` 事件（`workspace-open-target.ts`）；在 wiki 来源路由内由 shell `resolveWikiNavigate` → `openWorkspacePreview`，否则中间文件预览。
+- **Wiki 能力判定**：`isProjectWikiActive` = 已安装 wiki 来源 **或** legacy `getProjectWikiEnable`（scoped `sourceId:id`）。`WikiTab` 仅在已安装的 Library 内使用，**不再**展示 Tab 内 enable 开关。
+- **Zotero 预览**：`ZoteroPreviewPanel` + `{ kind: 'zotero-attachment', path }` handle；`syncFilePreviewForHandle` 统一触发共享 `useFilePreview` 加载项目内下载路径。
+- **来源切换**：`libraryRouteKey(pathname)` 变化时 shell `closePreview()`（Wiki ↔ Zotero ↔ Files）；离开 `/files` 或 `/source/*` 回聊天首页亦关闭；移除当前来源实例时关闭插件预览。
+- **单一预览槽（重要）**：同一时刻只应有一个预览面板。**聊天首页**（`/p/ref`）→ 预览在 `ChatWorkspace` 内（左预览 | 右聊天），仅此一处监听 `openWorkspaceContent`。**库路由**（`/files`、`/source/*`）→ 预览仅在中间 `WorkspacePreviewHost`；`ChatWorkspace` 为 `delegated`（聊天区不再嵌第二块预览）；聊天链接与侧栏点选共用 shell 的 `openProjectFilePreview`。
+- **来源列表**：`ProjectSourcePluginsProvider` 挂在 `ChatLayout`（含左侧导航），`useProjectSourcePlugins` 为 context 消费端；API 加载在 `persistence.ts` 内 in-flight 去重。
+
+### 6.3.4 Composer 上下文栏 · 按来源选内容
+
+- **两层 Tab 分离**：输入框上方 **ComposerContextBar** 的 Tab 仍是「选项目 / 云 vs 本机」（`index.enter.tsx` / `index.desk.tsx`）；点「文件」后弹出的 **`ProjectContentPicker`** 才按**当前项目已安装来源**铺开 Tab。
+- **Tab 构成**：恒有 **Files**（`FileListViewer`）；`useProjectSourcePlugins()` 中已启用且 `isAvailableInCatalog` 的插件再各一 Tab（v1：`wiki`、`zotero`）。未安装任何插件时 UI 与重构前一致，仅文件树，不展示来源 Tab 条。
+- **与库侧复用**：Wiki / Zotero Tab 内嵌既有 `WikiTab`、`ZoteroTab` 多选 +「Add to chat」；上下文项与库侧相同（`wiki_page` + `sourceInstanceId`；Zotero 走 `buildZoteroContextItems`）。弹层内**不做** `WorkspacePreview`（聊天首页无中间预览槽）；库路由仍走 `WikiLibraryPanel` / `ZoteroLibraryPanel`。
+- **Pick 模式**：`onPickFiles`（如图选）仅 **Files**，不展示 Wiki/Zotero Tab。
+- **壳组件**：`ProjectFilePickerDialog` → `ProjectContentPicker`；侧栏 `/files` 仍只用 `FileListViewer`，不在侧栏重复来源 Tab。
+
+### 6.3.3 Skills 工作区（与项目来源分离）
+
+- **路由**：canonical **`/skills`**；desk/enter 均不再使用 `/p/{ref}/skills`（旧链路由 `Navigate` 到 `/skills`）。
+- **壳**：`SkillsLibraryShell` — 独立 `useWorkspaceFilePreview`（`store: skills`）、`listenToGlobalPreviewEvents: false`、session 仅恢复 `restoreSessionStore: 'skills'`。
+- **不接入**：`project-sources`、`WorkspacePreviewHost`、`open_file_preview`。
+- **仍共享**：`ChatLayout` 左侧导航、右侧 `ChatWorkspace` 使用**当前选中项目**的会话；点技能文件时 `mergeDataContextItems` 附带 `type: file`。desk 上技能树列表仍随 `currentProject` backend 作用域刷新。
+
+### 6.3.1 持久化落点（v1）
+
+| 场景 | 事实源 | API |
+|---|---|---|
+| Desk 本机项目（`electron` + `backend !== remote`） | `~/.Sally/config/project-content-sources/{projectId}.json` | `POST /api/project/get_content_sources`、`set_content_sources` |
+| Enterprise / 云端项目（浏览器、`backend === remote`、Desk 连云项目） | DB 表 `project_content_sources`（`(project_id, scope_email, type_id)` 唯一；`project_id === 0` 时 `scope_email` 为当前用户） | 同上 |
+| 纯前端降级 | `localStorage`（`sally_project_sources_v1:{projectRef}`） | API 失败或未启用时读缓存 |
+
+客户端统一经 `project-sources/persistence.ts`：`usesProjectContentSourcesApi` 判定后走 API，并始终把最近成功快照写入 `localStorage` 作离线缓存。
 
 ### 6.4 配置示例（示意）
 
@@ -341,7 +371,7 @@ import 'chat-list/project-sources/plugins/zotero';
 | 路径 | 页面 | 说明 |
 |---|---|---|
 | `/` 或 `/p/{ref}` | `ChatWorkspace` | 聊天首页 |
-| `/skills` 或 `/p/{ref}/skills` | `SkillsWorkspace` | 不变 |
+| `/skills` | `SkillsWorkspace` + `SkillsLibraryShell` | **全局**技能库，与项目来源无关；`/p/{ref}/skills` 重定向到此 |
 | `/files` 或 `/p/{ref}/files` | `FilesLibraryWorkspace` | **仅** files 核心面板 |
 | `/p/{ref}/source/{instanceId}` | `PluginLibraryWorkspace` | 某一已安装插件 |
 
@@ -373,6 +403,21 @@ Fallback 规则：
 ### 8.4 与 `:agent/*` 路由顺序
 
 在 `createHashRouter` 中保持：**显式** `files`、`source/:instanceId` 注册在 `{ path: ':agent/*' }` **之前**。
+
+### 8.5 URL 与「当前打开的文档」（已确认：不写进地址栏）
+
+**原则**：URL 只表达**在哪个项目、哪个库壳**（聊天首页、`/files`、`/source/:instanceId`、`/skills`）。**不**在 query、hash 或额外 path 段里编码「正在预览哪一份内容」。
+
+| 载荷 | 存放位置 | 生命周期 |
+|---|---|---|
+| 核心 files 预览路径 | `sessionStorage`（`sally-workspace-preview-path` + store） | 仅 **`/files`（及同壳）** 读写；用于 `/files` ↔ 聊天首页切换时恢复 |
+| Wiki / 插件预览 handle | React 状态（`WorkspacePreviewContext`） | `persistSession: false`；换来源路由、回聊天首页、刷新 → 不保证恢复 |
+| 聊天 → 库「带着打开某文件」 | 单次 `navigate(..., { state })` 或内存 API | 仅当次导航有效，**不**同步到地址栏 |
+| 聊天首页就地预览 | `useFilePreview` 内存态 | 离开聊天壳或未监听预览时关闭 |
+
+**接受的代价**：刷新或新开标签无法从 URL 还原当时打开的文档；复制地址栏不能作为「打开这篇 wiki/文件」的链接（除项目/库壳层级）。
+
+**不做的事（避免回退）**：`?open=encodeURIComponent(path)`、catch-all `/files/~/**`、在 URL 里写 wiki **展示名**（不稳定；解析仍用 `wikiResolveLink` → 内存/state 打开）。
 
 ---
 
@@ -432,7 +477,7 @@ useProjectSourcePlugins(projectRef): {
 
 1. `registry.listCatalog({ build, project })`：所有 `isAvailableInCatalog === true` 的插件
 2. 过滤：已安装且 `allowMultiple === false` 的 `typeId` 不再展示（或展示为禁用并说明「已添加」）
-3. 选择类型 → `ConfigPanel`（若有）→ `validateConfig` → `POST` → 可选跳转到新 `source/{id}`
+3. 选择类型 → `ConfigPanel`（若有，如 Zotero 账号）→ `validateConfig` → `addPlugin`（写入 `config`）→ 可选跳转到新 `source/{id}`
 
 ### 10.4 移除来源
 
@@ -445,9 +490,8 @@ useProjectSourcePlugins(projectRef): {
 
 ### 11.1 移除 FileListViewer 顶部 Tab
 
-- `index.desk.tsx` / `index.enter.tsx` 中 **删除** files/wiki/zotero Tab 条
-- 文件能力并入 `CoreFilesPanel`（可保留 `index.desk.tsx` 内文件树逻辑，去掉 wiki/zotero 分支）
-- Wiki / Zotero 迁入对应插件的 `LibraryPanel`（包装现有 `WikiTab`、`ZoteroTab`）
+- `index.desk.tsx` / `index.enter.tsx` 仅保留 **Files** 条（已移除 wiki/zotero Tab 与相关 state）
+- 文件能力在 `ProjectFilesSidebar` → `FileListViewer`；Wiki / Zotero 仅在插件 `LibraryPanel`（`WikiTab` / `ZoteroTab` 包装）
 
 ### 11.2 共享布局（三栏）
 
@@ -570,14 +614,15 @@ openPreview({
 });
 ```
 
-### 12.5 与现有事件兼容（迁移）
+### 12.5 与现有事件兼容
 
-| 旧机制 | 新机制 |
+| 机制 | 现状 |
 |---|---|
-| `open_file_preview` | Provider 内监听 → 转为 `core:files` + `project-file` handle（一个版本兼容） |
-| `wiki_navigate` | wiki 插件 `LibraryPanel` / `PreviewPanel` 内 `onOpenPreview`；短期可保留转发 |
-| `file_watcher_change` | Core files 适配器：仅当 `preview.handle.key` 对应当前 path 时刷新 |
-| `previewLoadingPath` 回传树节点 | LibraryPanel 订阅 context 中 loading 状态（由 Core 预览加载暴露） |
+| `openWorkspaceContent` | 统一入口（`workspace-open-target.ts`），派发 `open_file_preview` / `wiki_navigate` |
+| `open_file_preview` / `wiki_navigate` | **聊天首页** → `ChatWorkspaceWithPreview` 内置预览；**库路由** → `ProjectWorkspaceShell.onGlobalOpenFromChat` → 中间 `WorkspacePreviewHost`（互斥挂载） |
+| 侧栏点选 | `WorkspacePreviewContext.openProjectFilePreview` / `openWorkspacePreview`（不经全局事件） |
+| `file_watcher_change` | 当前打开路径匹配时由 shell / 聊天侧 `useWorkspaceFilePreview` 刷新 |
+| `previewLoadingPath` | LibraryPanel 订阅 context loading |
 
 ### 12.6 切换来源与关闭行为
 
@@ -589,16 +634,41 @@ openPreview({
 | 移除 wiki 插件实例 | 若当前预览属于该 instance → `closePreview()` |
 | 移动端 | 预览可用全屏 `Sheet` 承载同一 `PreviewPanel`，外壳策略不同、插件 UI 复用 |
 
-### 12.7 ChatWorkspace 重构要点
+### 12.7 ChatWorkspace 要点
 
-- 将现 `ChatWorkspace` 内 **FilePreview 所在 Panel** 抽到 `WorkspacePreviewHost`，或拆出 `ChatOnlyPanel` + 由 `ProjectWorkspaceMain` 统一横向 `PanelGroup`。
-- `ChatWorkspace` 仅保留聊天与编辑器 Tab（OnlyOffice）相关逻辑；**不再**监听 `open_file_preview`（迁到 Provider 或 Workspace 层）。
-- Skills 工作区若保留独立预览，可继续使用 `previewResolveService` 模式，或同样接入 `WorkspacePreviewContext`。
+- **聊天首页**：`ChatWorkspaceWithPreview` — 内置预览列 + 监听 `openWorkspaceContent` 事件。
+- **库路由 / Skills**：`filePreviewPlacement="delegated"` — 仅 `ChatRender`；预览由父壳中间列承担；`chatPanelRef` 挂在父级 `Panel` 上。
+- **Skills**：`SkillsLibraryShell`（§6.3.3），中间技能预览 + delegated 聊天，不接入 `WorkspacePreviewContext`。
 
 ### 12.8 实施注意
 
 - 插件 **禁止** 在 `LibraryPanel` 内嵌第二套「详情分栏」占满 main 区；详情一律走 `onOpenPreview` → 中间槽位，保证聊天列始终同一位置。  
 - 预览区 toolbar（保存、外链编辑）由 `PreviewPanel` 或适配器自带；Core 外壳只提供可选的统一顶栏挂载点 `previewChromeSlot`（后续迭代）。  
+
+### 12.9 聊天区打开 wiki / 文件路径（无 URL 深链）
+
+聊天 Markdown（`[[wiki]]`、`wiki/` 链接）、工具卡片、Agent 引用路径时，**统一经一层 opener**（建议模块名 `openWorkspaceContent` / `workspace-open-target.ts`），**不**扩展路由表、**不**写地址栏。
+
+#### 判定与行为
+
+| 输入 | 行为 |
+|---|---|
+| `wiki/` 或 `[[页名]]` | **页名**（无 `/`、无 `.md` 后缀，如 `wiki/预训练范式`）→ `wikiResolveLink`；**磁盘路径**（如 `wiki/concepts/foo.md`）→ 直接 `openWorkspaceContent` |
+| 可选：进库打开（产品开关） | `navigate('/p/{ref}/source/{wikiInstanceId}')` + **`location.state` 或紧接 `openWorkspacePreview`**（状态不落 URL） |
+| 项目相对路径（非 `skills/`） | `openWorkspaceContent` → 聊天首页：**聊天内置**预览；库路由：**中间**预览（与侧栏共用一套 shell loader） |
+| `skills/…` | `navigate('/skills')` + `openPreview(..., { store: 'skills' })`（Skills 壳，§6.3.3） |
+
+#### 实现收口（P6 后续）
+
+1. `markdown/link.tsx`：wiki 链调用 opener，逐步替代裸 `dispatchWikiNavigate`（事件可保留为 opener 内部实现）。
+2. 库内仍只用 `WorkspacePreviewContext.openWorkspacePreview` / `openProjectFilePreview`；聊天侧调用 opener，由 opener 根据 `location.pathname` + 是否已装 wiki 来源分支。
+3. **禁止**为「打开文档」新增 URL 参数（见 §8.5）。
+
+#### 与遗留事件
+
+| 机制 | 角色 |
+|---|---|
+| `wiki_navigate` / `open_file_preview` | 聊天首页 → `ChatWorkspaceWithPreview`；库路由 → `ProjectWorkspaceShell`（互斥挂载，避免双预览） |
 
 ---
 
@@ -663,6 +733,20 @@ FileListViewer 若短期保留 Tab：Tab 切换时 `navigate` 到对应路由，
 | **P5** | `ProjectList` 二级菜单 + Catalog + 移除；更新 `projectHomeWithActiveView` |
 | **P6** | 聊天 Context `sourceInstanceId`；移除 `wiki_navigate` 等遗留事件；`onUninstall` 清理 |
 
+### 16.1 实施状态（2025-12-13）
+
+| 阶段 | 状态 | 备注 |
+|---|---|---|
+| P1–P5 | **完成** | 路由、二级导航、Catalog、API v1 bulk、Files 侧栏 |
+| P3 预览 | **完成** | wiki/zotero `PreviewPanel`；Skills 独立 §6.3.3 |
+| P6 | **部分** | `openWorkspaceContent`（`workspace-open-target.ts`）+ `link.tsx`；事件名常量集中；`wiki_navigate` 仍作监听通道；Agent/工具卡片尚未统一切入 opener |
+| URL 预览深链 | **明确不做** | §8.5：文档路径不进地址栏 |
+| 文件树 Wiki 角标 | **完成** | `useWikiIndexedProjectFiles` + `wiki_index_changed` / 来源变更刷新 |
+| §7 ConfigPanel | **部分** | Zotero：添加来源前 `ConfigPanel` + `instance.config`；Wiki 无安装配置（进库后 guide）；库/集合链接仍在 `zotero-tab` |
+| §9 REST | **未做** | 仍为 `get/set_content_sources` |
+| Composer `ProjectContentPicker` | **完成** | §6.3.4：`ProjectFilePickerDialog`；仅 Files / 多来源 Tab；`closeOnAdd` 关窗 |
+| §17 测试 | **待手测** | 无自动化 |
+
 ---
 
 ## 17. 测试要点
@@ -678,6 +762,11 @@ FileListViewer 若短期保留 Tab：Tab 切换时 `navigate` 到对应路由，
 9. Wiki 点词条 → `WikiPreviewPanel`；内链跳转不换插件、中间栏更新。
 10. 从 `/source/wiki-id` 切到 `/files` 再点文件，预览来源切换为 Core files。
 11. `file_watcher_change` 仅刷新当前打开的项目文件预览。
+12. 聊天内 `[[wiki]]` / `wiki/` 链：首页展开预览；在 Wiki 来源路由内链走插件预览；**地址栏无文档 path**（§8.5）。
+13. 从聊天 `navigate` 到 `/files` 带 `state` 打开文件：刷新后预览丢失，符合设计。
+14. Composer 弹窗：仅 Files 来源时文件树可见，Add to chat 后弹窗关闭。
+15. Composer 弹窗：已装 Wiki/Zotero 时顶栏 Tab 切换；多选 Add to chat 后关闭。
+16. Composer 图选（`onPickFiles`）仅 Files Tab；desk 连云企业项目文件列表正常。
 
 ---
 
@@ -697,3 +786,7 @@ FileListViewer 若短期保留 Tab：Tab 切换时 `navigate` 到对应路由，
 |---|---|
 | 2025-12-13 | 初稿：确认默认仅 files；wiki/zotero 用户自添加；每项目每类型单实例；项目级挂载；插件化 UI |
 | 2025-12-13 | 增补 §12 预览区：`WorkspacePreviewHost` / `PreviewPanel` / 三栏数据流；调整实施阶段与测试项 |
+| 2025-12-13 | 确认 §8.5 / §12.9：URL 不嵌入文档路径；聊天打开 wiki/文件走内存 + session（files）+ navigate state；§1.3 非目标 |
+| 2025-12-13 | P6：`workspace-open-target.ts`（`openWorkspaceContent` / `openWikiResolvedPage`）；`link.tsx` 接入 |
+| 2025-12-13 | 预览清理：删 `wiki-navigate.ts` shim；`onGlobalOpenFromChat`；delegated 去掉无效 props；§12.5/§12.7 与实现对齐 |
+| 2025-12-13 | §6.3.4 `ProjectContentPicker`；§16.1/§17 Composer 手测项 |

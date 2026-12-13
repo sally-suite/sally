@@ -9,11 +9,10 @@ import { IProject } from 'chat-list/types/api/user';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
-import {
-    chatHomePathForProject,
-    isProjectLibraryPath,
-    projectHomeWithActiveView,
-} from 'chat-list/utils/chat-project-path';
+import { isProjectLibraryPath } from 'chat-list/utils/chat-project-path';
+import { sidebarProjectHomePath } from 'chat-list/utils/sidebar-project-path';
+import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
+import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import ProjectSourceNav from './project-source-nav';
 import { sameProject } from 'chat-list/components/composer-context-bar/composer-tab/same-project';
 
@@ -27,12 +26,6 @@ export default function ProjectList(props: IProjectListProps) {
     const location = useLocation();
     const libraryPathActive = isProjectLibraryPath(location.pathname);
     const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
-
-    useEffect(() => {
-        if (!currentProject || !libraryPathActive) return;
-        const key = `${currentProject.backend || 'local'}:${currentProject.sourceId || ''}:${currentProject.id}`;
-        setExpandedKeys((prev) => new Set(prev).add(key));
-    }, [currentProject, libraryPathActive]);
     const { t } = useTranslation(['base']);
     const {
         currentProject,
@@ -41,6 +34,12 @@ export default function ProjectList(props: IProjectListProps) {
         setProjects,
         projectsLoading,
     } = useChatState();
+
+    useEffect(() => {
+        if (!currentProject || !libraryPathActive) return;
+        const key = `${currentProject.backend || 'local'}:${currentProject.sourceId || ''}:${currentProject.id}`;
+        setExpandedKeys((prev) => new Set(prev).add(key));
+    }, [currentProject, libraryPathActive]);
     const { showAlert } = useAlert();
     const navigate = useNavigate();
     const [deletingId, setDeletingId] = useState<number | null>(null);
@@ -68,7 +67,7 @@ export default function ProjectList(props: IProjectListProps) {
             setCurrentProject(newProject);
         }
         window.dispatchEvent(new CustomEvent('project_changed', { detail: newProject }));
-        navigate(chatHomePathForProject(newProject), { replace: true });
+        navigate(sidebarProjectHomePath(newProject), { replace: true });
     };
 
     const selectProject = async (proj: any) => {
@@ -78,10 +77,15 @@ export default function ProjectList(props: IProjectListProps) {
             const realPath = await fetchDefaultProjectPath();
             resolved = { ...proj, path: realPath };
         }
-        const home = chatHomePathForProject(resolved);
+        const home = sidebarProjectHomePath(resolved);
         const target = isSameProject
             ? home
-            : projectHomeWithActiveView(location.pathname, home);
+            : resolveTargetLibraryPath(
+                location.pathname,
+                home,
+                projectRefFromProject(currentProject || undefined),
+                projectRefFromProject(resolved),
+            );
         setExpandedKeys((prev) => new Set(prev).add(`${resolved.backend || 'local'}:${resolved.sourceId || ''}:${resolved.id}`));
         if (setCurrentProject) {
             setCurrentProject(resolved);
@@ -140,7 +144,7 @@ export default function ProjectList(props: IProjectListProps) {
                             }
                             setCurrentProject(target);
                             window.dispatchEvent(new CustomEvent('project_changed', { detail: target }));
-                            navigate(chatHomePathForProject(target), { replace: true });
+                            navigate(sidebarProjectHomePath(target), { replace: true });
                         }
                     }
                 } catch (error) {

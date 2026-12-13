@@ -1,6 +1,6 @@
 import React from 'react';
 import { Dialog, DialogContent } from 'chat-list/components/ui/dialog';
-import FileListViewer from 'chat-list/components/file-list-viewer';
+import ProjectContentPicker from 'chat-list/components/file-list-viewer/project-content-picker';
 
 interface ProjectFilePickerDialogProps {
     open: boolean;
@@ -14,9 +14,9 @@ interface ProjectFilePickerDialogProps {
 }
 
 /**
- * Dialog shell around FileListViewer (same shell the composer uses).
+ * Dialog shell around ProjectContentPicker (Files + installed source tabs).
  * Default (no onPick): selecting files adds them to chat context.
- * With onPick: pick mode — selection is reported back instead.
+ * With onPick: pick mode — Files only; selection is reported back instead.
  */
 export default function ProjectFilePickerDialog({
     open,
@@ -34,7 +34,7 @@ export default function ProjectFilePickerDialog({
             >
                 <div className="flex min-h-0 flex-1 flex-col">
                     {open && (
-                        <FileListViewer
+                        <ProjectContentPicker
                             hideHeader
                             hideUpload
                             closeOnAdd

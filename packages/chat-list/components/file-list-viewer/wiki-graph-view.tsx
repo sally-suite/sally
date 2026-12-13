@@ -26,6 +26,8 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
     const { t } = useTranslation(['wiki', 'base']);
     const containerRef = useRef<HTMLDivElement>(null);
     const cyRef = useRef<Core | null>(null);
+    const onSelectPageRef = useRef(onSelectPage);
+    onSelectPageRef.current = onSelectPage;
     const [hoverInfo, setHoverInfo] = useState<{ title: string; type: string; degree: number } | null>(null);
 
     useEffect(() => {
@@ -46,7 +48,7 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
         const cy = buildGraph({
             container: containerRef.current,
             elements,
-            onSelectPage,
+            onSelectPage: (pagePath) => onSelectPageRef.current(pagePath),
             onHover: setHoverInfo,
         });
         cyRef.current = cy;
@@ -55,7 +57,7 @@ export default function WikiGraphView(props: IWikiGraphViewProps) {
             cy.destroy();
             cyRef.current = null;
         };
-    }, [data, onSelectPage]);
+    }, [data]);
 
     return (
         <div className="flex flex-col h-full w-full bg-white dark:bg-background">

@@ -7,6 +7,8 @@ import { revokeRelayDevice, RelayDevice } from 'chat-list/service/relay-scope';
 import { useRelayDeviceProjects } from 'chat-list/hook/useRelayDeviceProjects';
 import { IProject } from 'chat-list/types/api/user';
 import { chatHomePathForProject, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
+import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
+import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useTranslation } from 'react-i18next';
 
@@ -74,7 +76,12 @@ export default function RelayDeviceList() {
         const filesActive = location.pathname.endsWith('/files');
         navigate(isSameProject
             ? (filesActive ? home : joinProjectHomePath(home, 'files'))
-            : projectHomeWithActiveView(location.pathname, home));
+            : resolveTargetLibraryPath(
+                location.pathname,
+                home,
+                projectRefFromProject(currentProject || undefined),
+                projectRefFromProject(project),
+            ));
     };
 
     /** Fallback i18n label when default project name is missing */

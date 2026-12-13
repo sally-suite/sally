@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ChatRender from 'chat-list/components/chat-render';
 import { cn } from 'chat-list/lib/utils';
-import { PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { Panel, PanelGroup, ImperativePanelHandle } from 'react-resizable-panels';
 import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield';
 import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
@@ -29,12 +28,12 @@ export interface ChatWorkspaceProps {
     /** Override the file service used to resolve preview files (e.g. the skills file service). */
     previewResolveService?: () => SallyFileService;
     /**
-     * internal — preview column lives inside ChatWorkspace (chat home, /skills).
-     * delegated — parent ProjectWorkspaceMain owns preview (e.g. /files).
+     * internal — preview beside chat (chat home and library routes).
+     * delegated — chat column only; parent owns a separate preview column (e.g. skills shell).
      */
     filePreviewPlacement?: FilePreviewPlacement;
-    /** When delegated, the parent Panel passes the chat panel ref for expand-on-close. */
-    chatPanelRef?: React.RefObject<ImperativePanelHandle | null>;
+    /** When false, chat preview does not restore sessionStorage (library routes). */
+    restoreSessionPreview?: boolean;
 }
 
 const WORKSPACE_TAB_ID = 'workspace';
@@ -48,16 +47,10 @@ export default function ChatWorkspace(props: ChatWorkspaceProps) {
 
 function ChatWorkspaceDelegated({
     editorOpenMode = 'none',
-    previewResolveService,
-    chatPanelRef: chatPanelRefProp,
 }: ChatWorkspaceProps) {
-    const localChatPanelRef = useRef<ImperativePanelHandle>(null);
-    const chatPanelRef = chatPanelRefProp ?? localChatPanelRef;
     return (
         <ChatWorkspaceFrame
             editorOpenMode={editorOpenMode}
-            previewResolveService={previewResolveService}
-            chatPanelRef={chatPanelRef}
             showPreviewColumn={false}
         />
     );
@@ -67,6 +60,7 @@ function ChatWorkspaceWithPreview({
     layoutMode = 'default',
     editorOpenMode = 'none',
     previewResolveService,
+    restoreSessionPreview = true,
 }: ChatWorkspaceProps) {
     const chatPanelRef = useRef<ImperativePanelHandle>(null);
     const filePreviewPanelRef = useRef<ImperativePanelHandle>(null);
@@ -87,6 +81,8 @@ function ChatWorkspaceWithPreview({
     } = useWorkspaceFilePreview({
         previewResolveService,
         listenToGlobalPreviewEvents: true,
+        restoreSessionPreview,
+        restoreSessionStore: 'project',
         isDesktop,
         filePreviewPanelRef,
         chatPanelRef,
@@ -115,8 +111,7 @@ function ChatWorkspaceWithPreview({
 interface ChatWorkspaceFrameProps {
     layoutMode?: ChatPageLayoutMode;
     editorOpenMode?: EditorOpenMode;
-    previewResolveService?: () => SallyFileService;
-    chatPanelRef: React.RefObject<ImperativePanelHandle | null>;
+    chatPanelRef?: React.RefObject<ImperativePanelHandle | null>;
     showPreviewColumn: boolean;
     previewSlot?: React.ReactNode;
     previewVisible?: boolean;
@@ -139,35 +134,12 @@ function ChatWorkspaceFrame({
 
     const [isDesktop, setIsDesktop] = useState(false);
     const [isResizing, setIsResizing] = useState(false);
-    const [chatCollapsed, setChatCollapsed] = useState(() => {
-        if (typeof window !== 'undefined') {
-            return localStorage.getItem('sally-chat-collapsed') === 'true';
-        }
-        return false;
-    });
 
     useEffect(() => {
         const checkDesktop = () => setIsDesktop(window.innerWidth >= 640);
         checkDesktop();
         window.addEventListener('resize', checkDesktop);
         return () => window.removeEventListener('resize', checkDesktop);
-    }, []);
-
-    const handleToggleChatPanel = useCallback(() => {
-        const panel = chatPanelRef.current;
-        if (!panel) return;
-        if (panel.isCollapsed()) panel.expand();
-        else panel.collapse();
-    }, [chatPanelRef]);
-
-    const handleChatCollapse = useCallback(() => {
-        setChatCollapsed(true);
-        localStorage.setItem('sally-chat-collapsed', 'true');
-    }, []);
-
-    const handleChatExpand = useCallback(() => {
-        setChatCollapsed(false);
-        localStorage.setItem('sally-chat-collapsed', 'false');
     }, []);
 
     const [editorTabs, setEditorTabs] = useState<WorkbenchEditorTab[]>([]);
@@ -240,7 +212,7 @@ function ChatWorkspaceFrame({
         })
         : previewSlot;
 
-    const workspaceMain = showPreviewColumn && filePreviewPanelRef ? (
+    const workspaceMain = showPreviewColumn && filePreviewPanelRef && chatPanelRef ? (
         <PanelGroup direction="horizontal" autoSaveId="sally-workspace-layout" className="h-full w-full min-w-0">
             <Panel
                 ref={filePreviewPanelRef}
@@ -261,10 +233,6 @@ function ChatWorkspaceFrame({
                 order={2}
                 defaultSize={55}
                 minSize={25}
-                collapsible
-                collapsedSize={0}
-                onCollapse={handleChatCollapse}
-                onExpand={handleChatExpand}
                 className="min-w-0"
             >
                 {chatPanelContent}
@@ -305,23 +273,6 @@ function ChatWorkspaceFrame({
     return (
         <div className="h-full w-full relative overflow-hidden">
             {workspaceContent}
-
-            {isDesktop && (
-                <div className={cn(
-                    'absolute right-1.5 z-[60] flex items-center px-1.5 pt-1.5',
-                    chatCollapsed ? 'top-8' : 'top-0'
-                )}>
-                    <button
-                        onClick={handleToggleChatPanel}
-                        style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-                        className="p-1.5 rounded-md text-gray-500 hover:text-primary hover:bg-gray-100 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground transition-colors"
-                        title={chatCollapsed ? 'Expand chat' : 'Collapse chat'}
-                    >
-                        {chatCollapsed ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
-                    </button>
-                </div>
-            )}
-
             <ColResizeDragShield active={isResizing} />
         </div>
     );

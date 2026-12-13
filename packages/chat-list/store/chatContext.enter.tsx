@@ -142,6 +142,9 @@ const ChatProvider = ({
   const removeDataContextItemByIndex = useCallback((index: number) => {
     setDataContextItems(prev => prev.filter((_, i) => i !== index));
   }, []);
+  const removeDataContextItemsBySourceInstanceId = useCallback((sourceInstanceId: string) => {
+    setDataContextItems((prev) => prev.filter((item) => item.sourceInstanceId !== sourceInstanceId));
+  }, []);
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const [replies, setReplies] = useState([]);
   const [viewMode, setViewMode] = useState<'linear' | 'tree' | 'trace'>('linear');
@@ -916,6 +919,7 @@ const ChatProvider = ({
     mergeDataContextItems,
     removeDataContextItemByType,
     removeDataContextItemByIndex,
+    removeDataContextItemsBySourceInstanceId,
     tools,
     agentTools,
     colAgents,

@@ -26,6 +26,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 import useChatState from 'chat-list/hook/useChatState';
+import { isPathWikiIndexed } from 'chat-list/hook/useWikiIndexedProjectFiles';
 
 // ─── types ──────────────────────────────────────────────
 
@@ -188,6 +189,9 @@ export interface IFileTreeProps {
     sortOrder?: SortOrder;
     /** Change the sort key and/or direction */
     onSortChange?: (key: SortKey, order: SortOrder) => void;
+    /** Show "Wiki" badge on files present in the project wiki index */
+    wikiBadgeActive?: boolean;
+    wikiIndexedPaths?: Set<string>;
 }
 
 // ─── TreeNodeRow ────────────────────────────────────────
@@ -215,6 +219,7 @@ interface TreeNodeRowProps {
     onImageRowHoverEnter?: (e: React.MouseEvent, item: ITreeNode) => void;
     /** Hover image preview: leave a row */
     onImageRowHoverLeave?: () => void;
+    showWikiBadge?: boolean;
 }
 
 const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
@@ -236,6 +241,7 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
     isDownloading,
     onImageRowHoverEnter,
     onImageRowHoverLeave,
+    showWikiBadge,
 }) => {
     const { t } = useTranslation(['base']);
     const { entry, depth, expanded } = item;
@@ -358,6 +364,11 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
                     {formatBytes(entry.size)}
                 </span>
             )}
+            {showWikiBadge && !entry.isDirectory && (
+                <span className="text-[9px] px-1 py-0 rounded font-medium flex-shrink-0 text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-950">
+                    ✓ Wiki
+                </span>
+            )}
 
             {/* action buttons (hover; files: download + delete, directories: delete only) */}
             <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200 bg-white dark:bg-card pl-1">
@@ -407,7 +418,26 @@ const TreeNodeRow: React.FC<TreeNodeRowProps> = ({
 // ─── FileTree ───────────────────────────────────────────
 
 export default function FileTree(props: IFileTreeProps) {
-    const { isLocalStorage, onDeleteFile, onOpenFile, onDownloadFile, onToggleSelect, onToggleSelectPaths, onFolderSelectionChange, onFocusDirChange, refreshSignal, onPreviewFile, previewLoadingPath, downloadingPath, fileFilter = 'all', searchQuery = '', sortKey = 'name', sortOrder = 'asc' } = props;
+    const {
+        isLocalStorage,
+        onDeleteFile,
+        onOpenFile,
+        onDownloadFile,
+        onToggleSelect,
+        onToggleSelectPaths,
+        onFolderSelectionChange,
+        onFocusDirChange,
+        refreshSignal,
+        onPreviewFile,
+        previewLoadingPath,
+        downloadingPath,
+        fileFilter = 'all',
+        searchQuery = '',
+        sortKey = 'name',
+        sortOrder = 'asc',
+        wikiBadgeActive,
+        wikiIndexedPaths,
+    } = props;
     const { t } = useTranslation(['base']);
     const [rootItems, setRootItems] = useState<ITreeNode[]>([]);
     const [loading, setLoading] = useState(false);
@@ -1022,6 +1052,11 @@ export default function FileTree(props: IFileTreeProps) {
                     isDownloading={item.entry.path === downloadingPath}
                     onImageRowHoverEnter={handleImageRowHoverEnter}
                     onImageRowHoverLeave={clearHoverPreview}
+                    showWikiBadge={Boolean(
+                        wikiBadgeActive
+                        && !item.entry.isDirectory
+                        && isPathWikiIndexed(item.entry.path, wikiIndexedPaths ?? new Set()),
+                    )}
                 />
                 {item.expanded && creatingIn === item.entry.path && renderNewFolderInput(item.depth + 1)}
                 {item.expanded && item.children.length > 0 && (
@@ -1029,7 +1064,7 @@ export default function FileTree(props: IFileTreeProps) {
                 )}
             </div>
         ));
-    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath, sortKey, handleImageRowHoverEnter, clearHoverPreview]);
+    }, [handleToggle, handleFocus, focusPath, creatingIn, renderNewFolderInput, handleFileToggleSelect, handleToggleSelectFolder, selectedFolders, selectedFiles, isLocalStorage, onDeleteFile, handleDeleteFolder, onOpenFile, onDownloadFile, previewLoadingPath, downloadingPath, sortKey, handleImageRowHoverEnter, clearHoverPreview, wikiBadgeActive, wikiIndexedPaths]);
 
     if (!currentProject) {
         return (
