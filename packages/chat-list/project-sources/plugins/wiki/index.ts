@@ -8,6 +8,7 @@ registerProjectSourcePlugin({
         typeId: 'wiki',
         version: 1,
         labelKey: 'common.wiki',
+        descriptionKey: 'desk.source_desc_wiki',
         icon: BookOpen,
         category: 'integration',
         allowMultiple: false,

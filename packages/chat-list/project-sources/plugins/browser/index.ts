@@ -7,6 +7,7 @@ registerProjectSourcePlugin({
         typeId: 'browser',
         version: 1,
         labelKey: 'desk.agent_browser_source',
+        descriptionKey: 'desk.source_desc_browser',
         icon: Globe,
         category: 'integration',
         allowMultiple: true,

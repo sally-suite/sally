@@ -36,6 +36,8 @@ export interface ProjectSourcePluginMeta {
     typeId: string;
     version: number;
     labelKey: string;
+    /** Shown in the Add source catalog under the title. */
+    descriptionKey: string;
     icon: LucideIcon;
     category: 'integration' | 'connector';
     allowMultiple: boolean;

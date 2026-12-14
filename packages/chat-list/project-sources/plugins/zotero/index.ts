@@ -9,6 +9,7 @@ registerProjectSourcePlugin({
         typeId: 'zotero',
         version: 1,
         labelKey: 'common.zotero',
+        descriptionKey: 'desk.source_desc_zotero',
         icon: Library,
         category: 'integration',
         allowMultiple: false,

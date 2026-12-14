@@ -477,7 +477,7 @@ useProjectSourcePlugins(projectRef): {
 
 1. `registry.listCatalog({ build, project })`：所有 `isAvailableInCatalog === true` 的插件
 2. 过滤：已安装且 `allowMultiple === false` 的 `typeId` 不再展示（或展示为禁用并说明「已添加」）
-3. 选择类型 → `ConfigPanel`（若有，如 Zotero 账号）→ `validateConfig` → `addPlugin`（写入 `config`）→ 可选跳转到新 `source/{id}`
+3. 选择类型（目录项含 `descriptionKey` 说明）→ **继续** → `ConfigPanel`（若有）→ **确认添加** → `addPlugin` → 可选跳转到新 `source/{id}`
 
 ### 10.4 移除来源
 

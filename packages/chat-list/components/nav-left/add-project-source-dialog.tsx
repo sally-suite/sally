@@ -36,7 +36,7 @@ export interface AddProjectSourceDialogProps {
     onAdded?: (instanceId: string, typeId: string) => void;
 }
 
-type Step = 'catalog' | 'config';
+type Step = 'catalog' | 'config' | 'confirm';
 
 export default function AddProjectSourceDialog(props: AddProjectSourceDialogProps) {
     const { open, onOpenChange, onAdded } = props;
@@ -47,12 +47,14 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
     const build = detectBuild();
 
     const [step, setStep] = useState<Step>('catalog');
+    const [selectedTypeId, setSelectedTypeId] = useState<string | null>(null);
     const [pendingTypeId, setPendingTypeId] = useState<string | null>(null);
     const [draftConfig, setDraftConfig] = useState<Record<string, unknown>>({});
     const [adding, setAdding] = useState(false);
 
     const resetFlow = useCallback(() => {
         setStep('catalog');
+        setSelectedTypeId(null);
         setPendingTypeId(null);
         setDraftConfig({});
         setAdding(false);
@@ -76,8 +78,8 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
         });
     }, [build, currentProject, projectRef, open]);
 
-    const pendingPlugin = pendingTypeId ? getProjectSourcePlugin(pendingTypeId) : undefined;
-    const ConfigPanel = pendingPlugin?.ConfigPanel;
+    const activeTypeId = pendingTypeId || selectedTypeId;
+    const pendingPlugin = activeTypeId ? getProjectSourcePlugin(activeTypeId) : undefined;
     const validation = pendingTypeId ? validateProjectSourceConfig(pendingTypeId, draftConfig) : { ok: true };
 
     const finishAdd = useCallback(async (typeId: string, config?: Record<string, unknown>) => {
@@ -101,18 +103,23 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
         }
     }, [addPlugin, handleOpenChange, onAdded, showAlert, t]);
 
-    const handlePick = (typeId: string) => {
+    const goToConfigOrConfirm = useCallback((typeId: string) => {
         const plugin = getProjectSourcePlugin(typeId);
+        setPendingTypeId(typeId);
+        setDraftConfig({});
         if (plugin?.ConfigPanel && currentProject) {
-            setPendingTypeId(typeId);
-            setDraftConfig({});
             setStep('config');
-            return;
+        } else {
+            setStep('confirm');
         }
-        void finishAdd(typeId);
+    }, [currentProject]);
+
+    const handleCatalogContinue = () => {
+        if (!selectedTypeId) return;
+        goToConfigOrConfirm(selectedTypeId);
     };
 
-    const handleConfirmConfig = () => {
+    const handleConfigContinue = () => {
         if (!pendingTypeId) return;
         const result = validateProjectSourceConfig(pendingTypeId, draftConfig);
         if (!result.ok) {
@@ -123,49 +130,78 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
             });
             return;
         }
-        void finishAdd(pendingTypeId, draftConfig);
+        setStep('confirm');
+    };
+
+    const handleConfirmAdd = () => {
+        if (!pendingTypeId) return;
+        void finishAdd(pendingTypeId, Object.keys(draftConfig).length ? draftConfig : undefined);
     };
 
     const pendingLabel = pendingPlugin
         ? t(pendingPlugin.meta.labelKey, pendingPlugin.meta.typeId)
         : '';
 
+    const pendingDescription = pendingPlugin
+        ? t(pendingPlugin.meta.descriptionKey, '')
+        : '';
+
+    const stepTitle = (() => {
+        if (step === 'catalog') return t('desk.add_project_source', 'Add source');
+        if (step === 'config') {
+            return t('desk.add_project_source_configure', 'Configure {{name}}', { name: pendingLabel });
+        }
+        return t('desk.add_project_source_confirm_title', 'Add {{name}}?', { name: pendingLabel });
+    })();
+
+    const stepDescription = (() => {
+        if (step === 'catalog') {
+            return t('desk.add_project_source_desc', 'Choose a source, then confirm to add it. Files are always available.');
+        }
+        if (step === 'config') {
+            return t('desk.add_project_source_configure_desc', 'Complete setup, then continue to confirm.');
+        }
+        return t('desk.add_project_source_confirm_desc', 'This will add the source to the current project.');
+    })();
+
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-md">
                 <DialogHeader>
-                    <DialogTitle>
-                        {step === 'catalog'
-                            ? t('desk.add_project_source', 'Add source')
-                            : t('desk.add_project_source_configure', 'Configure {{name}}', { name: pendingLabel })}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {step === 'catalog'
-                            ? t('desk.add_project_source_desc', 'Add an integration to this project. Files are always available.')
-                            : t('desk.add_project_source_configure_desc', 'Complete setup, then add this source to the project.')}
-                    </DialogDescription>
+                    <DialogTitle>{stepTitle}</DialogTitle>
+                    <DialogDescription>{stepDescription}</DialogDescription>
                 </DialogHeader>
 
                 {step === 'catalog' && (
-                    <div className="flex flex-col gap-1 py-1">
+                    <div className="flex flex-col gap-1 py-1 max-h-[min(60vh,360px)] overflow-y-auto">
                         {catalog.length === 0 ? (
                             <p className="text-sm text-muted-foreground px-1 py-4 text-center">
                                 {t('desk.no_sources_available', 'No additional sources available for this project.')}
                             </p>
                         ) : catalog.map((plugin) => {
                             const Icon = plugin.meta.icon;
+                            const selected = selectedTypeId === plugin.meta.typeId;
+                            const label = t(plugin.meta.labelKey, plugin.meta.typeId);
+                            const desc = t(plugin.meta.descriptionKey, '');
                             return (
                                 <button
                                     key={plugin.meta.typeId}
                                     type="button"
-                                    onClick={() => handlePick(plugin.meta.typeId)}
+                                    onClick={() => setSelectedTypeId(plugin.meta.typeId)}
                                     className={cn(
-                                        'flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-left text-sm',
-                                        'hover:bg-gray-100 dark:hover:bg-accent transition-colors',
+                                        'flex w-full gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors',
+                                        selected
+                                            ? 'border-primary bg-primary/5 ring-1 ring-primary/30'
+                                            : 'border-transparent hover:bg-gray-100 dark:hover:bg-accent',
                                     )}
                                 >
-                                    <Icon className="h-4 w-4 text-primary shrink-0" />
-                                    <span>{t(plugin.meta.labelKey, plugin.meta.typeId)}</span>
+                                    <Icon className={cn('h-5 w-5 shrink-0 mt-0.5', selected ? 'text-primary' : 'text-muted-foreground')} />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block text-sm font-medium text-foreground">{label}</span>
+                                        {desc ? (
+                                            <span className="mt-0.5 block text-xs leading-snug text-muted-foreground">{desc}</span>
+                                        ) : null}
+                                    </span>
                                 </button>
                             );
                         })}
@@ -179,6 +215,42 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
                         config={draftConfig}
                         onConfigChange={setDraftConfig}
                     />
+                )}
+
+                {step === 'confirm' && pendingPlugin && (
+                    <div className="flex gap-3 rounded-lg border bg-muted/30 px-3 py-3">
+                        <pendingPlugin.meta.icon className="h-8 w-8 shrink-0 text-primary" />
+                        <div className="min-w-0">
+                            <p className="text-sm font-semibold">{pendingLabel}</p>
+                            {pendingDescription ? (
+                                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{pendingDescription}</p>
+                            ) : null}
+                        </div>
+                    </div>
+                )}
+
+                {step === 'catalog' && catalog.length > 0 && (
+                    <DialogFooter className="flex-row gap-2 sm:justify-end">
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => handleOpenChange(false)}
+                        >
+                            {t('common.cancel', 'Cancel')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            className="h-8"
+                            onClick={handleCatalogContinue}
+                            disabled={!selectedTypeId}
+                        >
+                            {t('common.continue', 'Continue')}
+                        </Button>
+                    </DialogFooter>
                 )}
 
                 {step === 'config' && (
@@ -203,10 +275,45 @@ export default function AddProjectSourceDialog(props: AddProjectSourceDialogProp
                             variant="default"
                             size="sm"
                             className="h-8"
-                            onClick={handleConfirmConfig}
+                            onClick={handleConfigContinue}
                             disabled={adding || !validation.ok}
                         >
-                            {t('desk.add_source_confirm', 'Add source')}
+                            {t('common.continue', 'Continue')}
+                        </Button>
+                    </DialogFooter>
+                )}
+
+                {step === 'confirm' && (
+                    <DialogFooter className="flex-row gap-2 sm:justify-between">
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => {
+                                if (pendingPlugin?.ConfigPanel) {
+                                    setStep('config');
+                                } else {
+                                    setStep('catalog');
+                                    setPendingTypeId(null);
+                                }
+                            }}
+                            disabled={adding}
+                        >
+                            <ChevronLeft className="h-4 w-4 mr-1" />
+                            {t('common.back', 'Back')}
+                        </Button>
+                        <Button
+                            type="button"
+                            variant="default"
+                            size="sm"
+                            className="h-8"
+                            onClick={handleConfirmAdd}
+                            disabled={adding}
+                        >
+                            {adding
+                                ? t('common.adding', 'Adding…')
+                                : t('desk.add_source_confirm', 'Add source')}
                         </Button>
                     </DialogFooter>
                 )}
