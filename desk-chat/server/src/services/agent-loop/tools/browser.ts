@@ -26,7 +26,7 @@ registerTool({
   definition: {
     name: 'browser_navigate',
     description:
-      'Open a URL in the user\'s embedded Agent browser panel (same view they see in the Sally window). Only http/https. Appends to project browser/history.txt. Use browser_snapshot afterward to read page content.',
+      'Open a URL in the user\'s embedded Agent browser panel (same view they see in the Sally window). Only http/https. Appends to project browser/history.txt (URL + page title). Bookmarks live in browser/bookmarks.txt. Use browser_snapshot afterward to read page content.',
     parameters: {
       type: 'object',
       properties: {

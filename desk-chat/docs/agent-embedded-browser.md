@@ -296,9 +296,11 @@ Renderer (.desk.tsx)
 
 | 路径 | 说明 |
 |------|------|
-| `browser/history.txt` | 纯文本，一行一次访问：`[ISO8601] URL — 标题`；`browser_navigate` 与面板点击打开时追加 |
+| `browser/history.txt` | 访问历史，每行：`[ISO8601] URL — **页面标题**`（导航成功时写入标题，列表主显示标题、副显示 URL 与时间） |
+| `browser/bookmarks.txt` | 用户收藏，每行：`URL — 标题`（面板星标或手改；同 URL 去重更新） |
 | `browser/README.txt` | 格式说明（首次访问自动创建） |
 
-- **Browser 来源面板**：左侧历史列表 + 关键字搜索 + 点击在内嵌区打开；右侧 `WebContentsView`。
+- **Browser 来源面板**：左侧 **收藏 / 历史** 两个 Tab + 搜索；历史行可一键加收藏；右侧 `WebContentsView`。
+- **API**：`GET/POST /api/browser/bookmarks`，`POST /api/browser/bookmarks/remove`。
 - **Agent**：`browser_*` 触发时自动跳转到 Browser 来源路由（`BrowserNavigateHost`），便于未打开面板时也能 layout + 操控。
 - **API**：`GET /api/browser/history?projectId=&q=`，`POST /api/browser/navigate`（UI 点击用）。
