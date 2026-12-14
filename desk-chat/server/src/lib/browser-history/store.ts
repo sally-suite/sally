@@ -11,13 +11,21 @@ export const BROWSER_HISTORY_FILE = 'browser/history.txt';
 export const BROWSER_BOOKMARKS_FILE = 'browser/bookmarks.txt';
 export const BROWSER_README_FILE = 'browser/README.txt';
 
+/** Max visit lines kept in history.txt (oldest dropped automatically). */
+export const MAX_BROWSER_HISTORY_ENTRIES = 500;
+
+/** Max bookmark lines in bookmarks.txt (new saves rejected when full). */
+export const MAX_BROWSER_BOOKMARKS = 200;
+
 const README_BODY = `Browser data for this project (UTF-8 plain text).
 
 history.txt — automatic visit log, one line per visit:
   [ISO8601] URL — Page title
+  (keeps newest ${MAX_BROWSER_HISTORY_ENTRIES} visits)
 
 bookmarks.txt — manual favorites (panel star button or edit by hand):
   URL — Page title
+  (max ${MAX_BROWSER_BOOKMARKS} bookmarks)
 
 Search with file_read/grep or the Browser panel. Agent browser_navigate appends history.txt on desk.
 `;
@@ -100,6 +108,19 @@ export function parseBookmarkLine(line: string): BrowserBookmarkEntry | null {
   };
 }
 
+async function writeTrimmedHistory(projectRoot: string, recordLines: string[]): Promise<void> {
+  const kept = recordLines
+    .map((l) => l.trim())
+    .filter((l) => parseHistoryLine(l))
+    .slice(-MAX_BROWSER_HISTORY_ENTRIES);
+  const filePath = historyAbs(projectRoot);
+  if (kept.length === 0) {
+    if (fsSync.existsSync(filePath)) await fs.writeFile(filePath, '', 'utf8');
+    return;
+  }
+  await fs.writeFile(filePath, `${kept.join('\n')}\n`, 'utf8');
+}
+
 export async function appendBrowserHistory(
   projectRoot: string,
   entry: { url: string; title?: string },
@@ -108,8 +129,16 @@ export async function appendBrowserHistory(
   if (!isHttpUrl(url)) return;
   await ensureBrowserFolder(projectRoot);
   const title = normalizeTitle(entry.title, url);
-  const line = `[${new Date().toISOString()}] ${url} — ${title}\n`;
-  await fs.appendFile(historyAbs(projectRoot), line, 'utf8');
+  const newRecord = `[${new Date().toISOString()}] ${url} — ${title}`;
+  const filePath = historyAbs(projectRoot);
+  const records: string[] = [];
+  if (fsSync.existsSync(filePath)) {
+    for (const line of await readLines(filePath)) {
+      if (parseHistoryLine(line)) records.push(line.trim());
+    }
+  }
+  records.push(newRecord);
+  await writeTrimmedHistory(projectRoot, records);
 }
 
 async function readLines(filePath: string): Promise<string[]> {
@@ -192,7 +221,13 @@ export async function addBrowserBookmark(
     }
     out.push(line);
   }
+  const entryCount = out.filter((line) => parseBookmarkLine(line)).length;
   if (!replaced) {
+    if (entryCount >= MAX_BROWSER_BOOKMARKS) {
+      throw new Error(
+        `Bookmark limit reached (${MAX_BROWSER_BOOKMARKS}). Remove a bookmark before adding another.`,
+      );
+    }
     out.push(newLine);
   }
   const body = out.join('\n').replace(/\n*$/, '\n');

@@ -296,8 +296,8 @@ Renderer (.desk.tsx)
 
 | 路径 | 说明 |
 |------|------|
-| `browser/history.txt` | 访问历史，每行：`[ISO8601] URL — **页面标题**`（导航成功时写入标题，列表主显示标题、副显示 URL 与时间） |
-| `browser/bookmarks.txt` | 用户收藏，每行：`URL — 标题`（面板星标或手改；同 URL 去重更新） |
+| `browser/history.txt` | 访问历史，每行：`[ISO8601] URL — **页面标题**`；**最多保留 500 条**（自动删最旧） |
+| `browser/bookmarks.txt` | 用户收藏，每行：`URL — 标题`；**最多 200 条**（满时需先删再收藏） |
 | `browser/README.txt` | 格式说明（首次访问自动创建） |
 
 - **Browser 来源面板**：左侧 **收藏 / 历史** 两个 Tab + 搜索；历史行可一键加收藏；右侧 `WebContentsView`。

@@ -141,7 +141,7 @@
   "desk.browser_add_bookmark": "加入收藏",
   "desk.browser_remove_bookmark": "取消收藏",
   "desk.browser_records": "已存页面",
-  "desk.browser_files_hint": "项目内 browser/bookmarks.txt（收藏）· history.txt（历史，含页面标题）",
+  "desk.browser_files_hint": "收藏最多 200 条 · 历史最多 500 条（自动删最旧）",
   "common.enter.login": "企业版账号登录",
   "common.enter.register": "注册账号",
   "common.enter.enterprise_name": "企业版",

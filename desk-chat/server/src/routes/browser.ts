@@ -8,6 +8,8 @@ import {
   appendBrowserHistory,
   listBrowserBookmarks,
   listBrowserHistory,
+  MAX_BROWSER_BOOKMARKS,
+  MAX_BROWSER_HISTORY_ENTRIES,
   removeBrowserBookmark,
 } from '../lib/browser-history/store';
 import {
@@ -31,7 +33,7 @@ export async function browserRoutes(fastify: FastifyInstance) {
       q,
       limit: limit ? Number(limit) : undefined,
     });
-    return { code: 0, data };
+    return { code: 0, data, limits: { maxHistory: MAX_BROWSER_HISTORY_ENTRIES } };
   });
 
   fastify.get('/bookmarks', async (request) => {
@@ -49,7 +51,7 @@ export async function browserRoutes(fastify: FastifyInstance) {
       q,
       limit: limit ? Number(limit) : undefined,
     });
-    return { code: 0, data };
+    return { code: 0, data, limits: { maxBookmarks: MAX_BROWSER_BOOKMARKS } };
   });
 
   fastify.post('/bookmarks', async (request) => {
@@ -60,7 +62,12 @@ export async function browserRoutes(fastify: FastifyInstance) {
       return { code: 400, message: 'projectId and url are required' };
     }
     const root = await resolveProjectRoot(projectId);
-    await addBrowserBookmark(root, { url, title: body.title });
+    try {
+      await addBrowserBookmark(root, { url, title: body.title });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return { code: 400, message };
+    }
     return { code: 0, data: { ok: true } };
   });
 
