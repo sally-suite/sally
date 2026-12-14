@@ -8,7 +8,7 @@ import {
 } from 'chat-list/utils/chat-project-path';
 import { hasDeskBrowserIpc } from 'chat-list/utils/desk-embedded-browser';
 import { buildBrowserEmbedPreviewHandle } from './browser-preview-handles';
-import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
+import { useWorkspacePreviewOptional } from 'chat-list/workspace-preview/context';
 
 /**
  * When the Agent calls browser_* tools from chat, jump to the Browser source route
@@ -19,7 +19,7 @@ export function BrowserNavigateHost() {
   const location = useLocation();
   const { currentProject } = useChatState();
   const { plugins } = useProjectSourcePlugins();
-  const preview = useWorkspacePreview();
+  const preview = useWorkspacePreviewOptional();
 
   useEffect(() => {
     if (!hasDeskBrowserIpc()) return undefined;
@@ -33,7 +33,7 @@ export function BrowserNavigateHost() {
       if (!location.pathname.includes(`/source/${encodeURIComponent(browserInstance.id)}`)) {
         navigate(target);
       }
-      preview.openWorkspacePreview(buildBrowserEmbedPreviewHandle(browserInstance.id));
+      preview?.openWorkspacePreview(buildBrowserEmbedPreviewHandle(browserInstance.id));
       if (detail?.url) {
         window.dispatchEvent(
           new CustomEvent('sally:browser-history-changed', { detail: { url: detail.url } }),
@@ -42,7 +42,7 @@ export function BrowserNavigateHost() {
     };
     window.addEventListener('sally:browser-agent-navigate', handler);
     return () => window.removeEventListener('sally:browser-agent-navigate', handler);
-  }, [currentProject, plugins, navigate, location.pathname, preview.openWorkspacePreview]);
+  }, [currentProject, plugins, navigate, location.pathname, preview]);
 
   return null;
 }

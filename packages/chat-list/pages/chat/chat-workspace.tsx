@@ -14,9 +14,6 @@ import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
 import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit';
 import { useTranslation } from 'react-i18next';
 import { useWorkspaceFilePreview } from './use-workspace-file-preview';
-import { BrowserNavigateHost } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
-import { hasDeskBrowserIpc } from 'chat-list/utils/desk-embedded-browser';
-
 export type ChatPageLayoutMode = 'default' | 'tabbed';
 
 /** external = new browser tab (enterprise); tabbed = in-page workbench tabs (legacy POC). */
@@ -41,21 +38,10 @@ export interface ChatWorkspaceProps {
 const WORKSPACE_TAB_ID = 'workspace';
 
 export default function ChatWorkspace(props: ChatWorkspaceProps) {
-    const deskBrowserHost = hasDeskBrowserIpc() ? <BrowserNavigateHost /> : null;
     if (props.filePreviewPlacement === 'delegated') {
-        return (
-            <>
-                {deskBrowserHost}
-                <ChatWorkspaceDelegated {...props} />
-            </>
-        );
+        return <ChatWorkspaceDelegated {...props} />;
     }
-    return (
-        <>
-            {deskBrowserHost}
-            <ChatWorkspaceWithPreview {...props} />
-        </>
-    );
+    return <ChatWorkspaceWithPreview {...props} />;
 }
 
 function ChatWorkspaceDelegated({
