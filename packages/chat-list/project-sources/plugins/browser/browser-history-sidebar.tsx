@@ -26,6 +26,8 @@ export interface BrowserHistorySidebarProps {
   sessionId: string;
   className?: string;
   onNavigated?: (url: string) => void;
+  /** Ensure workspace preview column is showing the embedded browser. */
+  onBeforeNavigate?: () => void;
 }
 
 type BrowserTab = 'bookmarks' | 'history';
@@ -35,7 +37,7 @@ function notifyRecordsChanged() {
 }
 
 export default function BrowserHistorySidebar(props: BrowserHistorySidebarProps) {
-  const { projectId, sessionId, className, onNavigated } = props;
+  const { projectId, sessionId, className, onNavigated, onBeforeNavigate } = props;
   const { t } = useTranslation(['base']);
   const [tab, setTab] = useState<BrowserTab>('bookmarks');
   const [query, setQuery] = useState('');
@@ -89,6 +91,7 @@ export default function BrowserHistorySidebar(props: BrowserHistorySidebarProps)
   const openUrl = async (url: string, title?: string) => {
     setOpeningUrl(url);
     try {
+      onBeforeNavigate?.();
       await openUrlInEmbeddedBrowser(projectId, sessionId, url, title);
       onNavigated?.(url);
       notifyRecordsChanged();
@@ -176,7 +179,7 @@ export default function BrowserHistorySidebar(props: BrowserHistorySidebarProps)
   return (
     <div
       className={cn(
-        'flex h-full min-h-0 w-[min(100%,300px)] shrink-0 flex-col border-r border-gray-200 bg-gray-50/80 dark:border-border dark:bg-muted/20',
+        'flex h-full min-h-0 w-full flex-col bg-gray-50/80 dark:bg-muted/20',
         className,
       )}
     >

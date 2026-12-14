@@ -1,4 +1,5 @@
 import type { OpenPreviewOptions } from 'chat-list/pages/chat/use-file-preview';
+import { browserPayloadFromHandle } from 'chat-list/project-sources/plugins/browser/browser-preview-handles';
 import type {
     SourcePreviewHandle,
     WikiPreviewPayload,
@@ -55,6 +56,10 @@ export function syncFilePreviewForHandle(
 ): void {
     const wiki = wikiPayloadFromHandle(handle);
     if (wiki?.kind === 'wiki-graph') {
+        closePreview();
+        return;
+    }
+    if (browserPayloadFromHandle(handle.payload)) {
         closePreview();
         return;
     }

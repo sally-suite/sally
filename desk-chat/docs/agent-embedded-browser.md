@@ -300,7 +300,7 @@ Renderer (.desk.tsx)
 | `browser/bookmarks.txt` | 用户收藏，每行：`URL — 标题`；**最多 200 条**（满时需先删再收藏） |
 | `browser/README.txt` | 格式说明（首次访问自动创建） |
 
-- **Browser 来源面板**：左侧 **收藏 / 历史** 两个 Tab + 搜索；历史行可一键加收藏；右侧 `WebContentsView`。
+- **Browser 来源布局**（与 Wiki/Zotero 一致）：侧栏 `LibraryPanel` = 收藏 / 历史；中间预览区 `PreviewPanel` = `WebContentsView`。
 - **API**：`GET/POST /api/browser/bookmarks`，`POST /api/browser/bookmarks/remove`。
 - **Agent**：`browser_*` 触发时自动跳转到 Browser 来源路由（`BrowserNavigateHost`），便于未打开面板时也能 layout + 操控。
 - **API**：`GET /api/browser/history?projectId=&q=`，`POST /api/browser/navigate`（UI 点击用）。

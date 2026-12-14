@@ -86,6 +86,10 @@ export type ZoteroPreviewPayload = {
     itemKey?: string;
 };
 
+export type BrowserPreviewPayload = {
+    kind: 'browser-embed';
+};
+
 export interface SourcePreviewPanelProps {
     project: IProject;
     instance: ProjectSourceInstance;

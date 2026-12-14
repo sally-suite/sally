@@ -1,6 +1,7 @@
 import { Globe } from 'lucide-react';
 import { registerProjectSourcePlugin } from 'chat-list/project-sources/registry';
 import BrowserLibraryPanel from './browser-library-panel';
+import BrowserPreviewPanel from './browser-preview-panel';
 
 registerProjectSourcePlugin({
     meta: {
@@ -19,6 +20,7 @@ registerProjectSourcePlugin({
         return typeof window !== 'undefined' && Boolean((window as { electronAPI?: unknown }).electronAPI);
     },
     LibraryPanel: BrowserLibraryPanel,
+    PreviewPanel: BrowserPreviewPanel,
     onUninstall: async () => {
         // Keep project browser/ folder (history.txt) — same as wiki/ on remove.
     },
