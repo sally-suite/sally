@@ -24,7 +24,11 @@ if (typeof window === 'undefined') {
       storage.clear();
     },
   };
-  Object.assign(globalThis, { window: globalThis, localStorage });
+  // 部分模块在加载时会注册 window 事件（如 utils/request 的缓存失效监听）
+  const addEventListener = () => {};
+  const removeEventListener = () => {};
+  const dispatchEvent = () => true;
+  Object.assign(globalThis, { window: globalThis, localStorage, addEventListener, removeEventListener, dispatchEvent });
 }
 
 export {};

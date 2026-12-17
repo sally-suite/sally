@@ -1,4 +1,5 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import {
   createTree,
   buildTreeFromMessages,
@@ -26,7 +27,9 @@ interface UseChatTreeOptions {
 
 export function useChatTree(options: UseChatTreeOptions) {
   const { resetList, getPlugin } = options;
-  const [chatTree, setChatTree] = useState<IChatTree | null>(null);
+  // chatTree 状态在 session-store（非序列化的 treeRef / msgNodeMap 留在本 hook 实例内）
+  const chatTree = useSessionStore((s) => s.chatTree);
+  const setChatTree = useSessionStore((s) => s.setChatTree);
   const treeRef = useRef<IChatTree | null>(null);
   const msgNodeMap = useRef<Map<string, string>>(new Map());
 

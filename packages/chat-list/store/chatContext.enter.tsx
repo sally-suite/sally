@@ -1,4 +1,3 @@
-import useMessages from 'chat-list/hook/useMesssages';
 import {
   ChatState,
   DocType,
@@ -31,7 +30,15 @@ import { parseImage, formatFileSize } from 'chat-list/utils/file';
 import { getProjectFileService } from 'chat-list/service/file';
 import useModel from 'chat-list/hook/useModel';
 import useProject from 'chat-list/hook/useProject';
-import { useComposerState, useProjectState } from 'chat-list/store/chat-adapter';
+import {
+  useAgentState,
+  useChatProviderReset,
+  useComposerState,
+  useProjectState,
+  useSessionMessages,
+  useSessionView,
+} from 'chat-list/store/chat-adapter';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import { useChatOutboundPipeline } from 'chat-list/hook/useChatOutboundPipeline';
@@ -49,6 +56,7 @@ import { initDB, saveSession } from 'chat-list/service/session';
 import NewChatConfirm from 'chat-list/components/new-chat-confirm';
 import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-loop';
 import { getAgentRunState, isSessionRunning, removeAgentRunState, updateAgentRunState } from 'chat-list/store/agent-run-state';
+import { isServerRunSession, markServerRunSession } from 'chat-list/store/chat-core/run-store';
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
@@ -87,12 +95,12 @@ const ChatProvider = ({
   children: React.ReactNode;
 }) => {
   const PLATFORM = platform();
+  // enter 初始 plugins 为空，由 loadAgents（覆盖 + 自定义 agent）填充，与迁移前 useState([]) 一致
+  useChatProviderReset([]);
   const [loading, setLoading] = useState(true);
   const { user, setUserState, updatePoints, setOpenLogin } = useContext(UserContext);
-  const [plugins, setPlugins] = useState([]);
   const tools = toolMap[docType];
-
-  const [plugin, setPlugin] = useState<IChatPlugin>(plugins[0]);
+  const { plugins, setPlugins, plugin, setPlugin, replies, setReplies } = useAgentState();
 
   const {
     typing,
@@ -103,7 +111,7 @@ const ChatProvider = ({
     updateMsg,
     resetList,
     deleteMsg
-  } = useMessages([]);
+  } = useSessionMessages();
   const context = useRef<ChatState>(null);
   const {
     text,
@@ -132,8 +140,12 @@ const ChatProvider = ({
   const { tasks, setTasks } = useProjectState();
   const { prompts, loadPrompts } = usePrompts(docType);
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
-  const [replies, setReplies] = useState([]);
-  const [viewMode, setViewMode] = useState<'linear' | 'tree' | 'trace'>('linear');
+  const { viewMode, setViewMode } = useSessionView();
+  const setActiveSessionId = useSessionStore((s) => s.setActiveSessionId);
+  // 当前会话 id 一等化到 session-store（与 plugin.conversationId 同步，阶段 4 成为唯一真相源）
+  useEffect(() => {
+    setActiveSessionId(plugin?.conversationId ?? null);
+  }, [plugin?.conversationId]);
 
   // ─── Tree view ───────────────────────────────
   const pluginRef = useRef(plugin);
@@ -292,11 +304,10 @@ const ChatProvider = ({
   // Conversations whose chat history is (or was) written by the server-side
   // agent loop: the server is the single writer for these (design doc §5.1),
   // so saveChatHistory must skip them — a client full sync would replace rows
-  // the server wrote while no client was attached.
-  const serverRunSessionsRef = useRef<Set<string>>(new Set());
+  // the server wrote while no client was attached. 标记已迁入 run-store。
   const markServerAgentRun = useCallback((sessionId: string) => {
     if (!sessionId) return;
-    serverRunSessionsRef.current.add(sessionId);
+    markServerRunSession(sessionId);
     // The server's run.start bootstrap creates/updates the session row; nudge
     // the session list once the row is likely there so a brand-new
     // conversation appears in the sidebar while the run is still executing.
@@ -722,7 +733,7 @@ const ChatProvider = ({
       // Single-writer guard: authenticated server agent-loop builds persist
       // chat history server-side (SessionPersister); the client must not also
       // save, or its full sync could delete rows written while detached.
-      if (user.isAuthenticated && plugin && serverRunSessionsRef.current.has(plugin.conversationId)) {
+      if (user.isAuthenticated && plugin && isServerRunSession(plugin.conversationId)) {
         // The server wrote this session; still notify the session list/nav so
         // the new conversation shows up as soon as the turn completes.
         if (typeof window !== 'undefined') {

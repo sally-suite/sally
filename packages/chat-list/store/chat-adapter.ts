@@ -1,25 +1,52 @@
 /**
  * chat-adapter —— zustand store 的聚合入口（迁移期长期保留）。
  *
- * 阶段 1：composer / settings / project 三个切片已经进入 store，ChatProvider 与
- * useModel / useProject 通过这里订阅整片快照；其余字段仍由 Provider 的 React state
- * 提供，消费者继续经 hook/useChatState() 读取 Context，签名与返回形状不变。
- * 后续阶段把其余切片迁入 store 后，useChatState() 在这里由各切片拼装。
+ * 阶段 1：composer / settings / project 三个切片进入 store。
+ * 阶段 2：session / run / agent 三个高频切片进入 store（run-store 另由
+ * store/agent-run-state.ts 保持原导出 API 不变）。
+ * 其余字段仍由 Provider 的 React state 提供，消费者继续经 hook/useChatState()
+ * 读取 Context，签名与返回形状不变。
  *
  * useShallow 只能作用于单个 store 的 selector，跨 store 需分别取切片再拼接。
  */
-import { useLayoutEffect } from 'react';
+import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
+import type { IChatPlugin } from 'chat-list/types/plugin';
 import { resetComposerStore, selectComposerSnapshot, useComposerStore, ComposerSnapshot } from './chat-core/composer-store';
 import { selectSettingsSnapshot, useSettingsStore, SettingsSnapshot } from './chat-core/settings-store';
 import { selectProjectSnapshot, useProjectStore, ProjectSnapshot } from './chat-core/project-store';
+import {
+  resetSessionStore,
+  selectSessionMessages,
+  selectSessionView,
+  useSessionStore,
+  SessionMessagesSnapshot,
+  SessionViewSnapshot,
+} from './chat-core/session-store';
+import { resetAgentStore, selectAgentSnapshot, useAgentStore, AgentSnapshot } from './chat-core/agent-store';
+import { resetServerRunSessions } from './chat-core/run-store';
+
+/**
+ * ChatProvider 挂载时调用一次（放在 Provider 顶部，所有 store 订阅之前）：
+ * 会话 / agent / 草稿状态按全新会话重建，与迁移前每次挂载重新初始化
+ * useState / useLocalStore 的行为一致；run-store 的 per-session 状态保留
+ * （后台 run 仍在执行），仅清空 per-instance 的服务端单写者标记。
+ */
+export function useChatProviderReset(initialPlugins: IChatPlugin[]): void {
+  // 必须在 render 期同步初始化（而非 useLayoutEffect）：children 的首帧渲染发生在
+  // Provider 返回元素之后、layout effect 之前，若 store 里还是 null / 上一个挂载的
+  // 残留状态，子组件会读到错误的 plugin / messages。useState 初始化函数只在挂载时
+  // 执行一次（StrictMode 下可能执行两次，reset 本身幂等）。
+  useState(() => {
+    resetComposerStore();
+    resetSessionStore();
+    resetAgentStore(initialPlugins);
+    resetServerRunSessions();
+    return true;
+  });
+}
 
 export function useComposerState(): ComposerSnapshot {
-  // ChatProvider（重）挂载：草稿状态按「默认值 + localStorage」重建，与迁移前
-  // 每次挂载重新初始化 useState / useLocalStore 的行为一致。
-  useLayoutEffect(() => {
-    resetComposerStore();
-  }, []);
   return useComposerStore(useShallow(selectComposerSnapshot));
 }
 
@@ -29,4 +56,16 @@ export function useSettingsState(): SettingsSnapshot {
 
 export function useProjectState(): ProjectSnapshot {
   return useProjectStore(useShallow(selectProjectSnapshot));
+}
+
+export function useSessionMessages(): SessionMessagesSnapshot {
+  return useSessionStore(useShallow(selectSessionMessages));
+}
+
+export function useSessionView(): SessionViewSnapshot {
+  return useSessionStore(useShallow(selectSessionView));
+}
+
+export function useAgentState(): AgentSnapshot {
+  return useAgentStore(useShallow(selectAgentSnapshot));
 }
