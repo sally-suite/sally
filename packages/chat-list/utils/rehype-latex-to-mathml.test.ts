@@ -1,5 +1,5 @@
 /**
- * Run: npx tsx packages/chat-list/utils/rehype-latex-to-mathml.test.ts
+ * Run: npm test -- utils/rehype-latex-to-mathml.test.ts
  *
  * 覆盖 Word/OOXML 公式链路的 Markdown → HTML 段：
  * - carrier:'attribute' 的节点契约（<math-inline|math-display data-latex data-mathml>）
@@ -9,6 +9,7 @@
  *
  * 注：MathML → OMML 依赖浏览器 XSLTProcessor，node 侧不覆盖（见设计文档 §8.2）。
  */
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import remarkGfm from 'remark-gfm';
@@ -190,7 +191,4 @@ async function main(): Promise<void> {
     console.log('rehype-latex-to-mathml.test.ts: ok');
 }
 
-main().catch((e) => {
-    console.error(e);
-    process.exit(1);
-});
+test('rehype-latex-to-mathml', main);

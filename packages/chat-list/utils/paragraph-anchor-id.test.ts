@@ -1,6 +1,7 @@
 /**
- * Run: npx tsx packages/chat-list/utils/paragraph-anchor-id.test.ts
+ * Run: npm test -- utils/paragraph-anchor-id.test.ts
  */
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
     parseParagraphAnchor,
@@ -49,7 +50,4 @@ async function main(): Promise<void> {
     console.log('paragraph-anchor-id.test.ts: ok');
 }
 
-main().catch((e) => {
-    console.error(e);
-    process.exit(1);
-});
+test('paragraph-anchor-id', main);

@@ -1,6 +1,7 @@
 /**
- * Run: npx tsx packages/chat-list/utils/inline-math-detect.test.ts
+ * Run: npm test -- utils/inline-math-detect.test.ts
  */
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { escapeNonMathDollars, looksLikeInlineMath, normalizeMathDelimiters } from './inline-math-detect';
 
@@ -95,7 +96,4 @@ async function main(): Promise<void> {
     console.log('inline-math-detect.test.ts: all assertions passed ✓');
 }
 
-main().catch((error) => {
-    console.error(error);
-    process.exit(1);
-});
+test('inline-math-detect', main);

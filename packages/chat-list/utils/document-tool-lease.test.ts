@@ -1,6 +1,7 @@
 /**
- * Run: npx tsx packages/chat-list/utils/document-tool-lease.test.ts
+ * Run: npm test -- utils/document-tool-lease.test.ts
  */
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import { inferDocumentToolLeaseScopes } from './document-tool-lease';
 
@@ -37,7 +38,4 @@ async function main(): Promise<void> {
   console.log('document-tool-lease.test.ts: ok');
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+test('document-tool-lease', main);
