@@ -29,6 +29,7 @@ import { getProjectFileService } from 'chat-list/service/file';
 import useModel from 'chat-list/hook/useModel';
 import useProject from 'chat-list/hook/useProject';
 import {
+  bindChatActions,
   useAgentState,
   useChatProviderReset,
   useComposerState,
@@ -111,10 +112,9 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
   const { docType } = config;
   const PLATFORM = config.platform;
   useChatProviderReset(config.initialPlugins(insidePlugins));
-  const [loading, setLoading] = useState(true);
   const { user, setUserState, updatePoints, setOpenLogin } = useContext(UserContext);
   const tools = toolMap[docType];
-  const { plugins, setPlugins, plugin, setPlugin, replies, setReplies } = useAgentState();
+  const { plugins, setPlugins, plugin, setPlugin, replies, setReplies, loading, setLoading } = useAgentState();
 
   const {
     typing,
@@ -1055,6 +1055,8 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
     outboundDispatchPaused,
     stopAgent,
   };
+  // 高频组件经 chatActions 代理读取动作，不订阅整个 context
+  bindChatActions(context.current);
 
   // Eager IndexedDB init
   useEffect(() => {

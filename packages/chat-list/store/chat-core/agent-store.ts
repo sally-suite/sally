@@ -14,6 +14,8 @@ export interface AgentState {
   agentTools: IAgentToolItem[];
   colAgents: IAgentToolItem[];
   replies: QuickReplyItem[];
+  /** 首屏 loading 门：desk 隐私检查完成 / enter loadAgents 完成后释放 */
+  loading: boolean;
   setPlugins: (plugins: IChatPlugin[]) => void;
   setPlugin: (plugin: IChatPlugin | null) => void;
   setAgentTools: (tools: IAgentToolItem[]) => void;
@@ -21,6 +23,7 @@ export interface AgentState {
   setColAgents: (agents: IAgentToolItem[]) => void;
   setColAgent: (id: string, enable: boolean) => void;
   setReplies: (replies: QuickReplyItem[]) => void;
+  setLoading: (loading: boolean) => void;
 }
 
 export const useAgentStore = create<AgentState>()((set, get) => ({
@@ -29,6 +32,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
   agentTools: [],
   colAgents: [],
   replies: [],
+  loading: true,
 
   setPlugins: (plugins) => set({ plugins }),
   setPlugin: (plugin) => set({ plugin }),
@@ -51,6 +55,7 @@ export const useAgentStore = create<AgentState>()((set, get) => ({
     }));
   },
   setReplies: (replies) => set({ replies }),
+  setLoading: (loading) => set({ loading }),
 }));
 
 /** ChatProvider（重）挂载时调用：plugins 来自 props，其余状态按初始值重建。 */
@@ -61,6 +66,7 @@ export function resetAgentStore(initialPlugins: IChatPlugin[] = []): void {
     agentTools: [],
     colAgents: [],
     replies: [],
+    loading: true,
   });
 }
 
@@ -77,6 +83,8 @@ export const selectAgentSnapshot = (s: AgentState) => ({
   setColAgent: s.setColAgent,
   replies: s.replies,
   setReplies: s.setReplies,
+  loading: s.loading,
+  setLoading: s.setLoading,
 });
 
 export type AgentSnapshot = ReturnType<typeof selectAgentSnapshot>;

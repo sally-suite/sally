@@ -11,7 +11,7 @@
  */
 import { useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
-import type { IChatPlugin } from 'chat-list/types/plugin';
+import type { ChatState, IChatPlugin } from 'chat-list/types/plugin';
 import { resetComposerStore, selectComposerSnapshot, useComposerStore, ComposerSnapshot } from './chat-core/composer-store';
 import { selectSettingsSnapshot, useSettingsStore, SettingsSnapshot } from './chat-core/settings-store';
 import { selectProjectSnapshot, useProjectStore, ProjectSnapshot } from './chat-core/project-store';
@@ -68,4 +68,23 @@ export function useSessionView(): SessionViewSnapshot {
 
 export function useAgentState(): AgentSnapshot {
   return useAgentStore(useShallow(selectAgentSnapshot));
+}
+
+/**
+ * 编排层 actions 的稳定代理（设计文档 §3.2）：读取时转发到最新一次 render 的
+ * context.current，自身引用永不变化，不触发订阅 / 重渲染。
+ * 高频组件用它拿 sendMsg / newChat / stopAgent / quickReply 等动作，
+ * 而无需订阅整个 ChatContext。
+ */
+let latestContext: ChatState | null = null;
+
+export const chatActions = new Proxy({} as ChatState, {
+  get(_target, key) {
+    return latestContext?.[key as keyof ChatState];
+  },
+});
+
+/** 编排层每次 render 构造 context.current 后调用。 */
+export function bindChatActions(context: ChatState): void {
+  latestContext = context;
 }

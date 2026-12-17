@@ -1,13 +1,16 @@
 import React, {
   useRef,
   useState,
-  useContext,
   useMemo,
   useCallback,
   useEffect,
 } from 'react';
 import { Composer, ComposerHandle, ComposerProps } from './Composer';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
+import { platform as getPlatform } from 'chat-list/utils';
 import { stopChatAgent } from 'chat-list/utils/chat-agent';
 import { IconButtonProps } from 'chat-list/components/icon-button';
 import { ToolbarItemProps } from "./Composer/Toolbar";
@@ -42,12 +45,17 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     suppressAgentMention = false,
     ...rest
   } = props;
-  // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-  const { plugin, setText, plugins, docType, mute,
-    setMute, resetList, appendMsg, setTyping, replies, quickReply,
-    colAgents, newChat, fileList, setFileList, platform,
-    typing, status, stopAgent
-  } = useContext(ChatContext);
+  // 精确订阅各 store 切片（不再订阅整个 ChatContext，避免无关状态变化触发重渲染）
+  const plugin = useAgentStore((s) => s.plugin);
+  const plugins = useAgentStore((s) => s.plugins);
+  const colAgents = useAgentStore((s) => s.colAgents);
+  const replies = useAgentStore((s) => s.replies);
+  const setText = useComposerStore((s) => s.setText);
+  const fileList = useComposerStore((s) => s.fileList);
+  const setFileList = useComposerStore((s) => s.setFileList);
+  const mute = useComposerStore((s) => s.mute);
+  const { status, typing } = useActiveRunStatus();
+  const platform = useMemo(() => getPlatform(), []);
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [toolbars, setToolbars] = useState([]);
@@ -93,7 +101,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
 
   const onQuickReply = (item: QuickReplyItem, index: number) => {
-    quickReply(item, index);
+    chatActions.quickReply(item, index);
   };
 
   const onFilesChange = (files: File[]) => {
@@ -125,8 +133,8 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     setFileList([...fileList, ...filesArray]);
   };
   const onStop = useCallback(() => {
-    stopChatAgent(stopAgent, plugin);
-  }, [plugin, stopAgent]);
+    stopChatAgent(chatActions.stopAgent, plugin);
+  }, [plugin]);
 
   const leftActions: IconButtonProps[] = useMemo(() => {
     let leftActions: IconButtonProps[] = rest?.leftActions || [];
@@ -202,7 +210,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
         <Composer
           ref={inputRef}
           {...rest}
-          fileConfig={plugin.fileConfig}
+          fileConfig={plugin?.fileConfig}
           text={text}
           placeholder={placeholder}
           rightActions={rightActions}

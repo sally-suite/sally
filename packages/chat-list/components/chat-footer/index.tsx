@@ -2,7 +2,6 @@ import React, {
     useState,
     useContext,
 } from 'react';
-import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import Tooltip from 'chat-list/components/tooltip';
@@ -19,7 +18,6 @@ export default function index() {
     const { t } = useTranslation('base');
     const navigate = useNavigate();
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-    const { platform } = useContext(ChatContext);
     const { user, loading: userInfoLoading } = useContext(UserContext);
     const [alert, setAlert] = useState({
         open: false,

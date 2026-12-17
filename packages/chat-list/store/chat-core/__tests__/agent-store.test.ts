@@ -17,6 +17,14 @@ describe('agent-store', () => {
     expect(state.agentTools).toEqual([]);
     expect(state.colAgents).toEqual([]);
     expect(state.replies).toEqual([]);
+    expect(state.loading).toBe(true);
+  });
+
+  it('setLoading 控制首屏 loading 门', () => {
+    useAgentStore.getState().setLoading(false);
+    expect(useAgentStore.getState().loading).toBe(false);
+    resetAgentStore([]);
+    expect(useAgentStore.getState().loading).toBe(true);
   });
 
   it('resetAgentStore 无初始 plugins 时 plugin 为 null', () => {

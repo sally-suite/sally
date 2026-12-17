@@ -1,16 +1,21 @@
-import React, { useCallback, useContext, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
 
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
-import { ChatContext } from '../../store/chatContext';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { useUserStore } from 'chat-list/store/user-core/user-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
+import { platform as getPlatform } from 'chat-list/utils';
 import Bubble from 'chat-list/components/bubble';
 import { getServerCard } from 'chat-list/components/card-registry';
 
 import { buildChatMessage } from 'chat-list/utils';
-import { stopChatAgent } from 'chat-list/utils/chat-agent';
 import FilesCard from 'chat-list/components/card-files';
 import Header from 'chat-list/components/header';
 import MessageList from 'chat-list/components/message-list';
@@ -74,38 +79,32 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
   const navigate = useNavigate();
   const { agent } = useParams();
 
-  const context = useContext(ChatContext);
-  const {
-    messages,
-    loading,
-    typing,
-    sendMsg,
-    text,
-    setText,
-    user,
-    plugin,
-    setPlugin,
-    plugins,
-    docType,
-    newChat,
-    mode,
-    setMode,
-    placeholder,
-    status,
-    loadPrompts,
-    platform,
-    setFileList,
-    fileList,
-    mcpRegistry,
-    addUserMCPServer,
-    removeUserMCPServer,
-    viewMode,
-    stopAgent,
-  } = context;
+  // 精确订阅各 store 切片（不再订阅整个 ChatContext）：流式、输入、设置等无关状态
+  // 变化不再触发本组件及其子树重渲染（设计文档 §8 阶段 5）
+  const messages = useSessionStore((s) => s.messages);
+  const viewMode = useSessionStore((s) => s.viewMode);
+  const loading = useAgentStore((s) => s.loading);
+  const plugin = useAgentStore((s) => s.plugin);
+  const plugins = useAgentStore((s) => s.plugins);
+  const { status, typing } = useActiveRunStatus();
+  const text = useComposerStore((s) => s.text);
+  const setText = useComposerStore((s) => s.setText);
+  const placeholder = useComposerStore((s) => s.placeholder);
+  const fileList = useComposerStore((s) => s.fileList);
+  const setFileList = useComposerStore((s) => s.setFileList);
+  const mode = useComposerStore((s) => s.mode);
+  const setMode = useComposerStore((s) => s.setAgentMode);
+  const user = useUserStore((s) => s.user);
+  const platform = useMemo(() => getPlatform(), []);
+  // Provider 静态 props 与编排动作：经 chatActions 代理读取，不触发订阅
+  const docType = chatActions.docType;
+  const mcpRegistry = chatActions.mcpRegistry;
+  const addUserMCPServer = chatActions.addUserMCPServer;
+  const removeUserMCPServer = chatActions.removeUserMCPServer;
 
   const onSendMsg = useCallback(async (type: ChatMessageType, content: string) => {
-    await sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
-  }, [sendMsg, user.username]);
+    await chatActions.sendMsg(buildChatMessage(content, type as ChatMessageType, 'user', { name: user.username }));
+  }, [user.username]);
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {
     const { type, content, card, files, text, role } = msg;
@@ -152,7 +151,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
           usage={msg.usage}
           msgId={msg._id}
           onFlowAction={(action, data) => {
-            sendMsg?.(buildChatMessage(action, 'text', 'user'));
+            chatActions.sendMsg?.(buildChatMessage(action, 'text', 'user'));
           }}
         >
           {(content || text) + ''}
@@ -195,7 +194,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
       );
     }
     return contentNode;
-  }, [platform, docType, sendMsg, plugin]);
+  }, [platform, docType, plugin]);
 
   const renderIntroduction = () => {
     let content: string | React.ReactNode = '';
@@ -261,12 +260,12 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
       const plg = plugins.find((p) => p.action === tarAgent);
       if (plg) {
         setMode(plg.action, plg.mode || 'chat');
-        setPlugin(plg);
+        chatActions.setPlugin(plg);
       } else {
         navigate('/');
       }
     } else {
-      setPlugin(plugins[0]);
+      chatActions.setPlugin(plugins[0]);
     }
   }, [agent, plugins]);
 
@@ -274,7 +273,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
     if (!user.isAuthenticated) {
       return;
     }
-    loadPrompts();
+    chatActions.loadPrompts();
     // loadPrompts is not memoized in ChatProvider; only refetch when auth becomes true.
   }, [user.isAuthenticated]);
 
@@ -298,7 +297,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
         <Header
           onBack={() => {
             navigate(`/`);
-            setPlugin(plugins[0]);
+            chatActions.setPlugin(plugins[0]);
             setMode(plugins[0].action, 'chat');
           }}
         >

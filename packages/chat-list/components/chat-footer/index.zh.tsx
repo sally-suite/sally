@@ -3,7 +3,6 @@ import React, {
     useContext,
     useEffect,
 } from 'react';
-import { ChatContext } from 'chat-list/store/chatContext';
 import { UserContext } from 'chat-list/store/userContext';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import { GptModel } from 'chat-list/types/chat';
@@ -26,7 +25,6 @@ export default function index() {
     const modelSelectDisabled = siteConfig.allowModelSelect === false;
     const modelConfigDisabled = siteConfig.allowModelConfig === false;
     // const [isAccessoryOpen, setIsAccessoryOpen] = useState(false);
-    const { platform } = useContext(ChatContext);
     const { user, loading: userInfoLoading } = useContext(UserContext);
     const [alert, setAlert] = useState({
         open: false,

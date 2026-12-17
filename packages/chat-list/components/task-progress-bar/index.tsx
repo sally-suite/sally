@@ -1,10 +1,13 @@
-import React, { useState, useContext, useMemo } from 'react';
-import { ChatContext } from 'chat-list/store/chatContext';
+import React, { useState, useMemo } from 'react';
 import { XCircle, Trash2, ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 
 export default function TaskProgressBar() {
-    const { plugin, tasks, setTasks } = useContext(ChatContext);
+    const plugin = useAgentStore((s) => s.plugin);
+    const tasks = useProjectStore((s) => s.tasks);
+    const setTasks = useProjectStore((s) => s.setTasks);
     const [isExpanded, setIsExpanded] = useState(false);
     const conversationId = plugin?.conversationId;
 
