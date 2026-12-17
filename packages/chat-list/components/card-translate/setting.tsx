@@ -22,7 +22,7 @@ import { ILangItem } from "types/translate";
 import { X } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 import { useTranslation } from 'react-i18next';
-import useChatState from "chat-list/hook/useChatState";
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 export interface ICardSettingProps {
   title: string;
@@ -46,7 +46,7 @@ const transModeOptions = [
 export default function CardTranslateSetting(props: ICardSettingProps) {
   const { title, onChange } = props;
   const { t } = useTranslation(['translate']);
-  const { platform } = useChatState();
+  const platform = chatActions.platform;
 
   const { value: source, setValue: setSource } =
     useLocalStore<{ value: string, text: string }>(SHEET_CHAT_FROM_LANG);

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 import useLocalStore from 'chat-list/hook/useLocalStore';
 
@@ -17,7 +17,7 @@ const cryptos = [
 
 export default function ToolList() {
     const { value: list, setValue: setList } = useLocalStore<string[]>('my-crypto-list', []);
-    const { setText } = useChatState();
+    const setText = chatActions.setText;
 
     const onSelect = (id: string) => {
         setText('Help me analyze the technical indicators of crypto ' + id);

@@ -1,7 +1,7 @@
 import React, { useRef } from 'react';
 import toast from "chat-list/components/ui/use-toast";
 import Setting, { ILangItem } from './setting';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { buildTransLateDocMessages } from 'chat-list/service/doc';
 import docApi from '@api/slide';
 import { IMessageBody } from 'chat-list/types/chat';
@@ -11,7 +11,10 @@ interface ICardTranslateDocProps {
 }
 
 export default React.memo(function CardTranslate({ onTranslate }: ICardTranslateDocProps) {
-  const { chat, platform, showMessage, setTyping } = useChatState();
+  const chat = chatActions.chat;
+  const platform = chatActions.platform;
+  const showMessage = chatActions.showMessage;
+  const setTyping = chatActions.setTyping;
   const lastMsg = useRef(null);
   async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {
     const text = await docApi.getSelectedText();

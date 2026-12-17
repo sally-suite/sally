@@ -1,6 +1,6 @@
 import React, { useRef } from 'react';
 import IconButton from 'chat-list/components/icon-button';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, FileOutput } from 'lucide-react';
 import { copyByClipboard, svgAsPng } from 'chat-list/utils';
@@ -10,7 +10,7 @@ import docApi from '@api/doc';
 
 const SvgRenderer = React.memo(({ svg, className = '', style = {} }: { svg: string; className?: string; style?: React.CSSProperties }) => {
 
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const { t } = useTranslation();
     const [copyOk, setCopyOk] = React.useState(false);
     const svgRef = useRef<HTMLDivElement>(null)

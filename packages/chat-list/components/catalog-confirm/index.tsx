@@ -9,7 +9,8 @@ import { Textarea } from '../ui/textarea';
 import { Presentation, generateCatalog, generatePage } from 'chat-list/tools/slide/create/generate_ppt_by_step_v3/util';
 import { ISlideItem } from 'chat-list/types/api/slide';
 import { getImageSizeByBatch, searchImage } from 'chat-list/utils/img';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import CardSlideRender from '../card-slide-render';
 import FileSelector from 'chat-list/components/file-selector';
 import { useTranslation } from 'react-i18next';
@@ -49,7 +50,12 @@ const ChapterManager: React.FC<ChapterManagerProps> = (props: ChapterManagerProp
         language: defaultLanguage,
         onStatusChange
     } = props;
-    const { showMessage, docType, setTyping, setPreview, appendMsg, platform } = useChatState();
+    const setPreview = useComposerStore((s) => s.setPreview);
+    const showMessage = chatActions.showMessage;
+    const docType = chatActions.docType;
+    const setTyping = chatActions.setTyping;
+    const appendMsg = chatActions.appendMsg;
+    const platform = chatActions.platform;
     const [status, setStatus] = useState<IStatus>('input');
     const [slides, setSlides] = useState<ISlideItem[]>([]);
     const [images, setImages] = useState([]);

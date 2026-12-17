@@ -18,7 +18,8 @@ import {
     SheetTitle,
 } from "chat-list/components/ui/sheet";
 import { corpImageByRatio, getImgSize } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { cn } from 'chat-list/lib/utils';
 import Loading from '../loading';
 import ImageSelector from './image-selector-v2';
@@ -42,7 +43,9 @@ interface SlideRenderProps {
 
 const SlideRender = (props: SlideRenderProps) => {
     const { reference, slideData: defaultSlideData, metadata, theme: defaultTheme, slideImages = [], status, onRegenerate } = props;// useContext(SlideContext);
-    const { docType, platform, setPreview } = useChatState();
+    const setPreview = useComposerStore((s) => s.setPreview);
+    const docType = chatActions.docType;
+    const platform = chatActions.platform;
     const [slideData, setSlideData] = useState(defaultSlideData);
 
     const [theme, setTheme] = useState(null);

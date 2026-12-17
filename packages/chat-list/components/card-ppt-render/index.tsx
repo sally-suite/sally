@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import IconButton from '../icon-button';
 import { generateEChartsOption, renderEChart } from 'chat-list/utils/chart';
 import { debounce, hexToRgba } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 const alignMap = {
     'left': 'flex-start',
@@ -281,7 +281,7 @@ const SlidePage: React.FC<SlideProps> = ({ slide, onSelect, onSelectElement, onI
     const { t } = useTranslation();
     const slideRef = useRef(null);
     const [elements, setElements] = useState([]);
-    const { platform } = useChatState();
+    const platform = chatActions.platform;
     const animateRunning = useRef(0);
     const width = 1276.8;
     const height = 720;

@@ -12,7 +12,7 @@ import Markdown from 'chat-list/components/markdown';
 import docApi from '@api/doc';
 import { Loader2, CheckCircle2, XCircle, Check, ArrowUpRight } from 'lucide-react';
 import { sanitizeText } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 interface Operation {
   anchor: string;
@@ -24,7 +24,7 @@ export default React.memo(function CardReview(
     operations: Operation[];
   }
 ) {
-  const { platform } = useChatState();
+  const platform = chatActions.platform;
   const { t } = useTranslation();
   const { operations } = props;
   const [loading, setLoading] = useState<boolean[]>(new Array(operations.length).fill(false));

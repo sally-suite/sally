@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import toast from "chat-list/components/ui/use-toast";
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { buildTransLateDocMessages } from 'chat-list/service/doc';
 import docApi from '@api/doc';
 import { IMessageBody } from 'chat-list/types/chat';
@@ -31,7 +33,10 @@ export type ILangItem = {
 
 export default React.memo(function CardTranslate() {
   const { t } = useTranslation(['translate', 'base', 'language']);
-  const { chat, showMessage, resetList, plugin } = useChatState();
+  const plugin = useAgentStore((s) => s.plugin);
+  const resetList = useSessionStore((s) => s.resetList);
+  const chat = chatActions.chat;
+  const showMessage = chatActions.showMessage;
   const { value: target, setValue: setTarget } =
     useLocalStore<{ value: string, text: string }>(SHEET_CHAT_TO_LANG);
   const { value: languageHistory, setValue: setLanguageHistory } =

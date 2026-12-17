@@ -10,7 +10,7 @@ import {
     SheetHeader,
     SheetTitle,
 } from "chat-list/components/ui/sheet";
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { cn } from 'chat-list/lib/utils';
 import Cropper from 'react-easy-crop';
 import Button from '../button';
@@ -31,7 +31,8 @@ interface ImageSelectorProps {
 
 export default function ThemeSelector(props: ImageSelectorProps) {
     const { title, open, onClose, images, onSelect, aspect } = props;
-    const { docType, platform } = useChatState();
+    const docType = chatActions.docType;
+    const platform = chatActions.platform;
     const [type, setType] = useState<'list' | 'corp'>('list');
     const [currentImage, setCurrentImage] = useState('');
     const [crop, setCrop] = useState({ x: 0, y: 0 });

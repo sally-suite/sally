@@ -1,5 +1,5 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 import useLocalStore from 'chat-list/hook/useLocalStore';
 
@@ -7,7 +7,7 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 export default function ToolList() {
 
     const { value: list, setValue: setList } = useLocalStore<string[]>('my-stock-list', ['AAPL']);
-    const { setText } = useChatState();
+    const setText = chatActions.setText;
 
     const onSelect = (id: string) => {
         setText('Help me analyze the technical indicators of stock ' + id);

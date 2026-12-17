@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as echarts from 'echarts';
 import { themes } from "./theme";
 import IconButton from 'chat-list/components/icon-button';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 import { Check, Copy, FileOutput } from 'lucide-react';
 import { capitalizeFirstLetter, copyByClipboard } from 'chat-list/utils';
@@ -15,7 +15,7 @@ const EChartRenderer = React.memo(({ config, className = '', style = {} }: { con
     const chartRef = useRef(null);
     const chartInstance = useRef<echarts.ECharts>(null);
     const [currentTheme, setCurrentTheme] = useState('default');
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const { t } = useTranslation();
     const [copyOk, setCopyOk] = React.useState(false);
 

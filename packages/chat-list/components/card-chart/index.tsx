@@ -15,7 +15,7 @@ import { RadioGroup, RadioGroupItem } from 'chat-list/components/ui/radio-group'
 import { CheckboxGroup } from 'chat-list/components/ui/checkbox';
 import { ChartTypes } from 'chat-list/types/chart';
 import Loading from 'chat-list/components/loading';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 
 interface ICardFormatProps {
@@ -42,7 +42,7 @@ function CardChart(props: ICardFormatProps) {
   const { options, autoAdd = false } = props;
   const { type = 'Line', position = [1, 1], address } = options;
   const [chartType, setChartType] = useState(type);
-  const { platform } = useChatState();
+  const platform = chatActions.platform;
   const [titles, setTitles] = useState([]);
   const [xValue, setXValue] = useState(options.xAxisTitle || '');
   const [yValues, setYValues] = useState(options.yAxisTitles || []);

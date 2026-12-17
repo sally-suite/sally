@@ -1,14 +1,15 @@
 import React, { useState } from 'react';
 import toast from "chat-list/components/ui/use-toast";
 import Setting, { ILangItem } from './setting';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { buildTransLateDocMessages, translateDocByGoogle } from 'chat-list/service/doc';
 import docApi from '@api/doc';
 import { IMessageBody } from 'chat-list/types/chat';
 import Markdown from '../markdown';
 
 export default React.memo(function CardTranslate() {
-  const { chat, platform } = useChatState();
+  const chat = chatActions.chat;
+  const platform = chatActions.platform;
   const [result, setResult] = useState('');
 
   async function translateDocByGpt(sourceLanguage: string, targetLanguage: string, mode: string, style: string) {

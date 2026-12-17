@@ -9,7 +9,7 @@ import {
 import Button from '../button';
 import sheetApi from '@api/sheet';
 import { setChartEditValue } from 'chat-list/local/session';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Loader2 } from 'lucide-react';
 import { renderEChart } from 'chat-list/utils/chart';
 
@@ -35,7 +35,7 @@ export default function CardEchart(props: ICardEchartProps) {
     height = CHART_HEIGHT,
     onRender
   } = props;
-  const chatState = useChatState();
+  const chatState = chatActions;
 
   const [loading, setLoading] = useState(true);
   const img = useRef<HTMLImageElement>(null);

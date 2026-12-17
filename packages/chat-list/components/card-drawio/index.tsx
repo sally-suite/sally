@@ -27,7 +27,7 @@ import { cn } from "chat-list/lib/utils";
 import React from "react";
 import IconButton from "chat-list/components/icon-button";
 import { useTranslation } from "react-i18next";
-import useChatState from "chat-list/hook/useChatState";
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { generateDrawioUrl } from "chat-list/utils/drawio";
 import { openUrl } from "chat-list/utils";
 import { svgAsPng } from "chat-list/utils";
@@ -169,7 +169,7 @@ export function DiagramPreview({
     const [errorMsg, setErrorMsg] = useState("");
     const [copied, setCopied] = useState(false);
     const [renderKey, setRenderKey] = useState(0); // 用于强制重渲染
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const { t } = useTranslation();
 
     const uid = useId().replace(/:/g, "");

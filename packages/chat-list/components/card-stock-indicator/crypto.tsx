@@ -8,7 +8,8 @@ import {
 } from "chat-list/components/ui/card";
 import Button from '../button';
 import ReactECharts from 'echarts-for-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { renderEChart } from 'chat-list/utils/chart';
 import { StockData } from 'chat-list/types/stock';
 import dayjs from 'dayjs';
@@ -59,7 +60,8 @@ export default function CardEchart(props: ICardEchartProps) {
     onRender
   } = props;
 
-  const { setFileList, setText } = useChatState();
+  const setFileList = useComposerStore((s) => s.setFileList);
+  const setText = chatActions.setText;
   const echartRef = useRef(null);
   const instanceRef = useRef(null);
   const [option, setOption] = useState(null);

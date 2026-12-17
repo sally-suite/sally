@@ -8,7 +8,7 @@ import { getLicenseConfig, setLicenseConfig, setToken } from 'chat-list/local/lo
 import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { buildChatMessage } from 'chat-list/utils';
 
 interface ICardLicenseProps {
@@ -18,7 +18,7 @@ interface ICardLicenseProps {
 export default function CardLicense(props: ICardLicenseProps = { licenseKey: '' }) {
 
     const { user, setUserState, loading: authLoading, updatePoints } = useContext(UserContext);
-    const { appendMsg } = useChatState();
+    const appendMsg = chatActions.appendMsg;
     const [licenseKey, setLicenseKey] = useState(props.licenseKey);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');

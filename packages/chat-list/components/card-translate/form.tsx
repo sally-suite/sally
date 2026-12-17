@@ -14,7 +14,7 @@ import sheeApi from '@api/sheet';
 import { useTranslation } from 'react-i18next';
 import { Input } from "../ui/input";
 import { extractJsonDataFromMd, isTwoDimensionalArray, template } from "chat-list/utils";
-import useChatState from "chat-list/hook/useChatState";
+import { chatActions } from 'chat-list/store/chat-adapter';
 import Progress from "../progress";
 import transDataPrompt from './promps/translate.md';
 import { getCurrentModelConfig } from "chat-list/local/local";
@@ -54,7 +54,7 @@ const transModeOptions = [
 ];
 
 export default React.memo(function CardTranslateSetting(props: ICardSettingProps) {
-  const context = useChatState();
+  const chat = chatActions.chat;
   const { targetLanguage, tone, sheetName, batchSize = 3 } = props;
   const { t } = useTranslation(['translate']);
   const [rows, setRows] = useState(batchSize);
@@ -108,7 +108,7 @@ export default React.memo(function CardTranslateSetting(props: ICardSettingProps
         style || 'Formal'
       );
       const { apiKey } = await getCurrentModelConfig();
-      const result = await context.chat({
+      const result = await chat({
         model: apiKey ? undefined : DEFAULT_MODEL,
         messages,
         temperature: 0.5,

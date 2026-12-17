@@ -9,7 +9,7 @@ import slideApi from '@api/slide';
 import IconButton from 'chat-list/components/icon-button';
 import { FileOutput } from 'lucide-react';
 import { getImgSize, proxyImage } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 interface ICardImagesProps {
     title: string;
@@ -19,7 +19,7 @@ interface ICardImagesProps {
 export default function CardSlideImages(props: ICardImagesProps) {
     const { title, images } = props;
     const [list, setList] = useState(images);
-    const { platform } = useChatState();
+    const platform = chatActions.platform;
 
     const insert = async (index: number) => {
         const imgUrl = list[index];

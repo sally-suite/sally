@@ -15,7 +15,7 @@ import useLocalStore from 'chat-list/hook/useLocalStore';
 import { WordStyleConfig } from 'chat-list/types/word-style';
 import { WORD_STYLE_CONFIG_KEY } from 'chat-list/config/word-style';
 import { markdownToWordOOXML } from 'chat-list/utils/mark-to-ooxml';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 export default React.memo(function CardInsertText(
   props: {
     text: string;
@@ -27,7 +27,7 @@ export default React.memo(function CardInsertText(
 ) {
   const { text, anchor, style, position: insertPosition, replace } = props;
   const { t } = useTranslation(['mark', 'base']);
-  const { platform } = useChatState();
+  const platform = chatActions.platform;
   const { value: wordStyleConfig, setValue: setWordStyleConfig } = useLocalStore<WordStyleConfig>(WORD_STYLE_CONFIG_KEY, null);
   const [inserting, setInserting] = useState(false);
   const [insertingStyled, setInsertingStyled] = useState(false);

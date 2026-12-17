@@ -1,10 +1,10 @@
-import React, { useContext, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import { getValuesByRange } from 'chat-list/service/sheet';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import toast from '../ui/use-toast';
 import sheetApi from '@api/sheet';
 import {
@@ -37,7 +37,7 @@ interface ICardPrompByRowProps {
 
 export const ApplyPromptByRowForm = (props: ICardPrompByRowProps) => {
   const { requirements, column } = props;
-  const { chat } = useContext(ChatContext);
+  const chat = chatActions.chat;
   const { t } = useTranslation(['intelligent']);
   const [inputValue, setInputValue] = useState(requirements);
   const [promptTemplate, setTemplate] = useState('');
