@@ -97,7 +97,7 @@ state 全部移入 store 后，ChatProvider 保留为纯编排组件（预计从
 - `saveChatHistory` / `restoreSession` 流程（读 `getState()`，写 store actions）
 - MCP registry 生命周期与 auth headers 恢复
 - IndexedDB init、隐私检查、`loadAgents` / `loadProjects` 时机
-- 语言 remount（`key={i18n.resolvedLanguage}`）时的 `resetAllStores()`（见 §7 行为变更点）
+- 语言 remount（`key={i18n.resolvedLanguage}`）时的 store 重置（见 §7-1/5；实际实现为 `store/chat-adapter.ts` 的 `useChatProviderReset`，在 render 期同步执行）
 - 挂载 `NewChatConfirm` 等编排级 UI
 
 `plugin.context = snapshot` 的赋值也留在这里。现状是在 effect 内赋值（`chatContext.tsx` L1044 / L1060 / L1069），不是 render 期间同步执行。注意：编排层自身必须订阅聚合快照（即调用 `useChatState()`）才会随状态变化重渲染并刷新快照；它只返回 `children`，重渲染成本可接受。
@@ -222,20 +222,21 @@ desk 的 remote session 探测、license 过期判定（`hasValidLicense`）等�
 
 | # | 现状 | 迁移后 | 决策 |
 |---|---|---|---|
-| 1 | 语言切换 `key={i18n.resolvedLanguage}` 使 Provider 重挂载，messages/tree 全部丢失 | store 是模块级，默认**保留**会话内容 | 倾向保留（是修复而非回归），但需产品确认；若要保持旧行为，在编排层 remount effect 中调 `resetAllStores()` |
-| 2 | desk/enter `doNewChat` 的 stop 行为不一致 | 统一（建议采用 enter 版：terminate 时 `plugin.stop()`，后台模式保留流） | 阶段 3 统一时确认 |
-| 3 | `agentActivity` 仅 desk 版存在 | 统一进 run-store，两端都有 | 确认 enter 无副作用 |
-| 4 | 流式渲染范围缩小后，个别组件可能依赖了「被动全量重渲染」来刷新（如读 `getState()` 却没订阅） | 需排查已迁移组件中「读快照但渲染依赖滞后」的点 | 阶段 5 逐组件迁移时用 Profiler 验证 |
-| 5 | Provider 重挂载时 React state 全部重建 | 模块级 store 默认保留 | 需按 store 列一张重置表（见下） |
+| 1 | 语言切换 `key={i18n.resolvedLanguage}` 使 Provider 重挂载，messages/tree 全部丢失 | store 是模块级，默认**保留**会话内容 | **已确认（2026-12-17）采用保守路径**：保持迁移前等价行为，remount 时显式重置（`useChatProviderReset`，render 期同步执行），不改为「保留会话」。若后续产品要求语言切换后留在原会话，再按本表下方「保留版」调整 |
+| 2 | desk/enter `doNewChat` 的 stop 行为不一致 | 统一（建议采用 enter 版：terminate 时 `plugin.stop()`，后台模式保留流） | **已确认（2026-12-17）接受**：阶段 3 已统一落地于 `use-chat-orchestration.tsx` 的 `doNewChat`——terminate 调 `onTerminateRun`/`cancelAgentLoopRun` + `plugin.stop()` + 清 run 条目；background 保留 SSE，由 `isStaleRun` 守卫丢弃旧会话事件；三态确认框两端共用 |
+| 3 | `agentActivity` 仅 desk 版存在 | 统一进 run-store，两端都有 | **已确认（2026-12-17）无副作用**：已迁入 run-store 并按当前会话派生，ChatState 同名字段保留。基线核实仓内无渲染消费方（仅写入方、类型与 i18n 文案，属对外 API 字段）；enter 新写入仅在 run 阶段切换时增加有限次编排层重渲染，非逐 token |
+| 4 | 流式渲染范围缩小后，个别组件可能依赖了「被动全量重渲染」来刷新（如读 `getState()` 却没订阅） | 需排查已迁移组件中「读快照但渲染依赖滞后」的点 | **静态排查已完成（2026-12-17）**：组件内无 `getState()` 快照读取；`chatActions` 的动态字段渲染期读取仅 `markdown/image.outlook.tsx` 的 `plugins` 一处，已改为 `useAgentStore(s => s.plugins)`；其余 `chatActions` 读取为静态配置（platform/docType/tools）、模块单例（chat）或仅在事件/命令式回调中取值（currentProject、插件方法内解构）。剩余手动项：§9 的 Profiler 流式 render 次数对比需起开发环境人工验证 |
+| 5 | Provider 重挂载时 React state 全部重建 | 模块级 store 默认保留 | **已确认（2026-12-17）按保守重置表执行**（见下），实际集合以 `useChatProviderReset` 为准 |
 
-语言切换重挂载时的重置表（建议值，待确认）：
+语言切换重挂载时的重置表（2026-12-17 确认的保守版＝迁移前等价行为；实现见 `store/chat-adapter.ts` 的 `useChatProviderReset`）：
 
 | Store | 重挂载时 | 理由 |
 |---|---|---|
 | composer | 重置 | 输入中的草稿与旧会话绑定 |
-| session（messages / chatTree / memoryBySession / projectRefBySession） | 保留 | 见 #1；保留则重挂载后回到原会话 |
-| run | 保留 | 后台 run 仍在执行，状态不能丢 |
-| agent / project / user / mcp | 保留 | 重新加载会触发多余的请求 |
+| session（messages / chatTree / memoryBySession / projectRefBySession / activeSessionId） | **重置**（保守决策，与迁移前 useState 重建一致） | 内存消息清空；已持久化的会话记录与左侧会话列表不受影响，可从列表切回。「保留会话、重挂载后回到原会话」是后续可选的行为修复（见 #1），若启用则本行改为保留 |
+| run | 保留 per-session 状态；仅清 per-instance 服务端单写者标记（`resetServerRunSessions`） | 后台 run 仍在执行，状态不能丢 |
+| agent（plugins / plugin 等） | **重置**，随后由 loadAgents 重新填充 | 与迁移前 `useState([])` 初始化为空一致；enter 端首帧为空本就是既有行为 |
+| project / user / mcp | 保留 | 重新加载会触发多余的请求；project 另有 localStorage `current_project` 与 mount 时 `loadProjects` 兜底 |
 | settings | 保留 | 已持久化到 localStorage |
 
 ## 8. 迁移阶段（每阶段可独立验证、可回滚）
@@ -271,7 +272,7 @@ desk 的 remote session 探测、license 过期判定（`hasValidLicense`）等�
 | 迁移期 adapter 与 store 出现状态不同步 | 状态所有权一次性移交（阶段 2），adapter 只读不写；写路径全部走 store action |
 | 依赖「被动全量重渲染」的隐性消费者（§7-4） | 迁移前 grep 每个消费者的字段使用清单；Profiler 对照 |
 | `plugin.context` 快照时序回归 | 快照赋值保持「每 render 同步执行」与现状一致；插件改 `chatActions` 放最后阶段 |
-| i18n remount 行为变化（§7-1） | 产品确认；保守路径是 remount 时显式 reset |
+| i18n remount 行为变化（§7-1） | 已确认走保守路径：`useChatProviderReset` 在 remount 时显式重置 composer/session/agent，行为与迁移前等价；「保留会话」留作后续可选修复 |
 | 双写统一时的行为漂移处理不当 | §4.1 漂移清单逐项写决策，code review 对照 |
 | 混合后端：切换企业源或从电脑端项目切到云项目后，原 run 的 cancel / re-attach 打到错误后端（现状缺口，按代码推断） | §5.5：会话记录项目引用，service 层按引用解析 scope / 中继目标；阶段 3 冒烟覆盖三类切换场景 |
 | 项目引用只存在内存里，刷新后 re-attach 丢失路由信息 | §5.5：与现有 sessionStorage 标记同生命周期持久化，或直接从会话记录读取 |
