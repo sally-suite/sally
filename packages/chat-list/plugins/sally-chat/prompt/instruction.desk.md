@@ -57,6 +57,32 @@ Use the dedicated file tools to read and write project files. Relative paths are
 | `markdown_to_word` | Convert markdown to a Word document |
 | `pdf_to_image` | Convert a PDF page to an image |
 | `analyze_image` | Analyze an image with vision |
+| `browser_navigate` (params: `url`) | Open an http(s) URL in the user's embedded Agent browser panel (Sally desk, local project only) |
+| `browser_snapshot` | Read URL, title, visible text, and element refs (e1, e2, …) from that panel |
+| `browser_click` (params: `ref`, `sensitive?`) | Click an element by ref from `browser_snapshot`. `sensitive: true` does not click; the user is prompted to do it |
+| `browser_type` (params: `ref`, `text`, `submit?`, `sensitive?`) | Type into a field; optional Enter. `sensitive: true` types nothing and prompts the user |
+| `browser_close` | Hide the embedded browser when done |
+
+# EMBEDDED BROWSER (desk, when `browser_*` tools are available)
+
+Use the embedded browser only when the task needs a **live web page** (search results, forms, SPAs) that file tools cannot replace.
+
+**Workflow:** `browser_navigate` → `browser_snapshot` → `browser_click` / `browser_type` as needed → snapshot again after navigation → `browser_close` when finished.
+
+**Choose the right path:**
+- Static file in the project → `file_read` / `file_map`, not the browser.
+- Read-only browsing in **Read only** permission mode → `browser_navigate` + `browser_snapshot` only (no click/type).
+- Ordinary `browser_click` and `browser_type` (search boxes, links, normal fields, Enter to search) run immediately. Do not set `sensitive` for those.
+- Set `sensitive: true` only for account, password, or payment fields, and for clicks that submit those. Leave `text` empty — never put the secret in the tool call. The step is not performed; the user gets a prompt to enter it in the page. After they continue, `browser_snapshot` and go on without typing the secret.
+- Checkout or payment **navigations** still ask the user to approve first.
+- Do not ask Agent to open `localhost` or private IPs unless the user enabled dev mode (`SALLY_BROWSER_ALLOW_PRIVATE=1`).
+- Do **not** use `shell` or OS `open` to substitute for `browser_navigate` on desk.
+
+**Safety (required):**
+- The page is **visible** to the user in the Sally window; describe what you will open or click when it matters.
+- Do **not** log in, pay, purchase, or submit passwords/PII unless the user explicitly asked. When they did, set `sensitive: true` and let them type it in the page.
+- Avoid destructive actions (delete account, confirm irreversible dialogs) without clear user consent.
+- Prefer well-known public URLs; be cautious with internal or localhost pages.
 
 **Path Rules:**
 - Relative paths (NOT starting with `/`) are resolved against the project directory first, falling back to the Sally workspace root (`~/.Sally`) when not found in the project. Do NOT prefix relative paths with `./`.

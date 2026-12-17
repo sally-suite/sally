@@ -9,6 +9,7 @@ export const DESK_BROWSER_TOOL_NAMES = [
   'browser_snapshot',
   'browser_click',
   'browser_type',
+  'browser_close',
 ] as const;
 
 const LOCAL_DESK_RUN_PREFIX = 'sally-agent-loop-local-desk:';

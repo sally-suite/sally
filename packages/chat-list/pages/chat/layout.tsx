@@ -11,6 +11,7 @@ import { WorkspaceContentFrame } from 'chat-list/components/workspace-content-fr
 import { ProjectSourcePluginsProvider } from 'chat-list/project-sources/project-source-plugins-context';
 import { BrowserNavigateHost } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import { hasDeskBrowserIpc } from 'chat-list/utils/desk-embedded-browser';
+import { DeskBrowserUiSync } from 'chat-list/components/agent-browser/desk-browser-ui-sync.desk';
 
 interface ChatLayoutProps {
     /** When rendered outside a route, pass the page content directly. */
@@ -80,6 +81,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
         return (
             <ProjectSourcePluginsProvider>
             {hasDeskBrowserIpc() ? <BrowserNavigateHost /> : null}
+        {hasDeskBrowserIpc() ? <DeskBrowserUiSync /> : null}
             <div className="flex flex-col h-screen w-full">
                 <ProjectUrlSync />
                 <div className="w-full flex-shrink-0 bg-white dark:bg-background border-b dark:border-border p-3 flex items-center gap-2 sm:hidden">
@@ -114,6 +116,7 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
     return (
         <ProjectSourcePluginsProvider>
         {hasDeskBrowserIpc() ? <BrowserNavigateHost /> : null}
+        {hasDeskBrowserIpc() ? <DeskBrowserUiSync /> : null}
         <div className="h-screen w-full bg-gray-100/90 dark:bg-background">
             {/* Keeps the chat project context in sync with the URL. Mounted here
                 so every consumer of ChatLayout (chat routes, note/references

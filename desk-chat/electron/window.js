@@ -51,6 +51,17 @@ async function createWindow(port, devFrontendPort) {
     return result.filePaths[0];
   });
 
+  ipcMain.handle('dialog:selectFile', async (_event, options) => {
+    const result = await dialog.showOpenDialog(mainWindow, {
+      properties: ['openFile'],
+      filters: options?.filters,
+    });
+    if (result.canceled || result.filePaths.length === 0) {
+      return null;
+    }
+    return result.filePaths[0];
+  });
+
   // 设置右键菜单
   const contextMenu = createContextMenu(mainWindow);
   mainWindow.webContents.on('context-menu', (e, params) => {

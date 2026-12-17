@@ -1,6 +1,10 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
+import {
+    WorkspaceSplitColumnHeader,
+    workspaceSplitColumnTitleClass,
+} from 'chat-list/components/workspace-split-column-header';
 import useChatState from 'chat-list/hook/useChatState';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
 import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
@@ -25,18 +29,14 @@ export default function BrowserLibraryPanel(props: SourceLibraryPanelProps) {
     const projectId = project?.id ?? 0;
     const title = instance.title || t('desk.agent_browser_source', 'Browser');
 
-    useEffect(() => {
-        preview.openWorkspacePreview(buildBrowserEmbedPreviewHandle(instance.id));
-    }, [instance.id, preview]);
-
     const ensurePreviewOpen = () => {
         preview.openWorkspacePreview(buildBrowserEmbedPreviewHandle(instance.id));
     };
 
     return (
         <div className="flex h-full w-full flex-col overflow-hidden border-r border-gray-200 bg-white dark:border-border dark:bg-card">
-                <div className="flex shrink-0 items-center justify-between border-b px-2 py-2 dark:border-border">
-                    <span className="text-sm font-semibold text-gray-800 dark:text-foreground">{title}</span>
+                <WorkspaceSplitColumnHeader className="justify-between">
+                    <span className={workspaceSplitColumnTitleClass}>{title}</span>
                     <button
                         type="button"
                         onClick={onClose}
@@ -45,7 +45,7 @@ export default function BrowserLibraryPanel(props: SourceLibraryPanelProps) {
                     >
                         <X className="h-4 w-4" />
                     </button>
-                </div>
+                </WorkspaceSplitColumnHeader>
                 <div className="min-h-0 flex-1">
                     <BrowserHistorySidebar
                         projectId={projectId}

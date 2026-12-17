@@ -28,6 +28,8 @@ export interface UseWorkspaceFilePreviewOptions {
     /** When set, only restore session when persisted store matches (legacy null = project). */
     restoreSessionStore?: PreviewStoreKind;
     isDesktop: boolean;
+    /** Non-file preview (e.g. chat-home browser embed) should keep the preview column expanded. */
+    extraPreviewActive?: boolean;
     filePreviewPanelRef: RefObject<ImperativePanelHandle | null>;
     chatPanelRef: RefObject<ImperativePanelHandle | null>;
 }
@@ -43,6 +45,7 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
         restoreSessionPreview = true,
         restoreSessionStore,
         isDesktop,
+        extraPreviewActive = false,
         filePreviewPanelRef,
         chatPanelRef,
     } = options;
@@ -100,14 +103,14 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
         const panel = filePreviewPanelRef.current;
         const chatPanel = chatPanelRef.current;
         if (panel) {
-            if (previewFile) {
+            if (previewFile || extraPreviewActive) {
                 panel.expand();
                 if (chatPanel?.isCollapsed()) chatPanel.expand();
             } else {
                 panel.collapse();
             }
         }
-    }, [isDesktop, previewFile, filePreviewPanelRef, chatPanelRef]);
+    }, [isDesktop, previewFile, extraPreviewActive, filePreviewPanelRef, chatPanelRef]);
 
     const handleClosePreview = useCallback(() => {
         closePreview();

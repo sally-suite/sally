@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Globe, Loader2 } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
+import { BROWSER_LAYOUT_RESYNC_EVENT } from 'chat-list/utils/desk-browser-session';
 
 declare global {
     interface Window {
@@ -25,6 +26,8 @@ export interface AgentBrowserPanelProps {
     className?: string;
     /** Shown when the native WebContentsView has not reported a title yet. */
     placeholderTitle?: string;
+    /** When false, only the WebContentsView target area is rendered (header lives in parent). */
+    showHeader?: boolean;
 }
 
 /**
@@ -32,7 +35,7 @@ export interface AgentBrowserPanelProps {
  * aligns with this panel. CDP / navigation runs in Main + server tools.
  */
 export default function AgentBrowserPanel(props: AgentBrowserPanelProps) {
-    const { sessionId, className, placeholderTitle } = props;
+    const { sessionId, className, placeholderTitle, showHeader = true } = props;
     const { t } = useTranslation(['base']);
     const rootRef = useRef<HTMLDivElement>(null);
     const [ready, setReady] = useState(false);
@@ -76,14 +79,23 @@ export default function AgentBrowserPanel(props: AgentBrowserPanelProps) {
         };
     }, [ready, pushLayout, sessionId]);
 
+    useEffect(() => {
+        if (!ready) return;
+        const onResync = () => pushLayout();
+        window.addEventListener(BROWSER_LAYOUT_RESYNC_EVENT, onResync);
+        return () => window.removeEventListener(BROWSER_LAYOUT_RESYNC_EVENT, onResync);
+    }, [ready, pushLayout]);
+
     return (
         <div className={cn('flex h-full min-h-0 flex-1 flex-col bg-muted/30', className)}>
-            <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground dark:border-border">
-                <Globe className="h-3.5 w-3.5" />
-                <span>
-                    {placeholderTitle || t('desk.agent_browser', 'Agent browser')}
-                </span>
-            </div>
+            {showHeader ? (
+                <div className="flex shrink-0 items-center gap-2 border-b px-3 py-2 text-xs text-muted-foreground dark:border-border">
+                    <Globe className="h-3.5 w-3.5" />
+                    <span>
+                        {placeholderTitle || t('desk.agent_browser', 'Agent browser')}
+                    </span>
+                </div>
+            ) : null}
             <div
                 ref={rootRef}
                 className="relative min-h-0 flex-1 overflow-hidden bg-white dark:bg-card"
@@ -92,11 +104,6 @@ export default function AgentBrowserPanel(props: AgentBrowserPanelProps) {
                     <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-xs text-muted-foreground">
                         <Loader2 className="h-5 w-5 animate-spin" />
                         <span>{t('desk.agent_browser_unavailable', 'Embedded browser is only available in Sally desk.')}</span>
-                    </div>
-                )}
-                {ready && (
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] text-gray-400">
-                        {t('desk.agent_browser_overlay_hint', 'Web content renders in this area when Agent navigates.')}
                     </div>
                 )}
             </div>

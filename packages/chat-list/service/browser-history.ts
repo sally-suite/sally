@@ -7,6 +7,11 @@ const browserBookmarksList = gen(api.browserBookmarksList);
 const browserBookmarkAdd = gen(api.browserBookmarkAdd);
 const browserBookmarkRemove = gen(api.browserBookmarkRemove);
 const browserNavigate = gen(api.browserNavigate);
+const browserHistoryRecord = gen(api.browserHistoryRecord);
+
+type DeskBrowserNavigate = (
+  payload: { sessionId: string; url: string },
+) => Promise<{ ok: boolean; url?: string; title?: string; message?: string }>;
 
 export type BrowserHistoryEntry = {
   visitedAt: string;
@@ -63,6 +68,26 @@ export async function openUrlInEmbeddedBrowser(
   url: string,
   title?: string,
 ): Promise<void> {
+  const deskNavigate = (window as Window & {
+    electronAPI?: { browser?: { navigate?: DeskBrowserNavigate } };
+  }).electronAPI?.browser?.navigate;
+
+  if (deskNavigate) {
+    const result = await deskNavigate({ sessionId, url });
+    if (!result?.ok) {
+      throw new Error(result?.message || 'Failed to open URL in embedded browser');
+    }
+    await browserHistoryRecord(
+      {
+        projectId,
+        url,
+        title: title?.trim() || result.title,
+      },
+      localDesk,
+    );
+    return;
+  }
+
   await browserNavigate({ projectId, sessionId, url, title }, localDesk);
 }
 

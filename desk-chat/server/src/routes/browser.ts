@@ -83,6 +83,18 @@ export async function browserRoutes(fastify: FastifyInstance) {
     return { code: 0, data: { removed } };
   });
 
+  fastify.post('/history/record', async (request) => {
+    const body = request.body as { projectId?: number; url?: string; title?: string };
+    const projectId = Number(body.projectId);
+    const url = String(body.url ?? '').trim();
+    if (!Number.isFinite(projectId) || !url) {
+      return { code: 400, message: 'projectId and url are required' };
+    }
+    const root = await resolveProjectRoot(projectId);
+    await appendBrowserHistory(root, { url, title: body.title });
+    return { code: 0, data: { ok: true } };
+  });
+
   fastify.post('/navigate', async (request) => {
     const body = request.body as {
       projectId?: number;
@@ -100,9 +112,20 @@ export async function browserRoutes(fastify: FastifyInstance) {
       return { code: 503, message: 'Embedded browser bridge is not running' };
     }
     const root = await resolveProjectRoot(projectId);
-    const message = await browserNavigate(sessionId, url);
-    const title = body.title?.trim() || message.match(/\(([^)]+)\)/)?.[1];
-    await appendBrowserHistory(root, { url, title });
-    return { code: 0, data: { message, title: title || url } };
+    try {
+      const message = await browserNavigate(sessionId, url);
+      const title = body.title?.trim() || message.match(/\(([^)]+)\)/)?.[1];
+      await appendBrowserHistory(root, { url, title });
+      return { code: 0, data: { message, title: title || url } };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return {
+        code: 502,
+        message:
+          message.includes('Invalid token')
+            ? 'Embedded browser auth failed. Quit and relaunch Sally desk, or retry after the app has fully started.'
+            : message,
+      };
+    }
   });
 }

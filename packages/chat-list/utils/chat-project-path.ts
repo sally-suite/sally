@@ -254,6 +254,18 @@ export function isChatHomePath(pathname: string): boolean {
     return /^\/p\/[^/]+$/.test(p);
 }
 
+/**
+ * Routes where `ChatWorkspace` owns the preview column (chat home + agent URLs),
+ * as opposed to `ProjectWorkspaceShell` on files / plugin library routes.
+ */
+export function isChatWorkspacePreviewRoute(pathname: string): boolean {
+    const p = normalizePathname(pathname);
+    if (isSkillsRoute(p)) return false;
+    if (isProjectLibraryPath(p)) return false;
+    if (/\/edit(?:\/|$)/.test(p)) return false;
+    return true;
+}
+
 /** Agent segment in URL (future); hidden for default agent and when only one agent exists. */
 export function chatPathWithAgent(projectId: number, agent?: string): string {
     const base = chatHomePath(projectId);

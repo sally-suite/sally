@@ -31,6 +31,24 @@ export interface ApprovalToolRequest {
   /** 本命令经豁免筛选后可被「不再询问」记住的二元前缀（供审批卡展示
    * 将要写入记忆/白名单的具体操作；空数组 = 豁免命令，记不住任何前缀）。 */
   prefixes?: string[];
+  /** Embedded browser: short action summary (shown instead of shell command). */
+  browserAction?: string;
+  /** Embedded browser: current or target page URL. */
+  browserUrl?: string;
+  /** Embedded browser: user must type this themselves; the action is not executed. */
+  browserSensitive?: boolean;
+}
+
+const browserSessionRunApproved = new Set<string>();
+
+/** Session-wide skip for browser interaction/navigate approval cards. */
+export function rememberBrowserRunApproval(sessionId: string | undefined): void {
+  if (!sessionId) return;
+  browserSessionRunApproved.add(sessionId);
+}
+
+export function isBrowserRunApproved(sessionId: string | undefined): boolean {
+  return Boolean(sessionId && browserSessionRunApproved.has(sessionId));
 }
 
 /** Result of classifying one command string. */

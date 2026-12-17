@@ -188,6 +188,7 @@ const api = {
   browserBookmarkAdd: 'POST /browser/bookmarks',
   browserBookmarkRemove: 'POST /browser/bookmarks/remove',
   browserNavigate: 'POST /browser/navigate',
+  browserHistoryRecord: 'POST /browser/history/record',
   zoteroGroups: 'POST /zotero/groups',
   zoteroCollections: 'POST /zotero/collections',
   zoteroItems: 'POST /zotero/items',

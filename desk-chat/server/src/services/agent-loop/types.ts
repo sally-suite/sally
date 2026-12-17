@@ -167,6 +167,11 @@ export interface ApprovalRequestPayload {
   cwd: string;
   reason: string;
   risk: string;
+  prefixes?: string[];
+  browserAction?: string;
+  browserUrl?: string;
+  /** When true, the card asks the user to type in the page; the tool does not run. */
+  browserSensitive?: boolean;
 }
 
 /** The user's (or a timeout's) decision on one approval request. */

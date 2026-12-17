@@ -14,7 +14,10 @@ import { ShellApprovalCard } from 'chat-list/components/card-shell-approval';
 import { CardError } from 'chat-list/components/card-error';
 import { getPermissionMode } from 'chat-list/components/permission-mode-select';
 import { canRegisterDeskBrowserTools, DESK_BROWSER_TOOL_NAMES } from 'chat-list/utils/desk-embedded-browser';
-import { dispatchBrowserAgentNavigate } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
+import {
+  dispatchBrowserAgentClose,
+  dispatchBrowserAgentNavigate,
+} from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import i18n from 'chat-list/locales/i18n';
@@ -441,7 +444,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
-          if (typeof name === 'string' && name.startsWith('browser_')) {
+          if (name === 'browser_close') {
+            dispatchBrowserAgentClose();
+          } else if (name === 'browser_navigate') {
             const url = typeof args === 'object' && args && 'url' in args
               ? String((args as { url?: string }).url ?? '')
               : undefined;

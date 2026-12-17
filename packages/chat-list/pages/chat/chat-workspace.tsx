@@ -13,6 +13,17 @@ import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/o
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
 import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit';
 import { useTranslation } from 'react-i18next';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
+import BrowserPreviewPanel from 'chat-list/project-sources/plugins/browser/browser-preview-panel';
+import { buildBrowserEmbedPreviewHandle } from 'chat-list/project-sources/plugins/browser/browser-preview-handles';
+import { resolveEmbeddedBrowserViewSessionId } from 'chat-list/project-sources/plugins/browser/resolve-agent-session-id';
+import { hideDeskBrowserSession } from 'chat-list/utils/desk-browser-session';
+import {
+    BROWSER_EMBED_OPEN_EVENT,
+    type BrowserEmbedLocationState,
+    type BrowserEmbedOpenDetail,
+} from 'chat-list/project-sources/plugins/browser/browser-embed-events';
 import { useWorkspaceFilePreview } from './use-workspace-file-preview';
 export type ChatPageLayoutMode = 'default' | 'tabbed';
 
@@ -61,9 +72,14 @@ function ChatWorkspaceWithPreview({
     previewResolveService,
     restoreSessionPreview = true,
 }: ChatWorkspaceProps) {
+    const location = useLocation();
+    const navigate = useNavigate();
+    const { currentProject } = useChatState();
+    const { plugins } = useProjectSourcePlugins();
     const chatPanelRef = useRef<ImperativePanelHandle>(null);
     const filePreviewPanelRef = useRef<ImperativePanelHandle>(null);
     const [isDesktop, setIsDesktop] = useState(false);
+    const [browserEmbedInstanceId, setBrowserEmbedInstanceId] = useState<string | null>(null);
 
     useEffect(() => {
         const checkDesktop = () => setIsDesktop(window.innerWidth >= 640);
@@ -83,9 +99,79 @@ function ChatWorkspaceWithPreview({
         restoreSessionPreview,
         restoreSessionStore: 'project',
         isDesktop,
+        extraPreviewActive: !!browserEmbedInstanceId,
         filePreviewPanelRef,
         chatPanelRef,
     });
+
+    const handleCloseBrowserEmbed = useCallback(() => {
+        void hideDeskBrowserSession(resolveEmbeddedBrowserViewSessionId());
+        setBrowserEmbedInstanceId(null);
+        handleClosePreview();
+    }, [handleClosePreview]);
+
+    const openBrowserEmbed = useCallback((instanceId: string, url?: string) => {
+        handleClosePreview();
+        setBrowserEmbedInstanceId(instanceId);
+        if (url) {
+            window.dispatchEvent(
+                new CustomEvent('sally:browser-history-changed', { detail: { url } }),
+            );
+        }
+    }, [handleClosePreview]);
+
+    useEffect(() => {
+        if (previewFile) setBrowserEmbedInstanceId(null);
+    }, [previewFile]);
+
+    useEffect(() => {
+        const state = location.state as BrowserEmbedLocationState | null;
+        const instanceId = state?.browserEmbedInstanceId;
+        if (!instanceId) return;
+        openBrowserEmbed(instanceId, state?.browserEmbedUrl);
+        navigate(location.pathname + location.search + location.hash, {
+            replace: true,
+            state: null,
+        });
+    }, [location.pathname, location.search, location.hash, location.state, navigate, openBrowserEmbed]);
+
+    useEffect(() => {
+        const handler = (event: Event) => {
+            const detail = (event as CustomEvent<BrowserEmbedOpenDetail>).detail;
+            if (!detail?.instanceId) return;
+            openBrowserEmbed(detail.instanceId, detail.url);
+        };
+        window.addEventListener(BROWSER_EMBED_OPEN_EVENT, handler);
+        return () => window.removeEventListener(BROWSER_EMBED_OPEN_EVENT, handler);
+    }, [openBrowserEmbed]);
+
+    useEffect(() => {
+        const handler = () => handleCloseBrowserEmbed();
+        window.addEventListener('sally:browser-embed-close', handler);
+        return () => window.removeEventListener('sally:browser-embed-close', handler);
+    }, [handleCloseBrowserEmbed]);
+
+    const browserEmbedInstance = browserEmbedInstanceId
+        ? plugins.find((p) => p.id === browserEmbedInstanceId)
+        : undefined;
+
+    const previewSlot = isDesktop && browserEmbedInstance && currentProject && browserEmbedInstanceId ? (
+        <BrowserPreviewPanel
+            project={currentProject}
+            instance={browserEmbedInstance}
+            handle={buildBrowserEmbedPreviewHandle(browserEmbedInstanceId).handle}
+            onClose={handleCloseBrowserEmbed}
+            onOpenProjectFilePreview={(path) => { void openPreview(path, { store: 'project' }); }}
+            replacePreview={() => {}}
+        />
+    ) : isDesktop && previewFile ? (
+        <FilePreview
+            file={previewFile}
+            onClose={handleClosePreview}
+            onPreviewFile={openPreview}
+            onSaveFile={savePreviewFile}
+        />
+    ) : null;
 
     return (
         <ChatWorkspaceFrame
@@ -93,15 +179,8 @@ function ChatWorkspaceWithPreview({
             editorOpenMode={editorOpenMode}
             chatPanelRef={chatPanelRef}
             showPreviewColumn
-            previewSlot={isDesktop && previewFile ? (
-                <FilePreview
-                    file={previewFile}
-                    onClose={handleClosePreview}
-                    onPreviewFile={openPreview}
-                    onSaveFile={savePreviewFile}
-                />
-            ) : null}
-            previewVisible={!!previewFile}
+            previewSlot={previewSlot}
+            previewVisible={!!previewFile || !!browserEmbedInstance}
             filePreviewPanelRef={filePreviewPanelRef}
         />
     );

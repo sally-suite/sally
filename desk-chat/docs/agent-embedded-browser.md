@@ -111,10 +111,14 @@ Renderer (.desk.tsx)
 | Bridge 客户端 | `desk-chat/server/src/lib/browser-bridge/` | 子进程内 `fetch` 封装、超时、错误码 |
 | Agent 工具 | `desk-chat/server/src/services/agent-loop/tools/browser/` | `browser_*` 注册到 `registry`；在 `tools/index` 侧载 |
 | Desk UI | `packages/chat-list/components/agent-browser/index.desk.tsx` | 分屏/侧栏嵌入、bounds 上报、只读状态展示 |
-| Preload API | `desk-chat/electron/preload.js` | `electronAPI.browser.setLayout`, `onBrowserState`（可选） |
+| Preload API | `desk-chat/electron/preload.js` | `electronAPI.browser.setLayout`, `navigate`, `getZoom` / `setZoom`（`WebContents.setZoomFactor`，50%–300%） |
 | 配置 | 环境变量 / `~/.Sally` | bridge 端口、token、默认 userData 子目录 |
 
 首期可不引入 `electron-browser-surface` 依赖，先内联最小 CDP；稳定后再抽库或替换为 MIT 依赖。
+
+**单实例**：每个主窗口仅一个 `WebContentsView`；UI 固定 sessionId `sally-desk-embedded-browser`，Agent loop 的 conversation sessionId 在 Main 中别名到同一视图（避免刷新后 `sally-default` 与真实 chat id 各建一层）。
+
+**同页打开**：`setWindowOpenHandler` 拦截 `window.open` / `target="_blank"`，在嵌入层 `loadURL` 而非弹新窗，保证 `browser_snapshot` 与搜索结果点击一致。
 
 ## 6. Main ↔ Server 桥接 API（草案）
 
@@ -156,8 +160,9 @@ Renderer (.desk.tsx)
 
 - `browser_navigate` — `{ url: string }`
 - `browser_snapshot` — `{ interactiveOnly?: boolean }`
-- `browser_click` — `{ ref: string }`
-- `browser_type` — `{ ref: string, text: string, submit?: boolean }`
+- `browser_click` — `{ ref: string, sensitive?: boolean }`
+- `browser_type` — `{ ref: string, text: string, submit?: boolean, sensitive?: boolean }`
+- `browser_close` — `{}` 隐藏嵌入浏览器与预览列（不删 history/bookmarks）
 
 `SallyServerAgentLoop.tools`（或配置层）增加工具名；系统提示中说明：浏览器工具仅作用于当前会话嵌入页。
 
@@ -192,10 +197,14 @@ Renderer (.desk.tsx)
 | 项 | 措施 |
 |----|------|
 | Bridge 暴露面 | 仅 `127.0.0.1`；随机 token；拒绝无 token 请求 |
-| 导航策略 | 首期仅 `http:`/`https:`；禁止 `file:`（与 workspace 文件能力分离） |
+| 导航策略 | 仅 `http:`/`https:`；禁止 `file:`；默认禁止 localhost / 私网（`SALLY_BROWSER_ALLOW_PRIVATE=1` 仅开发）；支付类 URL 在 workspace-write 下需审批 |
+| Snapshot | 启发式打码 `password`/`token` 等键值 |
+| Handoff | 用户从收藏/历史打开 URL 或点预览区 **You/Agent** 切换时暂停 Agent `act` |
+| Cookie 分区 | 按 `projectId` 使用 `persist:sally-browser-project-{id}` partition |
 | CDP `evaluate` | 默认关闭或需「危险权限」与 shell 审批同级 |
 | 与子进程隔离 | 即使 Server 被 RCE，bridge 仍只能操控本机已创 browser，不扩大为任意进程执行 |
 | 用户可见 | 所有 Agent 导航在用户可见嵌入区展示（除非后续显式 headless 模式） |
+| 与 React 弹窗叠层 | `WebContentsView` 在原生层，高于主窗口 HTML；Modal 打开时临时 `hideAll`，关闭后 `sally:browser-layout-resync` 恢复 layout（见 `useDeskBrowserOverlaySuppression`） |
 
 ## 10. 与 MCP Playwright（方案 A）的关系
 
@@ -217,13 +226,14 @@ Renderer (.desk.tsx)
 ### Phase 1 — 可交互（1–2 周）
 
 - `browser_click` / `browser_type` / 错误重试提示。
-- Session 生命周期：会话结束或超时关闭 view。
-- 工具结果截断与截图 size 上限。
+- Session 生命周期：`browser_close` / 关预览回收为 `about:blank`；隐藏空闲默认 15 分钟后 `about:blank`（`SALLY_BROWSER_IDLE_MS`）。
+- Snapshot：导航就绪等待（≤8s）+ 脚本超时（18s）；工具结果仍由 `TOOL_RESULT_CAP` 截断。
 
 ### Phase 2 — 共驾与策略
 
 - Handoff：用户操作时暂停 Agent act。
-- 权限：浏览器工具纳入 permission mode（类似 shell）。
+- 权限：`read-only` 仅 navigate/snapshot/close；普通 click/type 直接执行。`sensitive: true` 不执行该步，聊天里提示用户在页面自行输入账号、密码或支付信息。支付类 navigate 在 workspace-write 下仍走审批卡；`full-access` 只跳过该导航审批，不跳过 sensitive 提示。会话级「本会话不再询问」只作用于浏览器导航审批。
+- Handoff：用户操作用 `browser:setHandoff` / 预览顶栏切换；Agent `navigate`（`agent:true`）自动恢复。
 - 可选：`partition` 持久登录；与 skill `agent-browser` 文档互链（CLI 仍走 `run_cli`，不混用同一 session）。
 
 ### Phase 3 — 可选增强
@@ -272,10 +282,13 @@ Renderer (.desk.tsx)
 | Bridge client（navigate / snapshot / act） | 完成 | `server/src/lib/browser-bridge/client.ts` |
 | `browser_navigate` / `browser_snapshot` | 完成 | `server/src/services/agent-loop/tools/browser.ts` |
 | `browser_click` / `browser_type` | 完成 | `server/src/services/agent-loop/tools/browser.ts` |
+| `browser_close` | 完成 | 隐藏 WebContentsView + 收起 UI 预览列 |
 | Desk 面板 + layout IPC | 完成 | `components/agent-browser/agent-browser-panel.desk.tsx`, `preload.js` |
 | 工具池（desk + `electronAPI.browser`） | 完成 | `plugins/sally-chat/index.tsx`, `server-agent-loop-ui.tsx` |
 | 项目来源 `typeId: browser` | 完成（v0） | `project-sources/plugins/browser/` |
-| Session 超时 / 工具结果截断 | 未做 | Phase 1 余量 / Phase 2 |
+| Snapshot 就绪等待 + 超时 | 完成 | 就绪 ≤8s，`executeJavaScript` ≤18s，超时 504 |
+| 关闭/空闲回收 | 完成 | `browser_close` / `hideSession` → `about:blank`；隐藏闲置 15min（`SALLY_BROWSER_IDLE_MS`） |
+| 工具结果截断 | 完成 | Agent loop `TOOL_RESULT_CAP` |
 
 **验收（手测）**
 
@@ -296,11 +309,11 @@ Renderer (.desk.tsx)
 
 | 路径 | 说明 |
 |------|------|
-| `browser/history.txt` | 访问历史，每行：`[ISO8601] URL — **页面标题**`；**最多保留 500 条**（自动删最旧） |
+| `browser/history.txt` | 访问历史，每行：`[ISO8601] URL — **页面标题**`；**同一 URL 只保留最近一次**（再次访问会更新时间/标题）；**最多 500 条**（自动删最旧） |
 | `browser/bookmarks.txt` | 用户收藏，每行：`URL — 标题`；**最多 200 条**（满时需先删再收藏） |
 | `browser/README.txt` | 格式说明（首次访问自动创建） |
 
 - **Browser 来源布局**（与 Wiki/Zotero 一致）：侧栏 `LibraryPanel` = 收藏 / 历史；中间预览区 `PreviewPanel` = `WebContentsView`。
 - **API**：`GET/POST /api/browser/bookmarks`，`POST /api/browser/bookmarks/remove`。
-- **Agent**：`browser_*` 触发时自动跳转到 Browser 来源路由（`BrowserNavigateHost`），便于未打开面板时也能 layout + 操控。
-- **API**：`GET /api/browser/history?projectId=&q=`，`POST /api/browser/navigate`（UI 点击用）。
+- **Agent**：`browser_*` 时在**聊天首页**仅打开中间预览列嵌入浏览器（无 Browser 侧栏，与文件/Wiki 从聊天打开一致）；在文件/其他来源库路由则用 `openWorkspacePreview`；若当前在 Browser 来源路由则先回到聊天首页再打开预览。手动进入 `/source/:browserId` 仍保留收藏/历史侧栏。
+- **API**：`GET /api/browser/history?projectId=&q=`；UI 从收藏/历史打开 URL 时走 Electron IPC `browser:navigate`（不经 bridge token），再 `POST /api/browser/history/record` 写历史；Agent 仍经 `POST /api/browser/navigate` → loopback bridge。

@@ -18,6 +18,14 @@ contextBridge.exposeInMainWorld('electronAPI', {
             return null;
         }
     },
+  selectFile: async (options) => {
+        try {
+            return await ipcRenderer.invoke('dialog:selectFile', options);
+        } catch (error) {
+            console.error('Failed to select file:', error);
+            return null;
+        }
+    },
     /**
      * Open a URL in the system default browser instead of an Electron popup.
      * @param {string} url - The URL to open (must start with http:// or https://)
@@ -65,5 +73,21 @@ contextBridge.exposeInMainWorld('electronAPI', {
          * @param {{ sessionId: string, x: number, y: number, width: number, height: number, visible: boolean }} layout
          */
         setLayout: (layout) => ipcRenderer.invoke('browser:setLayout', layout),
+        /** Load a URL in the embedded WebContentsView (same session as setLayout). */
+        navigate: (payload) => ipcRenderer.invoke('browser:navigate', payload),
+        getNavigationState: (payload) => ipcRenderer.invoke('browser:getNavigationState', payload),
+        goBack: (payload) => ipcRenderer.invoke('browser:goBack', payload),
+        goForward: (payload) => ipcRenderer.invoke('browser:goForward', payload),
+        reload: (payload) => ipcRenderer.invoke('browser:reload', payload),
+        getZoom: (payload) => ipcRenderer.invoke('browser:getZoom', payload),
+        setZoom: (payload) => ipcRenderer.invoke('browser:setZoom', payload),
+        hideAll: () => ipcRenderer.invoke('browser:hideAll'),
+        hideSession: (payload) => ipcRenderer.invoke('browser:hideSession', payload),
+        setHandoff: (payload) => ipcRenderer.invoke('browser:setHandoff', payload),
+        getHandoff: (payload) => ipcRenderer.invoke('browser:getHandoff', payload),
     },
+});
+
+window.addEventListener('beforeunload', () => {
+    ipcRenderer.send('browser:hide-all');
 });

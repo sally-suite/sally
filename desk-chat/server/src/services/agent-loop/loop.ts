@@ -24,6 +24,7 @@ import { waitForFrontendResult, settleFrontendRequest } from './pending';
 import {
   isApprovalDisabled,
   rememberAllowedCommand,
+  rememberBrowserRunApproval,
   rememberRunApproval,
   rememberablePrefixes,
   type ApprovalDecision,
@@ -645,7 +646,11 @@ export class AgentLoop {
       if (decision === 'allow-run') {
         // 会话级完全放行：本会话后续所有命令免审批（硬黑名单仍兜底）。
         // 服务端内存态，同会话跨轮次/run 生效，重启即清。
-        rememberRunApproval(this.sessionId);
+        if (request.tool.startsWith('browser_')) {
+          rememberBrowserRunApproval(this.sessionId);
+        } else {
+          rememberRunApproval(this.sessionId);
+        }
       }
       this.emit(
         'approval.decision',

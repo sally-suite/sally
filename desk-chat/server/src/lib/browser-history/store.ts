@@ -66,8 +66,40 @@ function normalizeTitle(title: string | undefined, url: string): string {
   );
 }
 
+/** Chromium error page titles — do not persist as history/bookmark labels. */
+function isFailedNavigationTitle(title: string): boolean {
+  const t = title.trim();
+  if (/^ERR_/i.test(t)) return true;
+  return t.includes('ERR_ABORTED') || t.includes('(-3)');
+}
+
 function isHttpUrl(url: string): boolean {
   return url.startsWith('http://') || url.startsWith('https://');
+}
+
+/** Compare visits: ignore fragment; normalize for dedupe. */
+function historyUrlKey(url: string): string {
+  const t = String(url ?? '').trim();
+  try {
+    const u = new URL(t);
+    u.hash = '';
+    return u.toString();
+  } catch {
+    return t;
+  }
+}
+
+/** Newest visit per URL first (input in file chronological order). */
+function dedupeHistoryNewestFirst(entries: BrowserHistoryEntry[]): BrowserHistoryEntry[] {
+  const seen = new Set<string>();
+  const out: BrowserHistoryEntry[] = [];
+  for (let i = entries.length - 1; i >= 0; i--) {
+    const key = historyUrlKey(entries[i].url);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(entries[i]);
+  }
+  return out;
 }
 
 export async function ensureBrowserFolder(projectRoot: string): Promise<void> {
@@ -128,13 +160,19 @@ export async function appendBrowserHistory(
   const url = String(entry.url ?? '').trim();
   if (!isHttpUrl(url)) return;
   await ensureBrowserFolder(projectRoot);
-  const title = normalizeTitle(entry.title, url);
+  const rawTitle = normalizeTitle(entry.title, url);
+  if (isFailedNavigationTitle(rawTitle)) return;
+  const title = rawTitle;
   const newRecord = `[${new Date().toISOString()}] ${url} — ${title}`;
   const filePath = historyAbs(projectRoot);
+  const urlKey = historyUrlKey(url);
   const records: string[] = [];
   if (fsSync.existsSync(filePath)) {
     for (const line of await readLines(filePath)) {
-      if (parseHistoryLine(line)) records.push(line.trim());
+      const parsed = parseHistoryLine(line);
+      if (!parsed) continue;
+      if (historyUrlKey(parsed.url) === urlKey) continue;
+      records.push(line.trim());
     }
   }
   records.push(newRecord);
@@ -168,7 +206,7 @@ export async function listBrowserHistory(
         e.raw.toLowerCase().includes(q),
     );
   }
-  return filtered.slice(-limit).reverse();
+  return dedupeHistoryNewestFirst(filtered).slice(0, limit);
 }
 
 export async function listBrowserBookmarks(

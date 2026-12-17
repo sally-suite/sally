@@ -15,7 +15,10 @@ import { registerServerCard, getServerCard } from 'chat-list/components/card-reg
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import { canRegisterDeskBrowserTools, DESK_BROWSER_TOOL_NAMES } from 'chat-list/utils/desk-embedded-browser';
-import { dispatchBrowserAgentNavigate } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
+import {
+  dispatchBrowserAgentClose,
+  dispatchBrowserAgentNavigate,
+} from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import i18n from 'chat-list/locales/i18n';
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
@@ -361,7 +364,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         case 'tool.call': {
           const { callId, name, arguments: args, msgId } = event.payload;
-          if (typeof name === 'string' && name.startsWith('browser_')) {
+          if (name === 'browser_close') {
+            dispatchBrowserAgentClose();
+          } else if (name === 'browser_navigate') {
             const url = typeof args === 'object' && args && 'url' in args
               ? String((args as { url?: string }).url ?? '')
               : undefined;

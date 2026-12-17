@@ -26,6 +26,10 @@ export interface ShellApprovalCardProps {
   risk: string;
   /** 「不再询问」将记住的二元前缀（服务端经豁免筛选；空 = 记不住） */
   prefixes?: string[];
+  browserAction?: string;
+  browserUrl?: string;
+  /** User types in the page; this step is not executed by the agent. */
+  browserSensitive?: boolean;
 }
 
 type DecisionState = 'waiting' | 'sending' | 'allowed' | 'rejected' | 'failed';
@@ -40,7 +44,12 @@ const riskColor: Record<string, string> = {
 
 export const ShellApprovalCard = ({
   sessionId, runId, callId, toolName, command, cwd, reason, risk, prefixes,
+  browserAction, browserUrl, browserSensitive,
 }: ShellApprovalCardProps) => {
+  const isBrowser = toolName.startsWith('browser_');
+  const isSensitive = Boolean(browserSensitive);
+  const summary = browserAction || command;
+  const contextLine = browserUrl || cwd;
   const [state, setState] = useState<DecisionState>('waiting');
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
@@ -82,19 +91,29 @@ export const ShellApprovalCard = ({
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-50 p-2.5 text-xs leading-relaxed max-w-2xl dark:border-border dark:bg-secondary/80">
       <div className="flex items-center gap-2 mb-2">
-        <strong className="text-gray-900 dark:text-foreground">🔒 {t('title', 'Shell command needs approval')}</strong>
-        <span
-          className="text-white rounded px-2 py-px text-xs"
-          style={{ background: riskColor[risk] ?? '#1565c0' }}
-        >
-          {t(`risk.${risk}`, risk || 'review')}
-        </span>
+        <strong className="text-gray-900 dark:text-foreground">
+          🔒 {isSensitive
+            ? t('browser_sensitive_title', 'Enter this yourself in the page')
+            : isBrowser
+              ? t('browser_title', 'Browser action needs approval')
+              : t('title', 'Shell command needs approval')}
+        </strong>
+        {!isSensitive && (
+          <span
+            className="text-white rounded px-2 py-px text-xs"
+            style={{ background: riskColor[risk] ?? '#1565c0' }}
+          >
+            {t(`risk.${risk}`, risk || 'review')}
+          </span>
+        )}
       </div>
-      <pre className="my-0 mb-2 p-1.5 text-xs bg-slate-800 text-slate-100 rounded-md overflow-x-auto whitespace-pre-wrap break-words dark:bg-card">{command}</pre>
-      <div className="text-gray-600 dark:text-muted-foreground mb-1">
-        <span className="text-gray-400 dark:text-muted-foreground">cwd:</span>{' '}
-        <code className="text-xs text-gray-700 dark:text-foreground">{cwd}</code>
-      </div>
+      <pre className="my-0 mb-2 p-1.5 text-xs bg-slate-800 text-slate-100 rounded-md overflow-x-auto whitespace-pre-wrap break-words dark:bg-card">{summary}</pre>
+      {contextLine ? (
+        <div className="text-gray-600 dark:text-muted-foreground mb-1">
+          <span className="text-gray-400 dark:text-muted-foreground">{isBrowser ? 'page:' : 'cwd:'}</span>{' '}
+          <code className="text-xs text-gray-700 dark:text-foreground">{contextLine}</code>
+        </div>
+      ) : null}
       {reason && (
         <div className="text-gray-600 dark:text-muted-foreground mb-2.5">
           <span className="text-gray-400 dark:text-muted-foreground">{t('reason', 'Why')}:</span> {reason}
@@ -106,46 +125,57 @@ export const ShellApprovalCard = ({
             onClick={() => decide('allow-once')}
             className="px-3 py-1 rounded-md border border-green-700 bg-green-700 text-white cursor-pointer hover:bg-green-800 dark:border-green-600 dark:bg-green-700 dark:hover:bg-green-600"
           >
-            ✓ {t('allow_once', 'Allow')}
+            ✓ {isSensitive
+              ? t('browser_sensitive_continue', "I've entered it, continue")
+              : t('allow_once', 'Allow')}
           </button>
-          <Popover open={menuOpen} onOpenChange={setMenuOpen}>
-            <PopoverTrigger asChild>
-              <button
-                className="px-3 py-1 rounded-md border border-orange-700 bg-white text-orange-700 cursor-pointer hover:bg-orange-50 dark:border-orange-500 dark:bg-transparent dark:text-orange-400 dark:hover:bg-orange-500/10"
-              >
-                📌 {t('no_more_ask', "Don't ask again")} ▾
-              </button>
-            </PopoverTrigger>
-            <PopoverContent
-              side="bottom"
-              align="start"
-              sideOffset={4}
-              className="w-64 p-0 rounded-md border-gray-200 dark:border-border"
+          {isSensitive ? null : isBrowser ? (
+            <button
+              onClick={() => decide('allow-run')}
+              className="px-3 py-1 rounded-md border border-orange-700 bg-white text-orange-700 cursor-pointer hover:bg-orange-50 dark:border-orange-500 dark:bg-transparent dark:text-orange-400 dark:hover:bg-orange-500/10"
             >
-              <button
-                onClick={() => decide('allow-run')}
-                className="block w-full text-left px-3 py-1.5 rounded-t-md cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-500/10"
-              >
-                <div className="text-xs text-orange-700 dark:text-orange-400">{t('allow_run', "Don't ask again in this session")}</div>
-                <div className="text-xs text-gray-400 dark:text-muted-foreground">{t('allow_run_scope', 'All commands in this session skip approval')}</div>
-              </button>
-              {risk !== 'destructive' && (
+              📌 {t('browser_allow_session', "Don't ask again this session")}
+            </button>
+          ) : (
+            <Popover open={menuOpen} onOpenChange={setMenuOpen}>
+              <PopoverTrigger asChild>
                 <button
-                  onClick={() => decide('allow-always')}
-                  className="block w-full text-left px-3 py-1.5 rounded-b-md border-t border-gray-100 cursor-pointer hover:bg-blue-50 dark:border-border/60 dark:hover:bg-blue-500/10"
+                  className="px-3 py-1 rounded-md border border-orange-700 bg-white text-orange-700 cursor-pointer hover:bg-orange-50 dark:border-orange-500 dark:bg-transparent dark:text-orange-400 dark:hover:bg-orange-500/10"
                 >
-                  <div className="text-xs text-blue-700 dark:text-blue-400">{t('allow_always', 'Always allow this prefix')}</div>
-                  <div className="mb-0.5">{prefixNote}</div>
-                  <div className="text-xs text-gray-400 dark:text-muted-foreground">{t('allow_always_scope', 'Saved permanently, across tasks')}</div>
+                  📌 {t('no_more_ask', "Don't ask again")} ▾
                 </button>
-              )}
-            </PopoverContent>
-          </Popover>
+              </PopoverTrigger>
+              <PopoverContent
+                side="bottom"
+                align="start"
+                sideOffset={4}
+                className="w-64 p-0 rounded-md border-gray-200 dark:border-border"
+              >
+                <button
+                  onClick={() => decide('allow-run')}
+                  className="block w-full text-left px-3 py-1.5 rounded-t-md cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-500/10"
+                >
+                  <div className="text-xs text-orange-700 dark:text-orange-400">{t('allow_run', "Don't ask again in this session")}</div>
+                  <div className="text-xs text-gray-400 dark:text-muted-foreground">{t('allow_run_scope', 'All commands in this session skip approval')}</div>
+                </button>
+                {risk !== 'destructive' && (
+                  <button
+                    onClick={() => decide('allow-always')}
+                    className="block w-full text-left px-3 py-1.5 rounded-b-md border-t border-gray-100 cursor-pointer hover:bg-blue-50 dark:border-border/60 dark:hover:bg-blue-500/10"
+                  >
+                    <div className="text-xs text-blue-700 dark:text-blue-400">{t('allow_always', 'Always allow this prefix')}</div>
+                    <div className="mb-0.5">{prefixNote}</div>
+                    <div className="text-xs text-gray-400 dark:text-muted-foreground">{t('allow_always_scope', 'Saved permanently, across tasks')}</div>
+                  </button>
+                )}
+              </PopoverContent>
+            </Popover>
+          )}
           <button
             onClick={() => decide('reject')}
             className="px-3 py-1 rounded-md border border-red-700 bg-white text-red-700 cursor-pointer hover:bg-red-50 dark:border-red-500 dark:bg-transparent dark:text-red-400 dark:hover:bg-red-500/10"
           >
-            ✕ {t('reject', 'Reject')}
+            ✕ {isSensitive ? t('browser_sensitive_cancel', 'Cancel') : t('reject', 'Reject')}
           </button>
         </div>
       )}
@@ -153,8 +183,16 @@ export const ShellApprovalCard = ({
       {(state === 'allowed' || state === 'rejected') && (
         <div className={state === 'allowed' ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400'}>
           {state === 'allowed'
-            ? t('allowed', 'Approved — command executed.')
-            : t('rejected', 'Rejected — command was not executed.')}
+            ? (isSensitive
+              ? t('browser_sensitive_continued', 'Continuing — the agent did not type or click this step.')
+              : isBrowser
+                ? t('browser_allowed', 'Approved — browser action executed.')
+                : t('allowed', 'Approved — command executed.'))
+            : (isSensitive
+              ? t('browser_sensitive_cancelled', 'Cancelled — the agent did not type or click this step.')
+              : isBrowser
+                ? t('browser_rejected', 'Rejected — browser action was not executed.')
+                : t('rejected', 'Rejected — command was not executed.'))}
         </div>
       )}
       {state === 'failed' && (

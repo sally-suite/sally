@@ -1,6 +1,7 @@
 import React from 'react';
 import { Dialog, DialogContent } from 'chat-list/components/ui/dialog';
 import ProjectContentPicker from 'chat-list/components/file-list-viewer/project-content-picker';
+import { useDeskBrowserOverlaySuppression } from 'chat-list/hook/useDeskBrowserOverlaySuppression';
 
 interface ProjectFilePickerDialogProps {
     open: boolean;
@@ -25,6 +26,8 @@ export default function ProjectFilePickerDialog({
     imageOnly,
     confirmLabel,
 }: ProjectFilePickerDialogProps) {
+    useDeskBrowserOverlaySuppression(open);
+
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent

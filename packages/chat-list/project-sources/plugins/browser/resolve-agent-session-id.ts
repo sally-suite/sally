@@ -1,10 +1,19 @@
-/** Agent-loop / bridge session id for embedded browser WebContentsView. */
+/**
+ * Stable id for the desk embedded browser layer (one WebContentsView per window).
+ * Agent `browser_*` tools may use conversation-scoped loop sessionIds; Main aliases
+ * every id to this single view.
+ */
+export const DESK_EMBEDDED_BROWSER_VIEW_ID = 'sally-desk-embedded-browser';
+
+/** WebContentsView layout / IPC / history navigate — always the singleton view. */
+export function resolveEmbeddedBrowserViewSessionId(
+    _plugin?: unknown,
+    _chatId?: unknown,
+): string {
+    return DESK_EMBEDDED_BROWSER_VIEW_ID;
+}
+
+/** @deprecated Use resolveEmbeddedBrowserViewSessionId for embedded browser UI. */
 export function resolveAgentSessionId(plugin: unknown, chatId: unknown): string {
-    const p = plugin as { getServerSessionId?: () => string; conversationId?: string } | null | undefined;
-    if (p?.getServerSessionId) {
-        return p.getServerSessionId();
-    }
-    if (p?.conversationId) return String(p.conversationId);
-    if (chatId != null && chatId !== '') return String(chatId);
-    return 'sally-default';
+    return resolveEmbeddedBrowserViewSessionId(plugin, chatId);
 }

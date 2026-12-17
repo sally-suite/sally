@@ -96,7 +96,10 @@ export default function BrowserHistorySidebar(props: BrowserHistorySidebarProps)
       onNavigated?.(url);
       notifyRecordsChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      if (!msg.includes('ERR_ABORTED') && !msg.includes('(-3)')) {
+        setError(msg);
+      }
     } finally {
       setOpeningUrl(null);
     }
@@ -183,29 +186,26 @@ export default function BrowserHistorySidebar(props: BrowserHistorySidebarProps)
         className,
       )}
     >
-      <div className="shrink-0 space-y-2 border-b px-2 py-2 dark:border-border">
-        <div className="flex items-center justify-between gap-1">
-          <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-            {t('desk.browser_records', 'Saved pages')}
-          </span>
+      <div className="shrink-0 border-b px-2 py-1.5 dark:border-border">
+        <div className="flex items-center gap-1">
+          <div className="relative min-w-0 flex-1">
+            <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('desk.browser_history_search', 'Search URL or title')}
+              className="h-7 w-full rounded-md border border-input bg-background py-0 pl-7 pr-2 text-xs"
+            />
+          </div>
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded p-1 text-muted-foreground hover:bg-muted"
+            className="shrink-0 rounded p-1 text-muted-foreground hover:bg-muted"
             title={t('common.refresh', 'Refresh')}
           >
             <RefreshCw className={cn('h-3.5 w-3.5', loading && 'animate-spin')} />
           </button>
-        </div>
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
-          <input
-            type="search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('desk.browser_history_search', 'Search URL or title')}
-            className="w-full rounded-md border border-input bg-background py-1.5 pl-7 pr-2 text-xs"
-          />
         </div>
       </div>
 
