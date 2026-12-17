@@ -27,6 +27,15 @@
             }
         },
         {
+            "id": "endnote-mcp",
+            "name": "EndNote MCP",
+            "description": "Search and retrieve metadata/fulltext from a linked local EndNote library",
+            "tag": "Research",
+            "type": "builtin",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
             "id": "tavily-search-mcp",
             "name": "Tavily Search MCP",
             "description": "Web search via Tavily API",

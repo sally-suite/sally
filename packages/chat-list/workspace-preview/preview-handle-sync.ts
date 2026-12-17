@@ -5,6 +5,7 @@ import type {
     WikiPreviewPayload,
     WorkspacePreviewState,
     ZoteroPreviewPayload,
+    EndNotePreviewPayload,
 } from 'chat-list/project-sources/types';
 
 export const PLUGIN_OWNED_FILE_PREVIEW_OPTS: OpenPreviewOptions = {
@@ -27,6 +28,16 @@ export function projectFilePathForWikiPayload(payload: WikiPreviewPayload): stri
     return `wiki/${payload.pagePath}`;
 }
 
+export function endnotePayloadFromHandle(handle: SourcePreviewHandle): EndNotePreviewPayload | null {
+    const payload = handle.payload;
+    if (!payload || typeof payload !== 'object') return null;
+    const kind = (payload as EndNotePreviewPayload).kind;
+    if (kind === 'endnote-attachment') {
+        return payload as EndNotePreviewPayload;
+    }
+    return null;
+}
+
 export function zoteroPayloadFromHandle(handle: SourcePreviewHandle): ZoteroPreviewPayload | null {
     const payload = handle.payload;
     if (!payload || typeof payload !== 'object') return null;
@@ -46,6 +57,8 @@ export function projectFilePathForPluginHandle(handle: SourcePreviewHandle): str
     }
     const zotero = zoteroPayloadFromHandle(handle);
     if (zotero) return zotero.path.replace(/^\/+/, '');
+    const endnote = endnotePayloadFromHandle(handle);
+    if (endnote) return endnote.path.replace(/^\/+/, '');
     return null;
 }
 

@@ -196,6 +196,13 @@ const api = {
   zoteroItem: 'POST /zotero/item',
   zoteroDownload: 'POST /zotero/download',
 
+  endnoteGetConfig: 'GET /endnote/config',
+  endnoteSaveLink: 'POST /endnote/link',
+  endnotePing: 'POST /endnote/ping',
+  endnoteItems: 'POST /endnote/items',
+  endnoteItem: 'POST /endnote/item',
+  endnoteDownload: 'POST /endnote/download',
+
   skillhubSearch: 'POST /skillhub/search',
   skillhubInstall: 'STREAMLINE /skillhub/install',
 

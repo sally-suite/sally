@@ -86,6 +86,12 @@ export type ZoteroPreviewPayload = {
     itemKey?: string;
 };
 
+export type EndNotePreviewPayload = {
+    kind: 'endnote-attachment';
+    path: string;
+    recordId?: string;
+};
+
 export type BrowserPreviewPayload = {
     kind: 'browser-embed';
 };

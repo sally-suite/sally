@@ -6,6 +6,7 @@
 import type { BuiltinMCPService } from './types';
 import { createPaperSearchService } from './paper-search/index';
 import { createZoteroService } from './zotero/index';
+import { createEndNoteService } from './endnote/index';
 
 /**
  * Map of service ID -> service instance.
@@ -21,6 +22,7 @@ export function initBuiltinServices(): void {
   const services: BuiltinMCPService[] = [
     createPaperSearchService(),
     createZoteroService(),
+    createEndNoteService(),
   ];
 
   for (const service of services) {

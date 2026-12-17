@@ -4,6 +4,7 @@ import { FolderOpen, Loader2, X } from 'lucide-react';
 import FileListViewer from 'chat-list/components/file-list-viewer';
 import WikiTab from 'chat-list/components/file-list-viewer/wiki-tab';
 import ZoteroTab from 'chat-list/components/file-list-viewer/zotero-tab';
+import EndNoteTab from 'chat-list/components/file-list-viewer/endnote-tab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from 'chat-list/components/ui/tabs';
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
@@ -13,7 +14,9 @@ import { getProjectSourcePlugin } from 'chat-list/project-sources/registry';
 import type { ProjectSourceBuild, ProjectSourceInstance } from 'chat-list/project-sources/types';
 import { DataContextItem } from 'chat-list/types/plugin';
 import type { ZoteroItem } from 'chat-list/service/zotero';
+import type { EndNoteItem } from 'chat-list/service/endnote';
 import { buildZoteroContextItems } from 'chat-list/project-sources/plugins/zotero/zotero-chat-context';
+import { buildEndNoteContextItems } from 'chat-list/project-sources/plugins/endnote/endnote-chat-context';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 
 function detectBuild(): ProjectSourceBuild {
@@ -101,6 +104,113 @@ function WikiComposerPickPanel(props: {
                             size="sm"
                             className="h-8 flex-1"
                             onClick={() => setSelectedWikiPages(new Set())}
+                        >
+                            {t('common.cancel', 'Cancel')}
+                        </Button>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function EndNoteComposerPickPanel(props: {
+    instance: ProjectSourceInstance;
+    onDone?: () => void;
+}) {
+    const { instance, onDone } = props;
+    const { t } = useTranslation(['base']);
+    const { showAlert } = useAlert();
+    const { currentProject, mergeDataContextItems } = useChatState();
+    const projectId = currentProject?.id ?? 0;
+
+    const [selectedItems, setSelectedItems] = useState<Map<string, EndNoteItem>>(new Map());
+    const [adding, setAdding] = useState(false);
+    const [progress, setProgress] = useState('');
+
+    const toggleSelection = useCallback((item: EndNoteItem) => {
+        setSelectedItems((prev) => {
+            const updated = new Map(prev);
+            if (updated.has(item.id)) updated.delete(item.id);
+            else updated.set(item.id, item);
+            return updated;
+        });
+    }, []);
+
+    const handleAddToChat = useCallback(async () => {
+        if (selectedItems.size === 0 || adding) return;
+        setAdding(true);
+        const items = Array.from(selectedItems.values());
+        setProgress(t('common.downloading_reference_progress', 'Downloading reference {{count}}/{{total}}...', {
+            count: 1,
+            total: items.length,
+        }));
+        try {
+            const { items: contextItems, downloaded, noAttachment, failed } = await buildEndNoteContextItems(
+                projectId,
+                items,
+                instance.id,
+            );
+            if (contextItems.length > 0) {
+                mergeDataContextItems?.(contextItems);
+            }
+            setSelectedItems(new Map());
+            const fallbackCount = noAttachment + failed;
+            if (fallbackCount > 0) {
+                showAlert({
+                    title: t('common.endnote_partial_added', 'References Added'),
+                    description: failed > 0
+                        ? t('common.endnote_download_failed_desc', '{{downloaded}} PDF(s) copied. {{fallback}} reference(s) were added as metadata only — the assistant can still use the EndNote MCP tools.', { downloaded, fallback: fallbackCount })
+                        : t('common.endnote_no_attachment_desc', '{{downloaded}} PDF(s) copied. {{noAttachment}} reference(s) have no local PDF — use the EndNote MCP tools.', { downloaded, noAttachment }),
+                    confirmText: t('common.got_it', 'Got it'),
+                });
+            }
+            onDone?.();
+        } catch (error) {
+            console.error('Failed to add EndNote items to chat:', error);
+            showAlert({
+                title: t('common.add_to_chat_failed', 'Add to Chat Failed'),
+                description: t('common.add_to_chat_failed_desc', 'Failed to prepare the selected references. Please try again.'),
+                confirmText: t('common.got_it', 'Got it'),
+            });
+        } finally {
+            setAdding(false);
+            setProgress('');
+        }
+    }, [adding, selectedItems, projectId, instance.id, mergeDataContextItems, showAlert, t, onDone]);
+
+    return (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <EndNoteTab
+                    selectedItems={new Set(selectedItems.keys())}
+                    onToggleSelectItem={toggleSelection}
+                />
+            </div>
+            {selectedItems.size > 0 && (
+                <div className="flex-shrink-0 space-y-1.5 border-t px-3 py-2 dark:border-border">
+                    <div className="text-xs font-medium text-gray-500 dark:text-muted-foreground">
+                        {adding
+                            ? progress
+                            : t('common.selected_count_references', 'Selected {{count}} references', { count: selectedItems.size })}
+                    </div>
+                    <div className="flex gap-2">
+                        <Button
+                            variant="default"
+                            size="sm"
+                            className="h-8 flex-1"
+                            disabled={adding}
+                            onClick={() => void handleAddToChat()}
+                        >
+                            {adding && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                            {t('common.add_to_chat', 'Add to chat')}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-8 flex-1"
+                            disabled={adding}
+                            onClick={() => setSelectedItems(new Map())}
                         >
                             {t('common.cancel', 'Cancel')}
                         </Button>
@@ -245,7 +355,7 @@ export default function ProjectContentPicker(props: ProjectContentPickerProps) {
             const plugin = getProjectSourcePlugin(inst.typeId);
             if (!plugin) continue;
             if (!plugin.isAvailableInCatalog(catalogCtx)) continue;
-            if (inst.typeId !== 'wiki' && inst.typeId !== 'zotero') continue;
+            if (inst.typeId !== 'wiki' && inst.typeId !== 'zotero' && inst.typeId !== 'endnote') continue;
             const Icon = plugin.meta.icon;
             tabs.push({
                 id: inst.id,
@@ -334,6 +444,9 @@ export default function ProjectContentPicker(props: ProjectContentPickerProps) {
                         )}
                         {tab.typeId === 'zotero' && (
                             <ZoteroComposerPickPanel instance={tab.instance} onDone={closeOnAdd ? onClose : undefined} />
+                        )}
+                        {tab.typeId === 'endnote' && (
+                            <EndNoteComposerPickPanel instance={tab.instance} onDone={closeOnAdd ? onClose : undefined} />
                         )}
                     </TabsContent>
                 ))}

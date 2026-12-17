@@ -29,6 +29,7 @@ import { wikiRoutes } from './wiki';
 import { skillhubRoutes } from './skillhub';
 import { versionRoutes } from './version';
 import { zoteroRoutes } from './zotero';
+import { endnoteRoutes } from './endnote';
 import { browserRoutes } from './browser';
 import { agentLoopRoutes } from './agent-loop';
 import { relayRoutes } from './relay';
@@ -65,6 +66,7 @@ export async function registerRoutes(fastify: FastifyInstance) {
   await fastify.register(wikiRoutes, { prefix: '/wiki' });
   await fastify.register(skillhubRoutes, { prefix: '/skillhub' });
   await fastify.register(zoteroRoutes, { prefix: '/zotero' });
+  await fastify.register(endnoteRoutes, { prefix: '/endnote' });
   await fastify.register(browserRoutes, { prefix: '/browser' });
   await fastify.register(versionRoutes);
 }
