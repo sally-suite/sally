@@ -158,10 +158,11 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
   const { viewMode, setViewMode } = useSessionView();
   const activeSessionId = useSessionStore((s) => s.activeSessionId);
   const setActiveSessionId = useSessionStore((s) => s.setActiveSessionId);
-  // 当前会话 id 一等化到 session-store（与 plugin.conversationId 同步，阶段 4 成为唯一真相源）
+  // 当前会话 id 一等化到 session-store：跟随当前插件的会话 id（切换 agent 时同步；
+  // plugin 为 null（enter 加载 agents 前）时跳过，保留占位状态）
   useEffect(() => {
-    setActiveSessionId(plugin?.conversationId ?? null);
-  }, [plugin?.conversationId]);
+    if (plugin) setActiveSessionId(plugin.conversationId || null);
+  }, [plugin?.action, plugin?.conversationId]);
 
   // ─── Tree view ───────────────────────────────
   const pluginRef = useRef(plugin);

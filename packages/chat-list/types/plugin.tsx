@@ -27,6 +27,8 @@ import { buildMemorySummary } from "chat-list/tools/siege/memory";
 import { globalTools } from "chat-list/config/tools";
 import ContextChat from "chat-list/components/context-chat";
 import React from "react";
+import { getPluginConversationId, getSessionMemory, setPluginConversationId, setSessionMemory } from "chat-list/store/chat-core/session-store";
+import { isRunCancelled, setRunCancelled } from "chat-list/store/chat-core/run-store";
 
 const ajv = new Ajv();
 
@@ -280,7 +282,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>;
-    memory: IMessageBody[] = [];
+    /** 阶段 6：memory 迁出到 session-store（按会话隔离），保留兼容读写代理 */
+    get memory(): IMessageBody[] {
+        return getSessionMemory(this.conversationId);
+    }
+    set memory(memory: IMessageBody[]) {
+        setSessionMemory(this.conversationId, memory);
+    }
     /** Memory-write hook set by tree system; fires on each push to memory */
     _onMemoryPush: ((msg: IMessageBody) => void) | null = null;
 
@@ -1129,7 +1137,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
     //     }
     // }
-    conversationId = uuid();
+    /** 阶段 6：会话 id 迁出到 session-store（按插件 action 隔离），保留兼容读写代理 */
+    get conversationId(): string {
+        return getPluginConversationId(this.action);
+    }
+    set conversationId(id: string) {
+        setPluginConversationId(this.action, id);
+    }
     /** Clear pending typing timer on stop */
     _typingTimer: NodeJS.Timeout | null = null;
     abort: () => void = null;
@@ -1137,8 +1151,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
     abortController: AbortController | null = null;
     /** Run token: incremented each startRun to detect stale runs */
     runToken = 0;
-    /** Explicit stop flag (backup to abortController) */
-    stopped = false;
+    /** 阶段 6：停止标记迁出到 run-store 的 cancelled，保留兼容读写代理 */
+    get stopped(): boolean {
+        return isRunCancelled(this.conversationId);
+    }
+    set stopped(value: boolean) {
+        setRunCancelled(this.conversationId, value);
+    }
 
     /**
      * Start a new agent run: bump runToken, reset stop flag,

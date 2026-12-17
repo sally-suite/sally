@@ -22,6 +22,7 @@ import {
 import { summarizeToolArgs } from 'chat-list/components/tool-message/summary';
 import { toolResultToString } from 'chat-list/utils/tool-result';
 import i18n from 'chat-list/locales/i18n';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 /**
  * ⚠️ 对称双写警告：本文件（desk/enter/mobile 构建入口，经 index.desk.tsx /
@@ -105,7 +106,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     ];
   };
   onQuickReply = async () => {
-    // const { appendMsg, setPlugins, plugins } = this.context;
+    // const { appendMsg, setPlugins, plugins } = chatActions;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
   tools: any[] = ['run_cli', 'wiki', 'markdown_to_word', 'create_slide', 'file_read', 'file_write', 'file_insert', 'file_replace', 'file_delete', 'file_mkdir', 'file_grep', 'file_map', 'analyze_image', 'pdf_to_image'];
@@ -122,7 +123,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
 
   /** Stable session id shared by runs, cancel and trace replay. */
   getServerSessionId = (): string => {
-    const conversationId = (this as any).conversationId || this.context.chat?.id;
+    const conversationId = (this as any).conversationId || chatActions.chat?.id;
     return conversationId ? String(conversationId) : 'sally-default';
   };
 
@@ -136,7 +137,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
    * (including early returns while a run is in flight).
    */
   handleServerAgentOnReceive = async (message: IChatMessage): Promise<boolean> => {
-    const { setTyping, appendMsg } = this.context;
+    const { setTyping, appendMsg } = chatActions;
     setTyping(true);
 
     if (!message.content) {
@@ -268,12 +269,12 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       clearTimeout(this._typingTimer);
       this._typingTimer = null;
     }
-    if (this.context?.setTyping) {
-      this.context.setTyping(false);
+    if (chatActions?.setTyping) {
+      chatActions.setTyping(false);
     }
-    this.context?.setAgentActivity?.(null);
-    if (this.context?.setStatus) {
-      this.context.setStatus('done');
+    chatActions?.setAgentActivity?.(null);
+    if (chatActions?.setStatus) {
+      chatActions.setStatus('done');
     }
   };
 
@@ -293,7 +294,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       showMessage,
       model: ctxModel,
       provider: ctxProvider,
-    } = this.context;
+    } = chatActions;
     const attaching = opts.attach === true;
     // ── 防串会话守卫：newChat/会话切换后，旧 run 的残存 SSE 事件
     //    不得写入新会话的消息列表和 memory ──
@@ -840,7 +841,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         // Mark the session even though we didn't start the run: after a page
         // reload the in-memory guard set is empty, and the server is still the
         // single writer for this conversation — the client must not full-sync.
-        this.context.markServerAgentRun?.(this.getServerSessionId());
+        chatActions.markServerAgentRun?.(this.getServerSessionId());
         // 重入会话强制全量回放：切走期间旧连接（僵尸流）可能已把 seq 游标推过
         // tool.result 等事件（其 UI 写入被 isStaleRun 拦掉），增量续流会让恢复
         // 出的「调用中」工具卡片永远停在 running——工具结果事件被游标过滤掉，
@@ -868,7 +869,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
         // From this point the server is the single writer of this
         // conversation's history: the store's saveChatHistory skips sessions
         // marked here so its full sync cannot clobber background-written rows.
-        this.context.markServerAgentRun?.(this.getServerSessionId());
+        chatActions.markServerAgentRun?.(this.getServerSessionId());
         await runAgentLoop({
           sessionId: this.getServerSessionId(),
           // Same prompt assembly as the frontend loop: OS, project, wiki,
@@ -920,7 +921,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           ],
           // Always send a project id: 0 = default project, whose root the
           // server resolves from ~/.Sally/config/default-project.json.
-          projectId: this.context.currentProject?.id ?? 0,
+          projectId: chatActions.currentProject?.id ?? 0,
           // Permission preset chosen in the composer dropdown; read at run
           // start so a mid-run switch does not affect the running loop.
           permissionMode: getPermissionMode(),
@@ -930,9 +931,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           // Tree snapshot so the SERVER can append this run's messages to the
           // conversation tree — fork branches survive a run whose client
           // detached (design doc §4.2 树快照).
-          ...(this.context.chatTree ? {
-            treeSnapshot: serializeTree(this.context.chatTree),
-            treeTurnId: this.context.chatTree.currentTurnId ?? null,
+          ...(chatActions.chatTree ? {
+            treeSnapshot: serializeTree(chatActions.chatTree),
+            treeTurnId: chatActions.chatTree.currentTurnId ?? null,
           } : {}),
         }, { onEvent, ...(runSignal ? { signal: runSignal } : {}) });
         // 流干净结束（如代理掐断空闲连接）但没收到 loop.done → 断线兜底探测续传。

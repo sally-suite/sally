@@ -40,6 +40,16 @@ export function useChatProviderReset(initialPlugins: IChatPlugin[]): void {
   useState(() => {
     resetComposerStore();
     resetSessionStore();
+    // 阶段 6：plugin.conversationId / memory 改为代理 session-store；预置首个插件的会话 id
+    // 与空 memory（等价迁移前 plugin 构造时的 uuid() / memory = []，并避免首帧 render
+    // 期间 plugin.memory getter 惰性写 store）。enter 端 initialPlugins 为空时由 loadAgents
+    // 后同步 activeSessionId（与迁移前 plugin 加载后 effect 同步一致）。
+    const firstPlugin = initialPlugins[0];
+    const initialSessionId = firstPlugin ? firstPlugin.conversationId : null;
+    useSessionStore.setState({
+      activeSessionId: initialSessionId,
+      memoryBySession: initialSessionId ? { [initialSessionId]: [] } : {},
+    });
     resetAgentStore(initialPlugins);
     resetServerRunSessions();
     return true;

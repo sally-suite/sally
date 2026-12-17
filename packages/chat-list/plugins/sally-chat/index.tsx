@@ -21,6 +21,7 @@ import {
   dispatchBrowserAgentNavigate,
 } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import i18n from 'chat-list/locales/i18n';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 /**
  * ⚠️ 对称双写警告：本文件（CDN/Web 构建，class Start 独立实现）与
@@ -95,7 +96,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     ];
   };
   onQuickReply = async () => {
-    // const { appendMsg, setPlugins, plugins } = this.context;
+    // const { appendMsg, setPlugins, plugins } = chatActions;
     // appendMsg(this.buildChatMessage(mark, 'text'))
   };
   tools: any[] = ['run_cli', 'wiki', 'markdown_to_word', 'create_slide', 'file_read', 'file_write', 'file_insert', 'file_replace', 'file_delete', 'file_mkdir', 'file_grep', 'file_map', 'analyze_image', 'pdf_to_image'];
@@ -110,7 +111,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
 
   /** Stable session id shared by runs, cancel and trace replay. */
   getServerSessionId = (): string => {
-    const conversationId = (this as any).conversationId || this.context.chat?.id;
+    const conversationId = (this as any).conversationId || chatActions.chat?.id;
     return conversationId ? String(conversationId) : 'sally-default';
   };
 
@@ -121,7 +122,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     console.log('[sally-chat] onReceive', message);
-    const { setTyping, plugins, showMessage, appendMsg, updateMsg } = this.context;
+    const { setTyping, plugins, showMessage, appendMsg, updateMsg } = chatActions;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -229,11 +230,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       clearTimeout(this._typingTimer);
       this._typingTimer = null;
     }
-    if (this.context?.setTyping) {
-      this.context.setTyping(false);
+    if (chatActions?.setTyping) {
+      chatActions.setTyping(false);
     }
-    if (this.context?.setStatus) {
-      this.context.setStatus('done');
+    if (chatActions?.setStatus) {
+      chatActions.setStatus('done');
     }
   };
 
@@ -243,7 +244,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
    * as 'tool' cards that update in place when the result arrives.
    */
   runServerAgentLoop = async (message: IChatMessage, opts: { attach?: boolean; runId?: string } = {}) => {
-    const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
+    const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = chatActions;
     const attaching = opts.attach === true;
     // ── 防串会话守卫：newChat/会话切换后，旧 run 的残存 SSE 事件
     //    不得写入新会话的消息列表和 memory ──
@@ -683,7 +684,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // Mark the session even though we didn't start the run: after a page
         // reload the in-memory guard set is empty, and the server is still the
         // single writer for this conversation — the client must not full-sync.
-        this.context.markServerAgentRun?.(this.getServerSessionId());
+        chatActions.markServerAgentRun?.(this.getServerSessionId());
         // 重入会话强制全量回放：切走期间旧连接（僵尸流）可能已把 seq 游标推过
         // tool.result 等事件（其 UI 写入被 isStaleRun 拦掉），增量续流会让恢复
         // 出的「调用中」工具卡片永远停在 running——工具结果事件被游标过滤掉，
@@ -711,7 +712,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // From this point the server is the single writer of this
         // conversation's history: the store's saveChatHistory skips sessions
         // marked here so its full sync cannot clobber background-written rows.
-        this.context.markServerAgentRun?.(this.getServerSessionId());
+        chatActions.markServerAgentRun?.(this.getServerSessionId());
         await runAgentLoop({
           sessionId: this.getServerSessionId(),
           // Same prompt assembly as the frontend loop: OS, project, wiki,
@@ -756,15 +757,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           ],
           // Always send a project id: 0 = default project, whose root the
           // server resolves from ~/.Sally/config/default-project.json.
-          projectId: this.context.currentProject?.id ?? 0,
+          projectId: chatActions.currentProject?.id ?? 0,
           ...(model ? { model } : {}),
           ...(provider ? { provider } : {}),
           // Tree snapshot so the SERVER can append this run's messages to the
           // conversation tree — fork branches survive a run whose client
           // detached (design doc §4.2 树快照).
-          ...(this.context.chatTree ? {
-            treeSnapshot: serializeTree(this.context.chatTree),
-            treeTurnId: this.context.chatTree.currentTurnId ?? null,
+          ...(chatActions.chatTree ? {
+            treeSnapshot: serializeTree(chatActions.chatTree),
+            treeTurnId: chatActions.chatTree.currentTurnId ?? null,
           } : {}),
         }, { onEvent, ...(runSignal ? { signal: runSignal } : {}) });
         // 流干净结束（如代理掐断空闲连接）但没收到 loop.done → 断线兜底探测续传。

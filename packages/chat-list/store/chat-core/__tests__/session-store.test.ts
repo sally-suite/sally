@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  getPluginConversationId,
+  getSessionMemory,
   getSessionProjectRef,
   resetSessionStore,
+  setPluginConversationId,
+  setSessionMemory,
   setSessionProjectRef,
   useSessionStore,
 } from '../session-store';
@@ -140,5 +144,52 @@ describe('session-store · 会话项目引用（§5.5）', () => {
     setSessionProjectRef('s1', undefined);
     expect(getSessionProjectRef('s1')).toBeUndefined();
     expect(window.sessionStorage.getItem('sally-session-project-ref:s1')).toBeNull();
+  });
+});
+
+describe('session-store · memoryBySession（阶段 6）', () => {
+  it('getSessionMemory 惰性创建并保持引用稳定（push 语义）', () => {
+    const a = getSessionMemory('s1');
+    expect(a).toEqual([]);
+    a.push({ role: 'user', content: 'hi' });
+    const b = getSessionMemory('s1');
+    expect(b).toBe(a);
+    expect(b).toHaveLength(1);
+    // 不同会话互不影响
+    expect(getSessionMemory('s2')).toEqual([]);
+    expect(getSessionMemory(undefined)).toEqual([]);
+  });
+
+  it('setSessionMemory 写入指定会话，resetSessionStore 清空', () => {
+    setSessionMemory('s1', [{ role: 'assistant', content: 'ok' }]);
+    expect(getSessionMemory('s1')).toEqual([{ role: 'assistant', content: 'ok' }]);
+    resetSessionStore();
+    expect(useSessionStore.getState().memoryBySession).toEqual({});
+    expect(getSessionMemory('s1')).toEqual([]);
+  });
+});
+
+describe('session-store · 插件会话 id 映射（阶段 6）', () => {
+  it('每个 action 首次访问生成独立 id，重复读取稳定', () => {
+    const a1 = getPluginConversationId('agent-a');
+    const a2 = getPluginConversationId('agent-a');
+    const b = getPluginConversationId('agent-b');
+    expect(a1).toBe(a2);
+    expect(a1).not.toBe(b);
+    expect(a1).not.toBe('');
+  });
+
+  it('setPluginConversationId 更新映射并同步 activeSessionId', () => {
+    getPluginConversationId('agent-a');
+    setPluginConversationId('agent-a', 'sess-1');
+    expect(getPluginConversationId('agent-a')).toBe('sess-1');
+    expect(useSessionStore.getState().activeSessionId).toBe('sess-1');
+  });
+
+  it('resetSessionStore 清空映射，重新生成新 id', () => {
+    const before = getPluginConversationId('agent-a');
+    resetSessionStore();
+    const after = getPluginConversationId('agent-a');
+    expect(after).not.toBe(before);
   });
 });

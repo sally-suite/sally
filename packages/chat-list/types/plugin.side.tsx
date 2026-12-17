@@ -21,6 +21,7 @@ import siegeMetaGuidePrompt from './prompts/siege_meta_guide.md';
 import mdflowPrompt from './prompts/mdflow.md';
 import ContextChat from "chat-list/components/context-chat";
 import { findPluginByMentionToken } from "chat-list/utils/agent-mention";
+import { getPluginConversationId, getSessionMemory, setPluginConversationId, setSessionMemory } from "chat-list/store/chat-core/session-store";
 
 export interface IModelConfig {
     model?: GptModel;
@@ -250,7 +251,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
     onSend?: (input: IChatMessage) => void;
     onLoad?: () => void;
     transfer?: (message: IChatMessage) => Promise<IChatMessage>;
-    memory: IMessageBody[] = [];
+    /** 阶段 6：memory 迁出到 session-store（按会话隔离），保留兼容读写代理 */
+    get memory(): IMessageBody[] {
+        return getSessionMemory(this.conversationId);
+    }
+    set memory(memory: IMessageBody[]) {
+        setSessionMemory(this.conversationId, memory);
+    }
     push = (message: IMessageBody) => {
         this.memory.push(message);
         if (process.env.NODE_ENV === 'development') {
@@ -856,7 +863,13 @@ export abstract class ChatPluginBase implements IChatPlugin {
 
     //     }
     // }
-    conversationId = uuid();
+    /** 阶段 6：会话 id 迁出到 session-store（按插件 action 隔离），保留兼容读写代理 */
+    get conversationId(): string {
+        return getPluginConversationId(this.action);
+    }
+    set conversationId(id: string) {
+        setPluginConversationId(this.action, id);
+    }
     abort: () => void = null;
     stop = () => {
         if (window.abort) {

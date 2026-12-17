@@ -69,6 +69,18 @@ export function getAgentRunState(sessionId?: string): AgentRunState | undefined 
   return sessionId ? useRunStore.getState().states[sessionId] : undefined;
 }
 
+/** 兼容 plugin.stopped 读取：该会话是否已被用户停止 */
+export function isRunCancelled(sessionId?: string): boolean {
+  return !!sessionId && useRunStore.getState().states[sessionId]?.cancelled === true;
+}
+
+/** 兼容 plugin.stopped 写入：false 且无条目时不创建条目 */
+export function setRunCancelled(sessionId: string | undefined, cancelled: boolean): void {
+  if (!sessionId) return;
+  if (!cancelled && !useRunStore.getState().states[sessionId]) return;
+  updateAgentRunState(sessionId, { cancelled });
+}
+
 /** 会话是否有 live run（含后台运行）。 */
 export function isSessionRunning(sessionId?: string): boolean {
   return !!sessionId && useRunStore.getState().states[sessionId]?.running === true;

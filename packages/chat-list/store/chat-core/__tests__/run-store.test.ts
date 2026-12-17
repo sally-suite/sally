@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAgentRunState,
+  isRunCancelled,
   isServerRunSession,
   isSessionRunning,
   markServerRunSession,
@@ -13,6 +14,7 @@ import {
   setActiveRunActivity,
   setActiveRunStatus,
   setActiveRunTyping,
+  setRunCancelled,
   subscribeAgentRunStates,
   subscribeRunEnd,
   updateAgentRunState,
@@ -181,5 +183,31 @@ describe('run-store · subscribeRunEnd', () => {
     updateAgentRunState('s1', { running: true, status: 'typing' });
     updateAgentRunState('s1', { status: 'done' });
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+describe('run-store · cancelled 兼容访问器（阶段 6）', () => {
+  it('false 且无条目时不创建条目', () => {
+    setRunCancelled('s1', false);
+    expect(getAgentRunState('s1')).toBeUndefined();
+    expect(isRunCancelled('s1')).toBe(false);
+    expect(isRunCancelled(undefined)).toBe(false);
+  });
+
+  it('true 创建条目并置 cancelled，后续 false 复位', () => {
+    setRunCancelled('s1', true);
+    expect(isRunCancelled('s1')).toBe(true);
+    expect(getAgentRunState('s1')?.cancelled).toBe(true);
+    setRunCancelled('s1', false);
+    expect(isRunCancelled('s1')).toBe(false);
+  });
+
+  it('不覆盖同一条目的其他字段', () => {
+    updateAgentRunState('s1', { running: true, status: 'processing' });
+    setRunCancelled('s1', true);
+    const state = getAgentRunState('s1');
+    expect(state?.cancelled).toBe(true);
+    expect(state?.running).toBe(true);
+    expect(state?.status).toBe('processing');
   });
 });
