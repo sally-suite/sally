@@ -1,14 +1,16 @@
 import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
 import { TextCursorInput, X } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 
 let timer: NodeJS.Timeout = null;
 
 /** Polling selection context (split from index for webpack suffix builds). */
 export default function GenericSelectedText() {
     const lastText = useRef({ text: '' });
-    const { dataContextItems, mergeDataContextItems, removeDataContextItemByType } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
 
     const selectedTextItem = dataContextItems?.find(item => item.type === 'selected_text');
     const textContent = selectedTextItem?.data ? String(selectedTextItem.data) : '';

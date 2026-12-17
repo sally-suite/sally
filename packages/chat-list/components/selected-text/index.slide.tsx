@@ -2,13 +2,17 @@ import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/slide';
 import { useTranslation } from 'react-i18next';
 import { Presentation, TextCursorInput, X } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import InputContext from '../input-context';
 
 let timer: any;
 export default function index() {
     const { t } = useTranslation();
-    const { dataContextItems, setDataContextItems, removeDataContextItemByType, messages } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
     const [slides, setSlides] = useState([]);
     const [text, setText] = useState('');
     const lastText = useRef({ text: '' });

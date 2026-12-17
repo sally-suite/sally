@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
 import { Loader2, RefreshCw, TextCursorInput, X } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import Loading from '../loading';
 import { cn } from 'chat-list/lib/utils';
 interface ISelectedTextProps {
@@ -10,7 +11,10 @@ interface ISelectedTextProps {
 let timer: any;
 export default function index(props: ISelectedTextProps) {
     const lastText = useRef({ text: '' });
-    const { dataContextItems, mergeDataContextItems, removeDataContextItemByType, messages } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
     const [loading, setLoading] = useState(false);
 
     const selectedTextItem = dataContextItems?.find(item => item.type === 'selected_text');

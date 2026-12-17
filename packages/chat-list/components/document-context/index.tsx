@@ -1,5 +1,5 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import InputContext from 'chat-list/components/input-context';
 import DocSelectText from './doc';
 import SlideSelectText from './slide';
@@ -18,14 +18,14 @@ const TYPE_COMPONENTS: Record<string, React.ComponentType> = {
 
 /** chat-list: mount per-docType selection context; sheet uses CheckContext. */
 export default function DocumentContext() {
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const Component = TYPE_COMPONENTS[docType];
     return Component ? <Component /> : null;
 }
 
 /** chat-render: sheet CheckContext, chat InputContext, else null. */
 export function RenderContext() {
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     if (docType === 'sheet') {
         return <SheetCheckContext />;
     }

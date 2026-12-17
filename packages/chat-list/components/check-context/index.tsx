@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { HelpCircle, LucideMousePointerSquareDashed, RefreshCw, X } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { useTranslation } from 'react-i18next';
 import sheetApi from '@api/sheet';
 import './index.less';
@@ -17,7 +19,11 @@ const memStore: any = {
 };
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
-    const { plugin, dataContextItems, mergeDataContextItems, removeDataContextItemByType, messages } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
     const { value: contextType, setValue: setContextType } = useLocalStore<'sample' | 'full'>('sheet-context-type', 'sample');
 
     const { t } = useTranslation(['base']);

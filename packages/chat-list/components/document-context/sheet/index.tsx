@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
 import sheetApi from '@api/sheet';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import InputContext from '../../input-context';
 
 export default function CheckContext({ className = '' }: { className?: string }) {
-    const { dataContextItems, setDataContextItems } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
     const lastAddress = useRef('');
 
     const hasSheetRange = dataContextItems?.some(item => item.type === 'sheet_range');

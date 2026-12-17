@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { useTranslation } from 'react-i18next';
 // import '../../../check-context/index.less';
 import InputContext from '../../input-context';
@@ -15,7 +17,11 @@ const memStore: any = {
 
 export default function CheckContext({ className = '' }: { className?: string }) {
     const [status, setStatus] = useState<'uncheck' | 'running' | 'success' | 'failed' | 'suggest'>(memStore.status);
-    const { dataContextItems,setDataContextItems, removeDataContextItemByType, messages, plugin } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
+    const plugin = useAgentStore((s) => s.plugin);
     const contextType = plugin.memory.length > 0 ? 'address' : 'sample';
     const { t } = useTranslation(['base']);
     const [address, setAddress] = useState('');

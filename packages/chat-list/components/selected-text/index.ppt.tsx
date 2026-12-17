@@ -1,12 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import docApi from '@api/slide';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import InputContext from '../input-context';
 
 export default function index() {
     const { t } = useTranslation();
-    const { dataContextItems, setDataContextItems, removeDataContextItemByType, messages, fileList, setFileList } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
+    const fileList = useComposerStore((s) => s.fileList);
+    const setFileList = useComposerStore((s) => s.setFileList);
     const [slides, setSlides] = useState([]);
     const [text, setText] = useState('');
     const lastText = useRef({ text: '' });

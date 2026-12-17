@@ -1,7 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import docApi from '@api/doc';
 import { TextCursorInput, X } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { base64ToFile, generateHashName } from 'chat-list/utils';
 interface ISelectedTextProps {
     onSelect?: (text: string) => void;
@@ -9,7 +10,12 @@ interface ISelectedTextProps {
 
 export default function index(props: ISelectedTextProps) {
     const { onSelect } = props;
-    const { dataContextItems, mergeDataContextItems, removeDataContextItemByType, messages, fileList, setFileList } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
+    const fileList = useComposerStore((s) => s.fileList);
+    const setFileList = useComposerStore((s) => s.setFileList);
     const lastText = useRef({ text: '' });
 
     const selectedTextItem = dataContextItems?.find(item => item.type === 'selected_text');

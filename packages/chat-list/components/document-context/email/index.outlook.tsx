@@ -1,12 +1,17 @@
 import React, { useEffect, useRef } from 'react';
 import docApi from '@api/email';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { htmlToText } from 'chat-list/utils';
 import InputContext from '../../input-context';
 
 export default function index() {
     const lastText = useRef({ text: '' });
-    const { setDataContextItems, removeDataContextItemByType, messages, plugin } = useChatState();
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const messages = useSessionStore((s) => s.messages);
+    const plugin = useAgentStore((s) => s.plugin);
 
     const updateContext = async () => {
         const selectedText = await docApi.getSelectedText();
