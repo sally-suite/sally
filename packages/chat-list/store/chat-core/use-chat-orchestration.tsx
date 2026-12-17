@@ -1,7 +1,6 @@
 import {
   ChatState,
   IChatPlugin,
-  IChatStatus,
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, ToolMessageMeta } from 'chat-list/types/message';
 import { useChatTree } from 'chat-list/hook/useChatTree';
@@ -52,7 +51,17 @@ import { initDB, saveSession } from 'chat-list/service/session';
 import NewChatConfirm from 'chat-list/components/new-chat-confirm';
 import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-loop';
 import { getAgentRunState, isSessionRunning, removeAgentRunState, updateAgentRunState } from 'chat-list/store/agent-run-state';
-import { isServerRunSession, markServerRunSession } from 'chat-list/store/chat-core/run-store';
+import {
+  isServerRunSession,
+  markServerRunSession,
+  selectRunActivity,
+  setActiveRunActivity,
+  setActiveRunStatus,
+  setActiveRunTyping,
+  subscribeRunEnd,
+  useActiveRunStatus,
+  useRunStore,
+} from 'chat-list/store/chat-core/run-store';
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
@@ -111,7 +120,8 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
     typing,
     messages,
     appendMsg,
-    setTyping,
+    // 仅控制 typing 气泡的原始 action；context.setTyping 在此基础上同步 run-store（见下）
+    setTyping: setTypingBubble,
     prependMsgs,
     updateMsg,
     resetList,
@@ -146,6 +156,7 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
   const { prompts, loadPrompts } = usePrompts(docType);
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const { viewMode, setViewMode } = useSessionView();
+  const activeSessionId = useSessionStore((s) => s.activeSessionId);
   const setActiveSessionId = useSessionStore((s) => s.setActiveSessionId);
   // 当前会话 id 一等化到 session-store（与 plugin.conversationId 同步，阶段 4 成为唯一真相源）
   useEffect(() => {
@@ -158,6 +169,7 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
   const pluginsRef = useRef(plugins);
   pluginsRef.current = plugins;
   const commitUserMessageRef = useRef<(message: IChatMessage) => void | Promise<void>>(async () => { });
+  const saveChatHistoryRef = useRef<(() => void) | null>(null);
   const getPlugin = useCallback((): { memory: IMessageBody[]; setMemory: (m: IMessageBody[]) => void; conversationId: string; stop: () => void } | null => {
     const p = pluginRef.current;
     if (!p) return null;
@@ -184,8 +196,17 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
     restoreTree,
     getNodeIdByMsgId,
   } = useChatTree({ resetList, getPlugin });
-  const [status, setStatus] = useState<IChatStatus>('done');
-  const [agentActivity, setAgentActivity] = useState<string | null>(null);
+  // status / agentActivity 由 run-store 按当前会话派生（设计文档 §5.1），切换会话自动获得正确投影
+  const { status } = useActiveRunStatus();
+  const agentActivity = useRunStore((s) => selectRunActivity(s, activeSessionId));
+  // context.setStatus / setAgentActivity：写入当前会话条目，插件调用语义不变
+  const setStatus = setActiveRunStatus;
+  const setAgentActivity = setActiveRunActivity;
+  // context.setTyping：控制 typing 气泡（session-store）并同步当前会话的 run 状态
+  const setTyping = useCallback((typing: boolean) => {
+    setTypingBubble(typing);
+    setActiveRunTyping(typing);
+  }, [setTypingBubble]);
   const {
     outboundQueue,
     dispatchOutboundMessage,
@@ -385,6 +406,9 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
     resetList([]);
     imageStore.clear();
     const newId = uuid();
+    // 先同步切换当前会话 id：后续 setTyping / removeAgentRunState 都作用在新会话上，
+    // 不会误写/误清旧会话的运行状态
+    setActiveSessionId(newId);
     clearTree(newId);
     try {
       const keepServerRun = mode === 'background';
@@ -414,8 +438,7 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
       setLocalStore('siege-tasks', null);
       setViewMode('linear');
       setTyping(false);
-      setStatus('done');
-      setAgentActivity(null);
+      // status / agentActivity 由 run-store 派生：新会话无条目即为 done / null
       clearOutboundQueue();
     } catch (e) {
       console.log(e);
@@ -845,28 +868,22 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
   // rendering a dead chat. newChat cancels first, so a run the user just left
   // is never resurrected here.
   //
-  // 并行 run：全局 status/typing 是「当前会话」运行状态的视图。切换会话时
-  // 先按 per-session 状态 Map（store/agent-run-state）同步视图——本地有实时
-  // 状态的会话直接应用、无需 attach；没有的再探测服务端兜底（页面刷新后
-  // Map 为空、或后台 run 刚结束的场景）。这样切到空闲会话时提交按钮恢复
-  // 可点，切回运行中的会话则正确显示停止按钮。
+  // 并行 run：status / agentActivity 已由 run-store 按当前会话派生，切换会话自动
+  // 得到正确投影，无需手工同步；这里只负责 typing 气泡的复位/恢复，以及探测服务端
+  // 兜底（页面刷新后 Map 为空、或后台 run 刚结束的场景）。
   useEffect(() => {
     const sessionId = plugin?.conversationId;
     if (!sessionId) return;
-    // 先清掉上一会话残留的 typing 气泡与 ref：restore 路径不会复位它们，
+    // 先清掉上一会话残留的 typing 气泡：restore 路径不会复位它，
     // 不清会让下一会话的 typing 气泡因 ref 已置位而永远不出现。
-    setTyping(false);
+    // 注意用原始气泡 action（不经 run-store），否则会先改写 runState.typing。
+    setTypingBubble(false);
     const runState = getAgentRunState(sessionId);
     if (runState?.running) {
-      setStatus(runState.status === 'done' ? 'typing' : runState.status);
-      setAgentActivity(runState.activity ?? null);
-      if (runState.typing) setTyping(true);
+      if (runState.typing) setTypingBubble(true);
       if (runState.attached) return;
       // running 但 attached=false（后台续连耗尽 / 流死亡）：本实例没有
       // 活跃流在喂数据，视图只是暂显，走下方探测重连。
-    } else {
-      setStatus('done');
-      setAgentActivity(null);
     }
     if (!plugin?.resumeServerRun) return;
     let cancelled = false;
@@ -877,8 +894,6 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
         // Map 残留失真（断网期间 run 已结束等）：按服务端实况校正视图
         if (getAgentRunState(sessionId)?.running) {
           updateAgentRunState(sessionId, { running: false, attached: false, status: 'done', activity: null, typing: false });
-          setStatus('done');
-          setAgentActivity(null);
         }
         return;
       }
@@ -1120,36 +1135,20 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
     checkState();
   }, [plugin]);
 
-  const prevStatusRef = useRef<IChatStatus>(status);
-  const prevConversationIdRef = useRef<string | undefined>(plugin?.conversationId);
-  // 当前全局 status 所属的会话：用于把「非 done → done」的保存归属到正确的会话。
-  const statusConversationIdRef = useRef<string | undefined>(undefined);
-
+  // 自动保存：订阅 run-store，按会话 id 判断 run 结束（非 done → done），
+  // 仅当结束的是「当前会话」时才保存（替代原 prevStatusRef / prevConversationIdRef /
+  // statusConversationIdRef 手工追踪，设计文档 §5.1-4）。saveChatHistory 每次渲染更新到
+  // ref，保证订阅回调里拿到最新的 messages / tree / plugin。
+  saveChatHistoryRef.current = saveChatHistory;
   useEffect(() => {
-    const conversationId = plugin?.conversationId;
-    const prevConversationId = prevConversationIdRef.current;
-    prevConversationIdRef.current = conversationId;
-    const prev = prevStatusRef.current;
-    prevStatusRef.current = status;
-
-    // 会话切换时（restoreSession 先改写 conversationId，再异步恢复目标会话的
-    // messages/tree），此刻的 status 仍是旧会话的残留，不参与保存判断。否则
-    // 切换副作用把 status 置为 done 时，会把旧会话（可能仍在运行）的消息按
-    // 新会话 id 写库，表现为把执行中的会话复制到了刚切换的会话上。
-    if (prevConversationId !== conversationId) return;
-
-    if (status !== 'done') {
-      statusConversationIdRef.current = conversationId;
-      return;
-    }
-    if (prev !== 'done') {
-      // 仅当结束的 run 属于当前会话时才保存
-      if (statusConversationIdRef.current === conversationId && messages.length > 0) {
-        saveChatHistory();
-      }
-      statusConversationIdRef.current = undefined;
-    }
-  }, [status, plugin?.conversationId]);
+    return subscribeRunEnd((sessionId) => {
+      // 结束的必须是当前会话：activeSessionId 与 plugin.conversationId 都指向它，
+      // 否则（切会话瞬间旧 run 结束）会把消息写到新会话 id 上
+      if (sessionId !== useSessionStore.getState().activeSessionId) return;
+      if (sessionId !== pluginRef.current?.conversationId) return;
+      saveChatHistoryRef.current?.();
+    });
+  }, []);
 
   // MCP Connection Effect (HTTP JSON-RPC)
   useEffect(() => {

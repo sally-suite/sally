@@ -117,12 +117,44 @@ export function resetServerRunSessions(): void {
   ));
 }
 
+// ─── 写入「当前会话」（activeSessionId）的 actions ────────────────────────
+// 插件 this.context.setStatus / setTyping / setAgentActivity 的语义不变：
+// 写入当前会话对应的条目；没有条目的空闲会话不因默认值写入而创建条目。
+function patchActiveRun(patch: Partial<AgentRunState>): void {
+  const sessionId = useSessionStore.getState().activeSessionId;
+  if (!sessionId) return;
+  const prev = useRunStore.getState().states[sessionId];
+  if (!prev) {
+    const isNoop = (Object.keys(patch) as (keyof AgentRunState)[]).every((k) => patch[k] === IDLE[k]);
+    if (isNoop) return;
+  }
+  updateAgentRunState(sessionId, patch);
+}
+
+/** context.setStatus：写入当前会话的 status */
+export function setActiveRunStatus(status: IChatStatus): void {
+  patchActiveRun({ status });
+}
+
+/** context.setTyping：写入当前会话的 typing（是否显示 typing 气泡） */
+export function setActiveRunTyping(typing: boolean): void {
+  patchActiveRun({ typing });
+}
+
+/** context.setAgentActivity：写入当前会话的 agent 活动文案 */
+export function setActiveRunActivity(activity: string | null): void {
+  patchActiveRun({ activity });
+}
+
 // ─── Selectors（只读 run-store；当前会话投影由组合 hook 提供）──────────────
 export const selectRunStatus = (s: RunState, sessionId: string | null | undefined): IChatStatus =>
   (sessionId ? s.states[sessionId]?.status : undefined) ?? 'done';
 
 export const selectTyping = (s: RunState, sessionId: string | null | undefined): boolean =>
   (sessionId ? s.states[sessionId]?.typing : undefined) ?? false;
+
+export const selectRunActivity = (s: RunState, sessionId: string | null | undefined): string | null =>
+  (sessionId ? s.states[sessionId]?.activity : undefined) ?? null;
 
 /** 组合 hook：当前会话的 status / typing（跨 session-store 与 run-store，不在 selector 内级联订阅）。 */
 export function useActiveRunStatus(): { status: IChatStatus; typing: boolean } {
@@ -139,3 +171,23 @@ export function resetRunStore(): void {
 
 export const selectRunSnapshot = (s: RunState) => ({ states: s.states });
 export type RunSnapshot = ReturnType<typeof selectRunSnapshot>;
+
+/**
+ * 订阅「某个会话的 run 结束」：status 从非 done 变为 done（或条目被移除视为 done）。
+ * 编排层挂一次，用于替代原来基于 ref 的 status 变更追踪（设计文档 §5.1-4）。
+ * 回调参数为结束的会话 id；返回取消订阅函数。
+ */
+export function subscribeRunEnd(
+  listener: (sessionId: string) => void,
+): () => void {
+  return useRunStore.subscribe((state, prev) => {
+    if (state.states === prev.states) return;
+    for (const sessionId of Object.keys(prev.states)) {
+      const before = prev.states[sessionId]?.status;
+      const after = state.states[sessionId]?.status ?? 'done';
+      if (before !== 'done' && after === 'done') {
+        listener(sessionId);
+      }
+    }
+  });
+}

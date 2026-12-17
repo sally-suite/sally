@@ -7,15 +7,22 @@ import {
   removeAgentRunState,
   resetRunStore,
   resetServerRunSessions,
+  selectRunActivity,
   selectRunStatus,
   selectTyping,
+  setActiveRunActivity,
+  setActiveRunStatus,
+  setActiveRunTyping,
   subscribeAgentRunStates,
+  subscribeRunEnd,
   updateAgentRunState,
   useRunStore,
 } from '../run-store';
+import { resetSessionStore, useSessionStore } from '../session-store';
 
 beforeEach(() => {
   resetRunStore();
+  resetSessionStore();
 });
 
 describe('run-store · per-session 状态', () => {
@@ -101,5 +108,78 @@ describe('run-store · 服务端单写者标记', () => {
     resetServerRunSessions();
     expect(isServerRunSession('s1')).toBe(false);
     expect(isSessionRunning('s1')).toBe(true);
+  });
+});
+
+describe('run-store · 当前会话 actions（§5.1-3）', () => {
+  it('setActiveRunStatus / setActiveRunTyping / setActiveRunActivity 写入当前会话条目', () => {
+    useSessionStore.getState().setActiveSessionId('s1');
+    setActiveRunStatus('typing');
+    setActiveRunTyping(true);
+    setActiveRunActivity('thinking');
+    expect(getAgentRunState('s1')).toMatchObject({ status: 'typing', typing: true, activity: 'thinking' });
+    expect(getAgentRunState('s2')).toBeUndefined();
+  });
+
+  it('空闲会话不因默认值写入而创建条目', () => {
+    useSessionStore.getState().setActiveSessionId('idle');
+    setActiveRunStatus('done');
+    setActiveRunTyping(false);
+    setActiveRunActivity(null);
+    expect(getAgentRunState('idle')).toBeUndefined();
+  });
+
+  it('无 activeSessionId 时为 no-op', () => {
+    setActiveRunStatus('typing');
+    expect(useRunStore.getState().states).toEqual({});
+  });
+
+  it('selectRunActivity 缺省为 null', () => {
+    updateAgentRunState('s1', { activity: 'replying' });
+    const state = useRunStore.getState();
+    expect(selectRunActivity(state, 's1')).toBe('replying');
+    expect(selectRunActivity(state, 'unknown')).toBeNull();
+    expect(selectRunActivity(state, null)).toBeNull();
+  });
+});
+
+describe('run-store · subscribeRunEnd', () => {
+  it('仅在某会话 status 非 done → done 时通知，并带会话 id', () => {
+    const listener = vi.fn();
+    subscribeRunEnd(listener);
+    updateAgentRunState('s1', { running: true, status: 'typing' });
+    expect(listener).not.toHaveBeenCalled();
+    updateAgentRunState('s1', { status: 'processing' });
+    expect(listener).not.toHaveBeenCalled();
+    updateAgentRunState('s1', { running: false, status: 'done' });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('s1');
+  });
+
+  it('条目被移除（视为 done）也通知', () => {
+    const listener = vi.fn();
+    subscribeRunEnd(listener);
+    updateAgentRunState('s1', { running: true, status: 'typing' });
+    removeAgentRunState('s1');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('s1');
+  });
+
+  it('其他字段变化（activity/typing）不触发结束通知', () => {
+    const listener = vi.fn();
+    subscribeRunEnd(listener);
+    updateAgentRunState('s1', { running: true, status: 'typing' });
+    updateAgentRunState('s1', { activity: 'a' });
+    updateAgentRunState('s1', { typing: false });
+    expect(listener).not.toHaveBeenCalled();
+  });
+
+  it('取消订阅后不再通知', () => {
+    const listener = vi.fn();
+    const unsubscribe = subscribeRunEnd(listener);
+    unsubscribe();
+    updateAgentRunState('s1', { running: true, status: 'typing' });
+    updateAgentRunState('s1', { status: 'done' });
+    expect(listener).not.toHaveBeenCalled();
   });
 });
