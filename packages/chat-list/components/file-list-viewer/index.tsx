@@ -3,7 +3,8 @@ import { FolderOpen } from "lucide-react";
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
@@ -54,7 +55,9 @@ function getFileCategory(filename: string): FileCategory {
 export default function FileListViewer(props: IFileListViewerProps) {
     const { className, hideUpload, hideHeader, title, onClose, previewLoadingPath } = props;
     const { t } = useTranslation(['base']);
-    const { currentProject, mergeDataContextItems, removeDataContextItemByType } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
     const { showAlert } = useAlert();
     const [viewMode, setViewMode] = useState<ViewMode>('list');
     const [files, setFiles] = useState<FileEntry[]>([]);

@@ -1,7 +1,7 @@
 /** Virtual .wikigraph preview; loads graph via wikiGraph API. */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { wikiGraph, WikiGraphData } from 'chat-list/service/wiki';
 import WikiGraphView from 'chat-list/components/file-list-viewer/wiki-graph-view';
 
@@ -13,7 +13,7 @@ interface IWikiGraphPreviewProps {
 
 export default function WikiGraphPreview(props: IWikiGraphPreviewProps) {
     const { onSelectPage, onClose } = props;
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const projectId = currentProject?.id ?? 0;
     // Same project id can exist on different enterprise sources — refetch the
     // graph when the owning source changes, not only the id.

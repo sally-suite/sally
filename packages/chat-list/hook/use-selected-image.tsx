@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import docApi from '@api/doc';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { hasSelectedTextContext, IPendingImage } from '../components/input-context';
 
 const IMAGE_MARKDOWN_RE = /!\[([^\]]*)\]\(([^)]+)\)/;
@@ -14,7 +15,10 @@ const PURE_IMAGE_RE = /!\[[^\]]*\]\([^)]*\)/g;
  */
 export function useSelectedImageContext(props: { onSelect?: (text: string) => void }) {
     const { onSelect } = props;
-    const { dataContextItems, mergeDataContextItems, messages, fileList } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const fileList = useComposerStore((s) => s.fileList);
+    const messages = useSessionStore((s) => s.messages);
     const lastText = useRef({ text: '' });
     const dataContextItemsRef = useRef(dataContextItems);
     dataContextItemsRef.current = dataContextItems;

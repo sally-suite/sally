@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { Button } from 'chat-list/components/ui/button';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import {
@@ -57,7 +57,7 @@ export default function HtmlPreviewAnnotator({
   zoomPercent = 100,
 }: HtmlPreviewAnnotatorProps) {
   const { t } = useTranslation(['base']);
-  const { mergeDataContextItems } = useChatState();
+  const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
   const [hoverRect, setHoverRect] = useState<HighlightRect | null>(null);
   const [pending, setPending] = useState<PendingTarget | null>(null);
   const [comment, setComment] = useState('');

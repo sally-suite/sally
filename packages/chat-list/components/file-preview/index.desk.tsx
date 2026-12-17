@@ -2,7 +2,9 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from
 import { useTranslation } from "react-i18next";
 import PreviewLoading from './preview-loading';
 import { useTheme } from "../theme-provider";
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { createPreviewToolbarIcon } from './preview-toolbar-icon';
 import type { PreviewToolbarAction, PreviewToolbarIcon } from './preview-toolbar-types';
 const FileViewerPreviewPanel = lazy(() => import('./file-viewer-preview-panel'));
@@ -135,13 +137,11 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
 }) {
     const { setTheme, theme } = useTheme()
     const { i18n, t } = useTranslation(['base']);
-    const {
-        currentProject,
-        mergeDataContextItems,
-        dataContextItems,
-        setDataContextItems,
-        sendMsg,
-    } = useChatState() as any;
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const sendMsg = chatActions.sendMsg;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const normalizedSourcePathRef = React.useRef<string | null>(null);
     const [error, setError] = useState<string | null>(null);

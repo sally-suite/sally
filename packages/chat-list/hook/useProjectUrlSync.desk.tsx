@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import {
     DEFAULT_CHAT_PROJECT_ID,
     decodeProjectRef,
@@ -23,7 +23,9 @@ import type { IProject } from 'chat-list/types/api/user';
 export default function useProjectUrlSync() {
     const location = useLocation();
     const navigate = useNavigate();
-    const { projects, currentProject, setCurrentProject } = useChatState();
+    const projects = useProjectStore((s) => s.projects);
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
 
     // `/p/:ref` or `/`
     const ref: ProjectRef | null = useMemo(() => {

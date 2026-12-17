@@ -4,7 +4,8 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Loader2, AlertTriangle, Wrench, Trash2, ChevronDown, ChevronRight, BookOpen, Play, Zap, FilePlus } from 'lucide-react';
 import { Button } from 'chat-list/components/ui/button';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { show } from 'chat-list/components/ui/use-toast';
 import {
@@ -61,7 +62,9 @@ interface IWikiTabProps {
 
 export default function WikiTab(props: IWikiTabProps) {
     const { onPreviewFile, onWikiFilesChanged, selectedPages, onToggleSelectPage } = props;
-    const { currentProject, model, provider } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const model = useSettingsStore((s) => s.model);
+    const provider = useSettingsStore((s) => s.provider);
     const { t } = useTranslation(['wiki','base']);
 
     const [viewState, setViewState] = useState<ViewState>('loading');

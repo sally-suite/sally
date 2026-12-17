@@ -20,7 +20,9 @@ const FileViewerPreviewPanel = lazy(() => import('./file-viewer-preview-panel'))
 const MarkdownEditor = lazy(() => import('./markdown-editor'));
 import TextEditor from './text-editor';
 import { isMarkdownFilePath, isPlainTextFilePath } from './file-kind';
-import useChatState from "chat-list/hook/useChatState";
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { setWorkspacePreviewContext } from "./preview-workspace-context";
 import HtmlSandboxPreviewPanel from './html-sandbox-preview-panel';
 import HtmlWorkspacePreviewPanel from './html-workspace-preview-panel';
@@ -145,7 +147,10 @@ export function AttachmentPreview({
 }) {
     const { setTheme, theme } = useTheme();
     const { t, i18n } = useTranslation(['base']);
-    const { currentProject, dataContextItems, setDataContextItems, sendMsg } = useChatState() as any;
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
+    const sendMsg = chatActions.sendMsg;
     const [normalizedFile, setNormalizedFile] = useState<File | null>(null);
     const normalizedSourcePathRef = React.useRef<string | null>(null);
     const [error, setError] = useState<string | null>(null);

@@ -6,7 +6,9 @@ import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
 // Remote projects: enterprise sidebar variant (explicit suffix while dual builds coexist).
 import FileListViewerEnter from './index.enter';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useWikiIndexedProjectFiles } from 'chat-list/hook/useWikiIndexedProjectFiles';
 import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -87,7 +89,11 @@ export default function FileListViewer(props: IFileListViewerProps) {
         showFilesTabBar = false,
     } = props;
     const { t } = useTranslation(['base']);
-    const { currentProject, mergeDataContextItems, removeDataContextItemByType, setCurrentProject, loadProjects } = useChatState() as any;
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const loadProjects = chatActions.loadProjects;
     const { wikiBadgeActive, wikiIndexedPaths } = useWikiIndexedProjectFiles(currentProject);
     const { showAlert } = useAlert();
     const [files, setFiles] = useState<FileEntry[]>([]);

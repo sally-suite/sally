@@ -15,7 +15,7 @@ import { Button } from 'chat-list/components/ui/button';
 import { Input } from 'chat-list/components/ui/input';
 import { cn } from 'chat-list/lib/utils';
 import { workspaceSplitColumnHeaderClass } from 'chat-list/components/workspace-split-column-header';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import {
     endnoteDownload,
@@ -44,7 +44,7 @@ async function pickEnlFile(): Promise<string | null> {
 
 export default function EndNoteTab(props: IEndNoteTabProps) {
     const { onPreviewFile, selectedItems, onToggleSelectItem } = props;
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { t } = useTranslation(['base']);
     const { showAlert } = useAlert();
     const projectId = currentProject?.id ?? 0;

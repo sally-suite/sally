@@ -26,7 +26,7 @@ import { cn } from 'chat-list/lib/utils';
 import { isDocumentShareablePath } from 'chat-list/utils/onlyoffice-editable';
 import { useTranslation } from 'react-i18next';
 import { getProjectFileService, FileEntry } from 'chat-list/service/file';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 
 // ─── types ──────────────────────────────────────────────
 
@@ -432,7 +432,7 @@ export default function FileTree(props: IFileTreeProps) {
     // Deep search result tree (non-null while a search query is active):
     // built by recursively listing ALL files (including unloaded subdirectories).
     const [searchTree, setSearchTree] = useState<ITreeNode[] | null>(null);
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const serviceRef = useRef<ReturnType<typeof getProjectFileService> | null>(null);
 
     // Keep serviceRef in sync with currentProject

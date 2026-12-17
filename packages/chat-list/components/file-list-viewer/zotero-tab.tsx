@@ -27,7 +27,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from 'chat-list/components/ui/dialog';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import {
     zoteroGetConfig,
@@ -56,7 +56,7 @@ interface IZoteroTabProps {
 
 export default function ZoteroTab(props: IZoteroTabProps) {
     const { onPreviewFile, selectedItems, onToggleSelectItem } = props;
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { t } = useTranslation(['zotero', 'base']);
     const { showAlert } = useAlert();
     const notify = useCallback((message: string, isError?: boolean) => {

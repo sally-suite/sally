@@ -8,7 +8,7 @@ import {
     IMAGE_ASPECT_RATIOS,
     IMAGE_ASPECT_RATIO_DEFAULT_ID,
 } from 'chat-list/config/image-aspect-ratios';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { Button } from 'chat-list/components/ui/button';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import ProjectFilePickerDialog from 'chat-list/components/file-list-viewer/project-file-picker-dialog';
@@ -373,7 +373,9 @@ export default function ImagePreviewAnnotator({
     onClearAspectRatio,
 }: ImagePreviewAnnotatorProps) {
     const { t } = useTranslation(['base']);
-    const { dataContextItems, mergeDataContextItems, setDataContextItems } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const setDataContextItems = useComposerStore((s) => s.setDataContextItems);
     const dataContextItemsRef = useRef(dataContextItems);
     dataContextItemsRef.current = dataContextItems;
     const [imgRect, setImgRect] = useState<PreviewImageRect | null>(null);

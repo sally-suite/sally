@@ -8,7 +8,8 @@ import EndNoteTab from 'chat-list/components/file-list-viewer/endnote-tab';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from 'chat-list/components/ui/tabs';
 import { Button } from 'chat-list/components/ui/button';
 import { cn } from 'chat-list/lib/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
 import { getProjectSourcePlugin } from 'chat-list/project-sources/registry';
 import type { ProjectSourceBuild, ProjectSourceInstance } from 'chat-list/project-sources/types';
@@ -63,7 +64,7 @@ function WikiComposerPickPanel(props: {
 }) {
     const { instance, onDone } = props;
     const { t } = useTranslation(['base']);
-    const { mergeDataContextItems } = useChatState();
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
     const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
 
     const toggleWikiPageSelection = useCallback((pagePath: string) => {
@@ -121,7 +122,8 @@ function EndNoteComposerPickPanel(props: {
     const { instance, onDone } = props;
     const { t } = useTranslation(['base']);
     const { showAlert } = useAlert();
-    const { currentProject, mergeDataContextItems } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
     const projectId = currentProject?.id ?? 0;
 
     const [selectedItems, setSelectedItems] = useState<Map<string, EndNoteItem>>(new Map());
@@ -228,7 +230,8 @@ function ZoteroComposerPickPanel(props: {
     const { instance, onDone } = props;
     const { t } = useTranslation(['base']);
     const { showAlert } = useAlert();
-    const { currentProject, mergeDataContextItems } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
     const projectId = currentProject?.id ?? 0;
 
     const [selectedZoteroItems, setSelectedZoteroItems] = useState<Map<string, ZoteroItem>>(new Map());
@@ -343,7 +346,7 @@ export default function ProjectContentPicker(props: ProjectContentPickerProps) {
         confirmLabel,
     } = props;
     const { t } = useTranslation(['base']);
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { plugins } = useProjectSourcePlugins();
     const build = detectBuild();
 

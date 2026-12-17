@@ -1,12 +1,14 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { chatHomePath } from 'chat-list/utils/chat-project-path';
 
 /** Start a fresh chat and navigate to the project home route. */
 export function useNewChatSession(onAfter?: () => void) {
   const navigate = useNavigate();
-  const { newChat, currentProject } = useChatState();
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const newChat = chatActions.newChat;
 
   return useCallback(() => {
     newChat?.();

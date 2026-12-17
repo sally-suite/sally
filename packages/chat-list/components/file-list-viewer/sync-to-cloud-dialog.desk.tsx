@@ -27,7 +27,7 @@ import {
   SelectValue,
 } from 'chat-list/components/ui/select';
 import { ScrollArea } from 'chat-list/components/ui/scroll-area';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
 import type { IProject } from 'chat-list/types/api/user';
 import type {
@@ -62,7 +62,8 @@ export default function SyncToCloudDialog({
   selectedFolders,
 }: SyncToCloudDialogProps) {
   const { t } = useTranslation(['base']);
-  const { currentProject, projects } = useChatState();
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const projects = useProjectStore((s) => s.projects);
 
   // Remote projects available as sync targets, grouped per enterprise source
   // (project ids may repeat across sources — the select value is a composite key).
