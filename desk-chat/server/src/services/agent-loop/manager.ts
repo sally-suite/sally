@@ -157,3 +157,39 @@ export function isRunning(sessionId: string, userEmail?: string): { running: boo
   }
   return { running: true, runId: entry.handle.runId };
 }
+
+/**
+ * 服务端并发上限：每用户同时在跑的 run 数。0/负数 = 不限制（默认，桌面端
+ * 单用户场景）。通过环境变量 AGENT_LOOP_MAX_CONCURRENT_RUNS_PER_USER 配置，
+ * 服务器部署时可按需收紧。
+ */
+export function getMaxRunsPerUser(): number {
+  const raw = Number(process.env.AGENT_LOOP_MAX_CONCURRENT_RUNS_PER_USER ?? 0);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+}
+
+/** 该用户当前 live run 总数（可排除即将被新 run 取代的同一会话）。 */
+export function countRunningRunsByEmail(email?: string, excludeSessionId?: string): number {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return 0;
+  let count = 0;
+  for (const [sessionId, entry] of runs) {
+    if (entry.settled || sessionId === excludeSessionId) continue;
+    if (entry.userEmail === normalized) count += 1;
+  }
+  return count;
+}
+
+/** 当前实例全部 live runs（会话列表「运行中」标记的批量数据源）。 */
+export function listRunningSessions(userEmail?: string): { sessionId: string; runId: string }[] {
+  const email = normalizeEmail(userEmail);
+  const result: { sessionId: string; runId: string }[] = [];
+  for (const [sessionId, entry] of runs) {
+    if (entry.settled) continue;
+    // 已记录 owner 的 run 只对 owner 可见；无 owner 的（本地 desk）任何人可见
+    if (entry.userEmail && email && entry.userEmail !== email) continue;
+    if (entry.userEmail && !email) continue;
+    result.push({ sessionId, runId: entry.handle.runId });
+  }
+  return result;
+}

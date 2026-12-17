@@ -30,6 +30,11 @@ export interface ShellApprovalCardProps {
   browserUrl?: string;
   /** User types in the page; this step is not executed by the agent. */
   browserSensitive?: boolean;
+  /**
+   * 服务端已结算的决策（approval.decision 事件持久化/回放）：恢复或回放
+   * 的卡片直接显示终态，不再渲染可点击按钮（/respond 已结算）。
+   */
+  decision?: 'allowed' | 'rejected';
 }
 
 type DecisionState = 'waiting' | 'sending' | 'allowed' | 'rejected' | 'failed';
@@ -44,20 +49,23 @@ const riskColor: Record<string, string> = {
 
 export const ShellApprovalCard = ({
   sessionId, runId, callId, toolName, command, cwd, reason, risk, prefixes,
-  browserAction, browserUrl, browserSensitive,
+  browserAction, browserUrl, browserSensitive, decision,
 }: ShellApprovalCardProps) => {
   const isBrowser = toolName.startsWith('browser_');
   const isSensitive = Boolean(browserSensitive);
   const summary = browserAction || command;
   const contextLine = browserUrl || cwd;
-  const [state, setState] = useState<DecisionState>('waiting');
+  // 本地交互状态；服务端已结算的 decision（恢复/回放的卡片）覆盖之，
+  // 已结算的卡不可再点。
+  const [localState, setLocalState] = useState<DecisionState>('waiting');
+  const state: DecisionState = decision === 'allowed' || decision === 'rejected' ? decision : localState;
   const [error, setError] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
 
   const decide = async (decision: 'allow-once' | 'allow-always' | 'allow-run' | 'reject') => {
     if (state !== 'waiting') return;
     setMenuOpen(false);
-    setState('sending');
+    setLocalState('sending');
     try {
       await respondAgentLoop({
         sessionId,
@@ -66,10 +74,10 @@ export const ShellApprovalCard = ({
         content: decision,
         kind: 'approval',
       });
-      setState(decision === 'reject' ? 'rejected' : 'allowed');
+      setLocalState(decision === 'reject' ? 'rejected' : 'allowed');
     } catch (err: any) {
       setError(String(err?.message ?? err));
-      setState('failed');
+      setLocalState('failed');
     }
   };
 

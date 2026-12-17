@@ -95,6 +95,12 @@ export interface IChatMessage {
   files?: File[];
   text?: string;
   card?: React.ReactNode;
+  /**
+   * 服务端持久化的可还原卡片（如审批卡）：仅含 registry 名 + 序列化
+   * props，不含 React 元素。恢复会话时消息列表经 card-registry 重新
+   * 渲染为交互卡（live 卡片消息走 content 里的 React 元素，不用本字段）。
+   */
+  serverCard?: { name: string; data?: any };
   context?: string;
   /** Document workspace: tab that originated this message (P2 thread sync). */
   documentBrowserSessionId?: string;

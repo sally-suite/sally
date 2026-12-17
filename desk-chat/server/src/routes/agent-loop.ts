@@ -9,7 +9,7 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { cancelRun, isRunning, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
+import { cancelRun, isRunning, getMaxRunsPerUser, countRunningRunsByEmail, listRunningSessions, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
 import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
@@ -38,6 +38,14 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       } catch (err: any) {
         console.warn(`[agent-loop] project root resolution failed for project ${body.projectId}: ${err?.message ?? err}`);
       }
+    }
+
+    // 每用户并发 run 上限（默认不限制，见 getMaxRunsPerUser）。同一会话的
+    // 重复发送不受限——新 run 会取代本会话的旧 run。
+    const maxRuns = getMaxRunsPerUser();
+    if (maxRuns > 0 && countRunningRunsByEmail(email, body.sessionId) >= maxRuns) {
+      console.warn(`[agent-loop] run rejected (concurrency limit ${maxRuns}): user=${email ?? '(anonymous)'}`);
+      return reply.code(429).send({ code: 'AGENT_LOOP_CONCURRENCY_LIMIT', error: 'concurrent run limit reached' });
     }
 
     reply.raw.writeHead(200, {
@@ -102,6 +110,13 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       return { code: 403, data: null, message: 'forbidden' };
     }
     return { code: 0, data: isRunning(sessionId, email), message: '' };
+  });
+
+  // GET /api/agent-loop/statuses — 当前用户全部 live runs。会话列表「运行中」
+  // 标记的批量数据源：页面刷新后客户端本地状态 Map 为空，靠它恢复监控视图。
+  fastify.get('/statuses', async (request) => {
+    const email = (request as any).userEmail as string | undefined;
+    return { code: 0, data: listRunningSessions(email), message: '' };
   });
 
   // GET /api/agent-loop/events?sessionId=...[&fromSeq=N] — SSE subscribe to a live run.

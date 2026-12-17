@@ -6,7 +6,8 @@
  * @module components/card-registry
  */
 
-import type React from 'react';
+import React from 'react';
+import { ShellApprovalCard, type ShellApprovalCardProps } from './card-shell-approval';
 
 export type ServerCardComponent = React.ComponentType<{ data: any; title?: string }>;
 
@@ -19,3 +20,12 @@ export function registerServerCard(name: string, component: ServerCardComponent)
 export function getServerCard(name: string): ServerCardComponent | undefined {
   return registry.get(name);
 }
+
+// 服务端持久化的审批卡（session-persist 把 approval.request 事件落库为
+// { type:'card', serverCard:{ name:'shell_approval', data:props } }）：切换
+// 会话/刷新后恢复的消息列表按 serverCard 元数据还原为交互卡。注册放在
+// registry 本身（而非插件入口），保证所有构建入口加载渲染器时即生效。
+// （.ts 文件不能写 JSX，用 createElement。）
+registerServerCard('shell_approval', ({ data }) =>
+  React.createElement(ShellApprovalCard, (data ?? {}) as ShellApprovalCardProps)
+);

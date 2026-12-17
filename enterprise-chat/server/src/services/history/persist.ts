@@ -48,6 +48,11 @@ const toMessageRow = (sessionId: string, m: any, seq: number) => ({
   isDeleted: false,
 });
 
+/** 过滤不可序列化的 live 卡片消息（React 元素内容）；带 serverCard 元数据
+ *  的可还原卡片（如服务端持久化的审批卡）放行——恢复会话时要靠它重新渲染。 */
+const isPersistableMessage = (m: any) =>
+  m && (m.type !== 'card' || m.serverCard);
+
 /** Bulk-create messages; on unique (session_id, msg_id) conflict, refresh the row. */
 const upsertMessageRows = (sessionId: string, rows: any[], transaction?: any) =>
   SessionMessage.bulkCreate(rows, {
@@ -88,7 +93,7 @@ export async function saveSessionRecord(email: string, sessionData: any): Promis
     record.createdAt = existing.getDataValue('createdAt');
   }
 
-  const incomingMessages = (sessionData.messages || []).filter((m: any) => m && m.type !== 'card');
+  const incomingMessages = (sessionData.messages || []).filter(isPersistableMessage);
   const incomingMemory = sessionData.memory || [];
   const hasHeavyPayload = incomingMessages.length > 0 || incomingMemory.length > 0 || sessionData.tree;
 
@@ -158,7 +163,7 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
     record.createdAt = existing.getDataValue('createdAt');
   }
 
-  const messages = (sessionData.messages || []).filter((m: any) => m && m.type !== 'card');
+  const messages = (sessionData.messages || []).filter(isPersistableMessage);
   const memory = sessionData.memory || [];
 
   await sequelize.transaction(async (t) => {
@@ -197,7 +202,7 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
 
 /** Append/upsert messages, merge by client `_id`; appends after the last seq. */
 export async function upsertSessionMessages(email: string, sessionId: string, incoming: any[]): Promise<PersistResult> {
-  const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
+  const list = (incoming || []).filter(isPersistableMessage);
   if (!list.length) {
     return { code: 0, data: { sessionId }, message: 'Messages upserted' };
   }

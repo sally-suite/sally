@@ -8,6 +8,7 @@ import Tooltip from '../tooltip';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
 import { getSessionsPaginated, deleteSession, saveSession } from 'chat-list/service/session';
+import { useSessionRunningIndicator } from 'chat-list/hook/useSessionRunningIndicator';
 import { Session } from 'chat-list/service/db';
 import imageStore from 'chat-list/utils/image';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +57,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);
+    // 会话「运行中」标记：本地 per-session 实时状态优先，服务端 /statuses
+    // 快照兜底（页面刷新后本地 Map 为空），详见 hook 内说明。
+    const isSessionRunning = useSessionRunningIndicator(plugin?.conversationId);
 
     // Create Project States
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -334,6 +338,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                         )}
                                     >
                                         <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5" />
+                                        {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后） */}
+                                        {isSessionRunning(sess.id) && (
+                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0 mt-0.5" />
+                                        )}
                                         <span className="truncate flex-1 leading-tight">{firstMessage}</span>
                                         <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
                                             <button

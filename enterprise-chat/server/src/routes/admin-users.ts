@@ -6,6 +6,7 @@ import SessionMessage from '../models/session_messages';
 import Models from '../models/user_models';
 import Providers from '../models/user_providers';
 import { findUserByEmail, createUserWithPassword, hashPassword } from '../service/local-auth';
+import { getGlobalRunStats } from '../services/agent-loop/manager';
 
 /**
  * Admin user-management + stats routes. Registered inside the admin plugin so
@@ -98,17 +99,18 @@ export async function registerAdminUserRoutes(fastify: FastifyInstance) {
 
   // GET /api/admin/stats
   fastify.get('/stats', async () => {
-    const [users, admins, sessions, messages, models, providers] = await Promise.all([
+    const [users, admins, sessions, messages, models, providers, runStats] = await Promise.all([
       User.count(),
       User.count({ where: { isAdmin: true } }),
       Session.count(),
       SessionMessage.count(),
       Models.count(),
       Providers.count(),
+      getGlobalRunStats(),
     ]);
     return {
       code: 0,
-      data: { users, admins, sessions, messages, models, providers },
+      data: { users, admins, sessions, messages, models, providers, ...runStats },
       message: '',
     };
   });

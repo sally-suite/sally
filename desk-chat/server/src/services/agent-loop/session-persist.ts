@@ -52,6 +52,12 @@ type PersistMessage = {
     calls: number;
     cacheReadTokens?: number;
   };
+  /**
+   * 可还原的服务端卡片（如审批卡）：服务端只持久化序列化数据（registry
+   * 名 + props），前端恢复会话时经 card-registry 重新渲染为交互卡。live
+   * 卡片消息带 React 元素、不可序列化，不走这里。
+   */
+  serverCard?: { name: string; data?: Record<string, unknown> };
 };
 
 /** One-line summary of tool arguments for the collapsed tool row. */
@@ -296,6 +302,58 @@ export class SessionPersister {
           this.toolLog[idx] += ` → ${p.isError ? 'ERROR' : 'ok'}: ${String(p.content ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
         }
         this.scheduleFlush();
+        break;
+      }
+      case 'approval.request': {
+        const p: any = event.payload ?? {};
+        const callId = String(p.callId ?? '');
+        if (!callId) break;
+        // 审批卡持久化（serverCard 元数据 + 可序列化 props）：切换会话/
+        // 刷新后恢复的会话经 card-registry 还原为交互卡——run 此刻可能仍
+        // 暂停等待 /respond，用户必须还能点。_id 与前端 live 渲染一致
+        // （approval-<callId>），重入全量回放按 id 幂等去重。
+        this.makeMessage({
+          _id: `approval-${callId}`,
+          type: 'card',
+          content: '',
+          serverCard: {
+            name: 'shell_approval',
+            data: {
+              sessionId: event.sessionId,
+              runId: event.runId,
+              callId,
+              toolName: String(p.tool ?? 'shell'),
+              command: String(p.command ?? ''),
+              cwd: String(p.cwd ?? ''),
+              reason: String(p.reason ?? ''),
+              risk: String(p.risk ?? ''),
+              prefixes: Array.isArray(p.prefixes) ? p.prefixes.map((x: any) => String(x)) : [],
+              browserAction: typeof p.browserAction === 'string' ? p.browserAction : undefined,
+              browserUrl: typeof p.browserUrl === 'string' ? p.browserUrl : undefined,
+              browserSensitive: p.browserSensitive === true,
+            },
+          },
+          role: 'assistant',
+          position: 'left',
+          from: { name: 'Sally' },
+        });
+        this.scheduleFlush();
+        break;
+      }
+      case 'approval.decision': {
+        const p: any = event.payload ?? {};
+        const msg = this.byId.get(`approval-${String(p.callId ?? '')}`);
+        if (msg?.serverCard) {
+          // 决策结果写回卡片数据：恢复的视图直接显示已批准/已拒绝终态，
+          // 不再渲染可点击按钮（/respond 已结算，重复点击无效）。超时与
+          // abort 也走本事件（normalize 为 reject），卡片终态不会缺失。
+          msg.serverCard.data = {
+            ...msg.serverCard.data,
+            decision: p.decision === 'reject' ? 'rejected' : 'allowed',
+          };
+          this.dirty = true;
+          this.scheduleFlush();
+        }
         break;
       }
       case 'ui.card': {

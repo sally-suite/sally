@@ -9,7 +9,7 @@
  */
 
 import { FastifyInstance } from 'fastify';
-import { cancelRunAnywhere, isRunning, isRunningAnywhere, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
+import { cancelRunAnywhere, countRunningRunsGlobal, getMaxRunsPerUser, isRunning, isRunningAnywhere, listRunningSessionsGlobal, startRun, subscribe, verifyRunAccess, verifySessionAccess } from '../services/agent-loop/manager';
 import { assertAgentLoopSessionAccess } from '../services/agent-loop/session-access';
 import { settleFrontendRequest } from '../services/agent-loop/pending';
 import * as runBus from '../services/agent-loop/run-bus';
@@ -56,6 +56,19 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
         data: null,
         message: err?.message ?? 'Failed to resolve project directory',
       });
+    }
+
+    // 每用户并发 run 上限（默认不限制，见 getMaxRunsPerUser）。同一会话的
+    // 重复发送不受限——新 run 会取代本会话的旧 run。
+    // 多实例部署下经 run-bus 汇总全局计数（配置 REDIS_URL 时）；未配置或
+    // Redis 故障时回落本实例计数（scope='local'）。
+    const maxRuns = getMaxRunsPerUser();
+    if (maxRuns > 0) {
+      const running = await countRunningRunsGlobal(email, body.sessionId);
+      if (running.byUser >= maxRuns) {
+        console.warn(`[agent-loop] run rejected (concurrency limit ${maxRuns}, scope=${running.scope}, byUser=${running.byUser}): user=${email}`);
+        return reply.code(429).send({ code: 'AGENT_LOOP_CONCURRENCY_LIMIT', error: 'concurrent run limit reached' });
+      }
     }
 
     reply.raw.writeHead(200, {
@@ -128,6 +141,16 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       return reply.code(403).send({ code: 403, data: null, message: 'forbidden' });
     }
     return { code: 0, data: await isRunningAnywhere(sessionId, email), message: '' };
+  });
+
+  // GET /api/agent-loop/statuses — 当前用户全部 live runs。会话列表「运行中」
+  // 标记的批量数据源。多实例部署下经 run-bus 聚合全局；Redis 不可用时回落本实例。
+  fastify.get('/statuses', async (request, reply) => {
+    const email = (request as any).userEmail as string | undefined;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    return { code: 0, data: await listRunningSessionsGlobal(email), message: '' };
   });
 
   // GET /api/agent-loop/events?sessionId=...[&fromSeq=N] — SSE subscribe to a live run.

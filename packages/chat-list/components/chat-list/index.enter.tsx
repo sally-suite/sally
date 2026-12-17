@@ -8,6 +8,7 @@ import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
 import { ChatContext } from '../../store/chatContext';
 import Bubble from 'chat-list/components/bubble';
+import { getServerCard } from 'chat-list/components/card-registry';
 
 import { buildChatMessage } from 'chat-list/utils';
 import { stopChatAgent } from 'chat-list/utils/chat-agent';
@@ -141,7 +142,16 @@ const App = (props: IChatListProps) => {
     }
 
     if (type === 'card' && !thinkingPayloadFromMessage(msg)) {
-      contentNode = <Bubble className="bubble" type="card" content={card || content} />;
+      // 服务端持久化卡片（审批卡等）：按 serverCard 元数据经 card-registry
+      // 还原为交互卡（切换会话/刷新后恢复）；live 卡片仍走 content 渲染。
+      const ServerCard = msg.serverCard ? getServerCard(msg.serverCard.name) : undefined;
+      contentNode = ServerCard ? (
+        <Bubble className="bubble" type="card">
+          <ServerCard data={msg.serverCard.data} />
+        </Bubble>
+      ) : (
+        <Bubble className="bubble" type="card" content={card || content} />
+      );
     }
 
     if (type === 'text') {

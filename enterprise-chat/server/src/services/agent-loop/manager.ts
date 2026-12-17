@@ -195,6 +195,117 @@ export async function isRunningAnywhere(sessionId: string, userEmail?: string): 
 }
 
 /**
+ * 服务端并发上限：每用户同时在跑的 run 数。0/负数 = 不限制（默认）。
+ * 通过环境变量 AGENT_LOOP_MAX_CONCURRENT_RUNS_PER_USER 配置。
+ */
+export function getMaxRunsPerUser(): number {
+  const raw = Number(process.env.AGENT_LOOP_MAX_CONCURRENT_RUNS_PER_USER ?? 0);
+  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 0;
+}
+
+/** 该用户在本实例的 live run 总数（可排除即将被新 run 取代的同一会话）。 */
+export function countRunningRunsByEmail(email?: string, excludeSessionId?: string): number {
+  const normalized = normalizeEmail(email);
+  if (!normalized) return 0;
+  let count = 0;
+  for (const [sessionId, entry] of runs) {
+    if (entry.settled || sessionId === excludeSessionId) continue;
+    if (entry.userEmail === normalized) count += 1;
+  }
+  return count;
+}
+
+/** 本实例全部 live runs（会话列表「运行中」标记的批量数据源）。 */
+export function listRunningSessions(userEmail?: string): { sessionId: string; runId: string }[] {
+  const email = normalizeEmail(userEmail);
+  const result: { sessionId: string; runId: string }[] = [];
+  for (const [sessionId, entry] of runs) {
+    if (entry.settled) continue;
+    if (entry.userEmail && email && entry.userEmail !== email) continue;
+    if (entry.userEmail && !email) continue;
+    result.push({ sessionId, runId: entry.handle.runId });
+  }
+  return result;
+}
+
+/** 本实例 live run 总数（可排除指定会话）。 */
+function countLocalRunningRuns(excludeSessionId?: string): number {
+  let count = 0;
+  for (const [sessionId, entry] of runs) {
+    if (entry.settled || sessionId === excludeSessionId) continue;
+    count += 1;
+  }
+  return count;
+}
+
+/** 全局（跨实例）live runs：本实例 ∪ Redis 索引，按 sessionId 去重；Redis 不可用时回落本实例。 */
+export async function listRunningSessionsGlobal(userEmail?: string): Promise<{ sessionId: string; runId: string }[]> {
+  const local = listRunningSessions(userEmail);
+  if (!runBus.busEnabled()) return local;
+  const globalRuns = await runBus.listGlobalRuns();
+  if (!globalRuns) return local;
+  const email = normalizeEmail(userEmail)?.toLowerCase();
+  const merged = new Map<string, string>();
+  for (const r of globalRuns) {
+    const recEmail = r.email?.trim().toLowerCase();
+    if (recEmail && email && recEmail !== email) continue;
+    if (recEmail && !email) continue;
+    merged.set(r.sessionId, r.runId);
+  }
+  // 本地记录优先（本实例状态最新）
+  for (const r of local) merged.set(r.sessionId, r.runId);
+  return [...merged.entries()].map(([sessionId, runId]) => ({ sessionId, runId }));
+}
+
+/**
+ * 全局（跨实例）在跑数量。Redis 不可用/未配置时回落本实例并返回 scope='local'。
+ * excludeSessionId 用于"同一会话的新 run 取代旧 run"时排除自身会话。
+ */
+export async function countRunningRunsGlobal(
+  email?: string,
+  excludeSessionId?: string,
+): Promise<{ total: number; byUser: number; scope: 'global' | 'local' }> {
+  const localFallback = () => ({
+    total: countLocalRunningRuns(excludeSessionId),
+    byUser: countRunningRunsByEmail(email, excludeSessionId),
+    scope: 'local' as const,
+  });
+  if (!runBus.busEnabled()) return localFallback();
+  const global = await runBus.countGlobalRuns(email);
+  if (!global) return localFallback();
+  let total = global.total;
+  let byUser = global.byUser;
+  if (excludeSessionId) {
+    const existing = await runBus.lookupRun(excludeSessionId, email);
+    if (existing) {
+      total = Math.max(0, total - 1);
+      byUser = Math.max(0, byUser - 1);
+    }
+  }
+  return { total, byUser, scope: 'global' };
+}
+
+/** 管理端统计：全局在跑 run 数、活跃实例数，以及口径（global/local）。 */
+export async function getGlobalRunStats(): Promise<{
+  runningRuns: number;
+  runningInstances: number;
+  runtimeScope: 'global' | 'local';
+}> {
+  if (runBus.busEnabled()) {
+    const globalRuns = await runBus.listGlobalRuns();
+    if (globalRuns) {
+      return {
+        runningRuns: globalRuns.length,
+        runningInstances: new Set(globalRuns.map((r) => r.instanceId)).size,
+        runtimeScope: 'global',
+      };
+    }
+  }
+  const local = countLocalRunningRuns();
+  return { runningRuns: local, runningInstances: local > 0 ? 1 : 0, runtimeScope: 'local' };
+}
+
+/**
  * Cancel locally when possible; otherwise ask the owner instance (via run bus)
  * to cancel. Returns true when the cancel was accepted or delegated.
  */

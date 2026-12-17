@@ -277,9 +277,18 @@ export class Request {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, restConfig);
 
       try {
-        const { parseChunk, ...rest } = mergedConfig as any;
+        const { parseChunk, signal: externalSignal, ...rest } = mergedConfig as any;
         const controller = new AbortController();
-        window.abort = () => controller.abort();
+        // 调用方传入的 signal（如 per-session 的 runSignal）与本请求的控制器
+        // 桥接：外部 abort 时本请求跟着中止。此类调用方自行管理中止，不再
+        // 注册全局 window.abort——否则并行 run 下其他插件/会话的 legacy stop
+        // 会经 window.abort 误杀这条流（window.abort 指向最近一次注册的流）。
+        if (externalSignal) {
+          if (externalSignal.aborted) controller.abort();
+          else externalSignal.addEventListener('abort', () => controller.abort(), { once: true });
+        } else {
+          window.abort = () => controller.abort();
+        }
 
         const response = await fetch(fullUrl, {
           ...rest,

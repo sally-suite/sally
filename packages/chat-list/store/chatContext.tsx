@@ -52,6 +52,7 @@ import imageStore from 'chat-list/utils/image';
 import { initDB, saveSession } from 'chat-list/service/session';
 import NewChatConfirm from 'chat-list/components/new-chat-confirm';
 import { cancelAgentLoopRun, getAgentLoopStatus } from 'chat-list/service/agent-loop';
+import { getAgentRunState, isSessionRunning, removeAgentRunState, updateAgentRunState } from 'chat-list/store/agent-run-state';
 import { getDocInfo } from 'chat-list/service/doc-info';
 import { createThinkingMessageHandle } from 'chat-list/utils/structured-message';
 import { MCPRegistry } from 'chat-list/mcp';
@@ -402,12 +403,12 @@ const ChatProvider = ({
         plg.memory = [];
         plg.conversationId = newId;
         (plg as any).stopped = false;
-        // sally-chat: clear server-run flags so a new session is not stuck on "still running"
-        if (!keepServerRun) {
-          (plg as any).serverRunInFlight = false;
-          (plg as any).serverRunCancelled = false;
-        }
       });
+      // terminate：原会话的 run 已被取消，清掉其运行状态条目（会话列表
+      // 「运行中」标记立即消失）；background：保留条目，后台 run 继续被监控。
+      if (!keepServerRun && prevSessionId) {
+        removeAgentRunState(prevSessionId);
+      }
       plugin.memory = [];
       plugin.conversationId = newId;
       setTasks([]);
@@ -425,7 +426,9 @@ const ChatProvider = ({
   const newChat = () => {
     // Three-way confirm (design doc §5.2) only when something is actually
     // running; an idle conversation can switch unconditionally.
-    const running = status !== 'done' || Boolean((plugin as any)?.serverRunInFlight);
+    // 并行 run：只看「当前会话」是否有 live run（per-session Map），
+    // 其他会话后台运行不影响这里。
+    const running = status !== 'done' || isSessionRunning(pluginRef.current?.conversationId ?? plugin?.conversationId);
     if (running) {
       setNewChatPromptOpen(true);
       return;
@@ -822,13 +825,44 @@ const ChatProvider = ({
   // alive must therefore resubscribe (GET /agent-loop/events) instead of
   // rendering a dead chat. newChat cancels first, so a run the user just left
   // is never resurrected here.
+  //
+  // 并行 run：全局 status/typing 是「当前会话」运行状态的视图。切换会话时
+  // 先按 per-session 状态 Map（store/agent-run-state）同步视图——本地有实时
+  // 状态的会话直接应用、无需 attach；没有的再探测服务端兜底（页面刷新后
+  // Map 为空、或后台 run 刚结束的场景）。这样切到空闲会话时提交按钮恢复
+  // 可点，切回运行中的会话则正确显示停止按钮。
   useEffect(() => {
     const sessionId = plugin?.conversationId;
-    if (!sessionId || !plugin?.resumeServerRun) return;
+    if (!sessionId) return;
+    // 先清掉上一会话残留的 typing 气泡与 ref：restore 路径不会复位它们，
+    // 不清会让下一会话的 typing 气泡因 ref 已置位而永远不出现。
+    setTyping(false);
+    const runState = getAgentRunState(sessionId);
+    if (runState?.running) {
+      setStatus(runState.status === 'done' ? 'typing' : runState.status);
+      setAgentActivity(runState.activity ?? null);
+      if (runState.typing) setTyping(true);
+      if (runState.attached) return;
+      // running 但 attached=false（后台续连耗尽 / 流死亡）：本实例没有
+      // 活跃流在喂数据，视图只是暂显，走下方探测重连。
+    } else {
+      setStatus('done');
+      setAgentActivity(null);
+    }
+    if (!plugin?.resumeServerRun) return;
     let cancelled = false;
     (async () => {
       const status = await getAgentLoopStatus(sessionId);
-      if (cancelled || !status.running) return;
+      if (cancelled) return;
+      if (status.running !== true) {
+        // Map 残留失真（断网期间 run 已结束等）：按服务端实况校正视图
+        if (getAgentRunState(sessionId)?.running) {
+          updateAgentRunState(sessionId, { running: false, attached: false, status: 'done', activity: null, typing: false });
+          setStatus('done');
+          setAgentActivity(null);
+        }
+        return;
+      }
       await plugin.resumeServerRun?.();
     })();
     return () => {
@@ -1066,19 +1100,35 @@ const ChatProvider = ({
   }, [tasks]);
 
   const prevStatusRef = useRef<IChatStatus>(status);
+  const prevConversationIdRef = useRef<string | undefined>(plugin?.conversationId);
+  // 当前全局 status 所属的会话：用于把「非 done → done」的保存归属到正确的会话。
+  const statusConversationIdRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
+    const conversationId = plugin?.conversationId;
+    const prevConversationId = prevConversationIdRef.current;
+    prevConversationIdRef.current = conversationId;
     const prev = prevStatusRef.current;
     prevStatusRef.current = status;
 
-    // Only save when status transitions from non-done to done
-    // This prevents restore/messages changes from triggering a save
-    if (prev !== 'done' && status === 'done') {
-      if (messages.length > 0) {
+    // 会话切换时（restoreSession 先改写 conversationId，再异步恢复目标会话的
+    // messages/tree），此刻的 status 仍是旧会话的残留，不参与保存判断。否则
+    // 切换副作用把 status 置为 done 时，会把旧会话（可能仍在运行）的消息按
+    // 新会话 id 写库，表现为把执行中的会话复制到了刚切换的会话上。
+    if (prevConversationId !== conversationId) return;
+
+    if (status !== 'done') {
+      statusConversationIdRef.current = conversationId;
+      return;
+    }
+    if (prev !== 'done') {
+      // 仅当结束的 run 属于当前会话时才保存
+      if (statusConversationIdRef.current === conversationId && messages.length > 0) {
         saveChatHistory();
       }
+      statusConversationIdRef.current = undefined;
     }
-  }, [status]);
+  }, [status, plugin?.conversationId]);
 
   // MCP Connection Effect (HTTP JSON-RPC)
   useEffect(() => {

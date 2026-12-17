@@ -23,6 +23,7 @@ import {
     ChevronLeft,
 } from 'lucide-react';
 import { Input } from 'chat-list/components/ui/input';
+import { useSessionRunningIndicator } from 'chat-list/hook/useSessionRunningIndicator';
 import { Alert, AlertDescription } from 'chat-list/components/ui/alert';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { Sheet, SheetContent, SheetTrigger } from 'chat-list/components/ui/sheet';
@@ -80,6 +81,9 @@ export default function SessionList({ trigger }: ISessionListProps) {
     const [page, setPage] = useState(0);
     const [agentMap, setAgentMap] = useState<Record<string, IChatPlugin>>({});
     const [searchValue, setSearchValue] = useState('');
+    // 会话「运行中」标记：本地 per-session 实时状态优先，服务端 /statuses
+    // 快照兜底（页面刷新后本地 Map 为空）；仅在面板展开时启用。
+    const isSessionRunning = useSessionRunningIndicator(undefined, open);
 
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore(
         'sally-chat-history-tip',
@@ -275,6 +279,13 @@ export default function SessionList({ trigger }: ISessionListProps) {
                         <span className="text-xs font-medium text-gray-600 dark:text-muted-foreground truncate">
                             {agent?.name ?? session.agent}
                         </span>
+                        {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后） */}
+                        {isSessionRunning(session.id) && (
+                            <span
+                                className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"
+                                title={t('common.running', 'Running')}
+                            />
+                        )}
                     </div>
                     <span className="text-[10px] text-gray-400 dark:text-gray-500 shrink-0">{session.model}</span>
                 </div>

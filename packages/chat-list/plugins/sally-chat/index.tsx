@@ -6,7 +6,8 @@ import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 // import CardTools from 'chat-list/components/card-tools';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
-import { runAgentLoop, cancelAgentLoopRun, attachAgentLoopWithReconnect, getAgentLoopStatus, type AgentEvent } from 'chat-list/service/agent-loop';
+import { runAgentLoop, cancelAgentLoopRun, attachAgentLoopWithReconnect, getAgentLoopStatus, reconcileAgentRunState, waitForOnline, resetAgentLoopSeq, type AgentEvent } from 'chat-list/service/agent-loop';
+import { updateAgentRunState, getAgentRunState, isSessionRunning } from 'chat-list/store/agent-run-state';
 import { serializeTree } from 'chat-list/utils/tree';
 import { getModel, getProvider } from 'chat-list/local/local';
 import type { TokenUsage } from 'chat-list/types/message';
@@ -20,6 +21,16 @@ import {
   dispatchBrowserAgentNavigate,
 } from 'chat-list/project-sources/plugins/browser/browser-navigate-host';
 import i18n from 'chat-list/locales/i18n';
+
+/**
+ * ⚠️ 对称双写警告：本文件（CDN/Web 构建，class Start 独立实现）与
+ * plugins/sally-chat/server-agent-loop-ui.tsx（desk/enter/mobile 构建的
+ * SallyServerAgentLoop 基类）各持一份 server agent loop 的运行逻辑
+ * （runServerAgentLoop / resumeAfterStreamEnd / stop / 状态双写等）。
+ * 修改任一侧的运行时行为时，必须对称修改另一侧，否则两条构建链路行为
+ * 漂移（如 desk 侧的 browser_close 处理在 CDN 侧不存在）。彻底收敛需抽
+ * 共享模块，作为独立重构任务处理。
+ */
 
 // Server-pushed UI cards (ui.card events). Register new cards here as
 // server-side tools adopt ui.showCard.
@@ -90,10 +101,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   tools: any[] = ['run_cli', 'wiki', 'markdown_to_word', 'create_slide', 'file_read', 'file_write', 'file_insert', 'file_replace', 'file_delete', 'file_mkdir', 'file_grep', 'file_map', 'analyze_image', 'pdf_to_image'];
   agents: any[] = ['vision'];
   initialize = false;
-  /** True while the server-side agent loop is running for this conversation (one live run per session). */
-  serverRunInFlight = false;
-  /** True between a user-initiated stop and the next run start; suppresses legacy-loop fallback. */
-  serverRunCancelled = false;
+  /**
+   * 每会话独立的 SSE 中止控制器：并行 run（多会话同时跑）时 stop 只掐掉
+   * 当前会话的流，不误伤其他会话的后台连接。运行中/取消等状态统一存
+   * store/agent-run-state（按 sessionId），不再用实例级布尔字段。
+   */
+  abortControllerBySession = new Map<string, AbortController>();
 
   /** Stable session id shared by runs, cancel and trace replay. */
   getServerSessionId = (): string => {
@@ -108,7 +121,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   };
   onReceive = async (message: IChatMessage) => {
     console.log('[sally-chat] onReceive', message);
-    const { setTyping, plugins, showMessage, appendMsg, updateMsg, setStatus } = this.context;
+    const { setTyping, plugins, showMessage, appendMsg, updateMsg } = this.context;
     // const text = message.content as string;
     // no plugin ,chat with GPT
     setTyping(true);
@@ -120,11 +133,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // ── Server-side agent loop (DeepSeek Harness port, opt-in) ──
     if (useServerAgentLoop()) {
       const text = String(message.content).trim().toLowerCase();
+      // 发送瞬间定格会话 id：后续 conversationId 可能被会话切换改写，Map 写入
+      // 必须始终落在本 run 自己的会话上。
+      const sessionId = this.getServerSessionId();
 
       // One live run per session: reject concurrent sends, allow "stop" to cancel.
-      if (this.serverRunInFlight) {
+      // 并行 run：只在「本会话」已有 live run 时拦截；其他会话在跑不影响这里。
+      if (isSessionRunning(sessionId)) {
         if (text === 'stop' || text === '停止') {
-          this.serverRunCancelled = true;
+          updateAgentRunState(sessionId, { cancelled: true });
           await this.cancelServerAgentLoop();
           appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.cancelled', 'Agent run cancelled.'), 'text'));
         } else {
@@ -134,8 +151,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
 
       try {
-        this.serverRunInFlight = true;
-        this.serverRunCancelled = false;
         // 复位基类停止标志（上一轮 stop 设置的），本次运行视为新运行
         this.stopped = false;
         await this.runServerAgentLoop(message);
@@ -143,19 +158,28 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       } catch (error) {
         // User-initiated stop (UI button or window.abort): the server run was
         // cancelled via /cancel; nothing else to do.
-        if ((error as any)?.name === 'AbortError' || this.serverRunCancelled) {
+        if ((error as any)?.name === 'AbortError' || getAgentRunState(sessionId)?.cancelled) {
           console.log('[sally-chat] server run aborted by user');
+          return;
+        }
+        // 429 并发上限（服务端可配置的每用户并行 run 数）：限流提示而非 run 失败。
+        if ((error as any)?.code === 429) {
+          console.warn('[sally-chat] server run rejected: concurrency limit');
+          appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.concurrency_limit', 'Concurrent run limit reached. Wait for a running task to finish.'), 'text'));
           return;
         }
         // Debug mode: never fall back to the frontend loop — surface the
         // failure instead so server-side issues are not masked.
         console.error('[sally-chat] server agent loop failed', error);
-        appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.run_failed', `Server agent loop failed: ${String((error as any)?.message ?? error)}`), 'text'));
+        // 会话守卫：后台 run 失败时用户可能已切到其他会话，错误卡只能落到
+        // 本 run 自己的会话；切走后服务端的 error 事件已持久化，重新进入
+        // 会话可见，不往当前会话的消息列表里塞别人的错误。
+        if (this.getServerSessionId() === sessionId) {
+          appendMsg(this.buildChatMessage(i18n.t('agent:agent_loop.run_failed', `Server agent loop failed: ${String((error as any)?.message ?? error)}`), 'text'));
+        }
+        // 用服务端实况校正监控状态（覆盖 run 未及进入 try 就抛错的极端路径）
+        void reconcileAgentRunState(sessionId);
         return;
-      } finally {
-        this.serverRunInFlight = false;
-        setTyping(false);
-        setStatus?.('done');
       }
     }
 
@@ -171,26 +195,35 @@ export class Start extends ChatPluginBase implements IChatPlugin {
    * `super.stop()` compiles to undefined here; the base body is inlined below.
    */
   stop = () => {
-    if (this.serverRunInFlight) {
-      this.serverRunCancelled = true;
+    const sessionId = this.getServerSessionId();
+    const hasServerRun = isSessionRunning(sessionId);
+    if (hasServerRun) {
+      updateAgentRunState(sessionId, { cancelled: true });
       // Fire-and-forget: POST /agent-loop/cancel aborts the loop's AbortController.
       this.cancelServerAgentLoop().catch((error) => {
         console.warn('[sally-chat] server run cancel failed', error);
       });
     }
-    // ── base stop body (ChatPluginBase.stop, inlined) ──
-    if (window.abort) {
-      window.abort();
-    }
-    if (this.abort) {
-      this.abort();
-    }
     // 任务级中止（与 ChatPluginBase.stop 保持一致）
     this.stopped = true;
-    try {
-      this.abortController?.abort();
-    } catch (e) {
-      // ignore
+    if (hasServerRun) {
+      // server run：中止只精确作用于本会话的控制器（runSignal 已由
+      // request 层桥接到 SSE fetch）。legacy 全局中止（window.abort /
+      // this.abort / this.abortController）在并行 run 下指向「最近一次
+      // 创建」的控制器——可能是其他会话的后台流，会误杀，必须跳过。
+      try {
+        this.abortControllerBySession.get(sessionId)?.abort();
+      } catch (e) {
+        // ignore
+      }
+    } else {
+      // ── base stop body（ChatPluginBase.stop 内联；legacy 前端循环场景）──
+      if (window.abort) {
+        window.abort();
+      }
+      if (this.abort) {
+        this.abort();
+      }
     }
     if (this._typingTimer) {
       clearTimeout(this._typingTimer);
@@ -212,18 +245,34 @@ export class Start extends ChatPluginBase implements IChatPlugin {
   runServerAgentLoop = async (message: IChatMessage, opts: { attach?: boolean; runId?: string } = {}) => {
     const { setTyping, setStatus, appendMsg, updateMsg, chat, showMessage, model: ctxModel, provider: ctxProvider } = this.context;
     const attaching = opts.attach === true;
-    // 每轮一个 AbortController（基类 startRun 新建并作废上一轮的）：stop 按钮
-    // 走 this.abortController.abort()，只有把它的 signal 接到 SSE fetch 上，
-    // 停止才真正掐掉这条流——否则只是服务端 /cancel 后本地继续读残帧。
-    this.startRun();
-    const runSignal = this.abortController?.signal;
-    setTyping(true);
-    setStatus('typing');
-
     // ── 防串会话守卫：newChat/会话切换后，旧 run 的残存 SSE 事件
     //    不得写入新会话的消息列表和 memory ──
     const convIdAtStart = this.conversationId;
-    const isStaleRun = () => this.serverRunCancelled || this.conversationId !== convIdAtStart;
+    // 每会话一个 AbortController：不再走基类 startRun（它会作废上一轮控制
+    // 器，并行 run 时那可能是其他会话的后台流）。runSignal 已接入 SSE fetch
+    // （service/agent-loop → utils/request），stop/切换都能真正掐掉本会话的流。
+    this.abortControllerBySession.get(convIdAtStart)?.abort();
+    const controller = new AbortController();
+    this.abortControllerBySession.set(convIdAtStart, controller);
+    // 基类字段同步指向最新控制器，遗留路径（消息发送等读 abortSignal）不受影响
+    this.abortController = controller;
+    this.runToken += 1;
+    this.stopped = false;
+    const runSignal = controller.signal;
+
+    // 运行状态双写：per-session Map 永远写（后台会话也保持实时，供会话列表
+    // 监控），全局 UI 仅当本 run 的会话仍是当前会话时才更新——并行 run 时
+    // 互不干扰。
+    const syncRunState = (patch: { running?: boolean; attached?: boolean; status?: 'typing' | 'processing' | 'done'; activity?: string | null; typing?: boolean; cancelled?: boolean }) => {
+      updateAgentRunState(convIdAtStart, patch);
+      if (isStaleRun()) return;
+      if (patch.status !== undefined) setStatus?.(patch.status);
+      if (patch.typing !== undefined) setTyping(patch.typing);
+    };
+
+    const isStaleRun = () => getAgentRunState(convIdAtStart)?.cancelled === true || this.conversationId !== convIdAtStart;
+
+    syncRunState({ running: true, attached: true, cancelled: false, status: 'typing', typing: true });
     const guardedAppend = (msg: IChatMessage) => {
       if (isStaleRun()) return;
       appendMsg(msg);
@@ -244,9 +293,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // step.start / tool.result restore it; setTyping(true) is a no-op when
     // already visible, so repeated calls are safe.
     const showTyping = () => {
-      if (isStaleRun()) return;
-      setTyping(true);
-      setStatus?.('typing');
+      syncRunState({ status: 'typing', typing: true });
     };
 
     // Resolve model/provider the same way service/message.desk.ts does:
@@ -343,7 +390,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       notice(i18n.t('agent:agent_loop.max_steps_notice', 'Reached the per-task step limit; above is a summary of the progress so far.') + `\n<mdflow>?[${label}//continue]`, msgId);
     };
 
+    // 终态标记 + 本 run 的 runId：run 模式断线兜底靠它们判断流结束是否伴随
+    // loop.done/error（未收到终态事件时探测 /status 转续传），以及本 run
+    // 是否已被其他端的更新 run 取代（与 status.runId 比对）。
+    let sawTerminal = false;
+    let liveRunId = '';
     const onEvent = (event: AgentEvent) => {
+      if (event.type === 'run' && event.payload?.runId) liveRunId = String(event.payload.runId);
+      if (event.type === 'loop.done' || event.type === 'error') sawTerminal = true;
       switch (event.type) {
         case 'step.start':
           // Waiting on the model again (first call or after tool results).
@@ -507,6 +561,121 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
     };
 
+    // 断线重连提示气泡：attach 恢复与 run 模式断线兜底共用，同一气泡原地
+    // 更新，避免每次重连都新增一条。
+    let reconnectMsgId = '';
+    let reconnectRestored = false;
+    const setReconnectNotice = (key: string, fallback: string) => {
+      const built = this.buildChatMessage(i18n.t(`agent:agent_loop.${key}`, fallback), 'text') as any;
+      if (!reconnectMsgId) {
+        reconnectMsgId = built._id;
+        guardedAppend(built);
+      } else {
+        guardedUpdate(reconnectMsgId, { ...built, _id: reconnectMsgId });
+      }
+    };
+    const onAttachEvent = (event: AgentEvent) => {
+      if (reconnectMsgId && !reconnectRestored) {
+        reconnectRestored = true;
+        setReconnectNotice('reconnected', 'Connection restored, resuming…');
+      }
+      onEvent(event);
+    };
+
+    /**
+     * run 模式断线兜底：主连接流结束（干净 resolve 或抛错）但没收到
+     * loop.done 时调用。连接被掐（切后台 / 锁屏 / 代理空闲超时）≠ run 结束
+     * ——探测 /status，服务端仍在跑就按 seq 游标转 attach 续传：
+     * - 用户还在本会话：带重连提示气泡续传到 loop.done/error，用户无感；
+     * - 用户已切走（isStaleRun）：后台静默续连——UI 写入被 isStaleRun 拦掉，
+     *   事件照常推进 seq 游标与 per-session Map，用户切回时无缝衔接；
+     *   否则「Map 标记 running 但流已死」会让重入会话没有任何恢复路径。
+     * 返回 true 表示兜底已接管终态（续传到 loop.done/error，或后台续连已
+     * 结束并按服务端实况校正），调用方不再按连接错误结算。
+     */
+    const resumeAfterStreamEnd = async (): Promise<boolean> => {
+      if (sawTerminal || runSignal?.aborted) {
+        if (isStaleRun()) void reconcileAgentRunState(convIdAtStart);
+        return false;
+      }
+      // 离线时 getAgentLoopStatus 会把 fetch 失败吞成 running:false，与「run
+      // 已结束」不可区分——先等网络恢复再探测，否则移动端锁屏（SSE 断开与
+      // 网络挂起同时发生）会被误结算成 Agent stopped，而用户留在原会话内
+      // 没有自动恢复入口。
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        await waitForOnline(30_000, runSignal);
+        if (isStaleRun() || runSignal?.aborted) return false;
+      }
+      const status = await getAgentLoopStatus(this.getServerSessionId());
+      // status.runId 与本 run 不一致 = 本 run 已被更新的 run 取代（另一端
+      // 重新发送）；本会话已无 live run 同理。两种情况都不续传，只结算
+      // 残留的工具卡片——部分内容服务端已写库，重新进入会话即可看到。
+      const superseded = !!status.runId && !!liveRunId && status.runId !== liveRunId;
+      if (!status.running || superseded) {
+        if (isStaleRun()) {
+          // 后台会话：结算与提示都不落 UI（guarded* 会被拦掉），只以服务端
+          // 实况校正 Map。
+          void reconcileAgentRunState(convIdAtStart);
+          return false;
+        }
+        finalizeToolCards(i18n.t('agent:agent_loop.stopped', { reason: 'connection lost', defaultValue: 'Agent stopped: connection lost' }));
+        if (turnUsage && textId) {
+          guardedUpdate(textId, {
+            ...this.buildChatMessage(textBuffer, 'text'),
+            _id: textId,
+            usage: turnUsage,
+          } as any);
+        }
+        return false;
+      }
+      if (isStaleRun()) {
+        // 用户已切走但服务端 run 仍在：后台静默续连。不显示重连提示
+        // （guardedAppend 会被 isStaleRun 拦掉）；续连期间 per-session Map
+        // 由 onEvent 里的 syncRunState 实时更新，重入会话时视图照常恢复。
+        // 续连结束（终态/重连耗尽）后 finally 的 reconcile 会按服务端实况
+        // 收敛 Map；attached 复位为 false，重入走 probe + resumeServerRun。
+        try {
+          await attachAgentLoopWithReconnect(this.getServerSessionId(), {
+            onEvent,
+            ...(status.runId ? { runId: status.runId } : {}),
+            ...(runSignal ? { signal: runSignal } : {}),
+          });
+        } catch {
+          // 后台续连被中止（runSignal abort 等）：由 finally 的 reconcile 收敛
+        }
+        void reconcileAgentRunState(convIdAtStart);
+        return true;
+      }
+      setReconnectNotice('reconnecting', 'Connection lost, reconnecting…');
+      const { gaveUp, settled } = await attachAgentLoopWithReconnect(this.getServerSessionId(), {
+        onEvent: onAttachEvent,
+        ...(status.runId ? { runId: status.runId } : {}),
+        ...(runSignal ? { signal: runSignal } : {}),
+        onRetry: () => {
+          reconnectRestored = false;
+          setReconnectNotice('reconnecting', 'Connection lost, reconnecting…');
+        },
+      });
+      if (gaveUp && !isStaleRun()) {
+        setReconnectNotice('reconnect_failed', 'Reconnect failed. The agent is still running on your computer — refresh this conversation later to see the full result.');
+      }
+      // 重连期间 run 已结束但终态事件已错过（服务端结算后 /events 不再回放，
+      // helper 走 stopped 探测路径返回 settled:true）：结算卡片与 usage，
+      // 避免永久转圈、提示冻结在「正在重连」；最终内容服务端已写库。
+      if (settled && !sawTerminal && !isStaleRun()) {
+        finalizeToolCards(i18n.t('agent:agent_loop.stopped', { reason: 'connection lost', defaultValue: 'Agent stopped: connection lost' }));
+        if (turnUsage && textId) {
+          guardedUpdate(textId, {
+            ...this.buildChatMessage(textBuffer, 'text'),
+            _id: textId,
+            usage: turnUsage,
+          } as any);
+        }
+        setReconnectNotice('reconnect_settled', 'The task finished while reconnecting — refresh this conversation to see the full result.');
+      }
+      return true;
+    };
+
     try {
       if (attaching) {
         // Re-attach: the server replays every buffered event of the live run,
@@ -515,27 +684,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
         // reload the in-memory guard set is empty, and the server is still the
         // single writer for this conversation — the client must not full-sync.
         this.context.markServerAgentRun?.(this.getServerSessionId());
+        // 重入会话强制全量回放：切走期间旧连接（僵尸流）可能已把 seq 游标推过
+        // tool.result 等事件（其 UI 写入被 isStaleRun 拦掉），增量续流会让恢复
+        // 出的「调用中」工具卡片永远停在 running——工具结果事件被游标过滤掉，
+        // 新实例又没有该 callId 的卡片句柄。全量回放按 _id 幂等去重
+        // （useMessages.appendMsg），快照里的卡片被原地更新为终态。
+        resetAgentLoopSeq(this.getServerSessionId());
         // 断线自动续流（二期 A#3）：手机切后台 / 锁屏 / 蜂窝与 Wi-Fi 切换都会掐掉
         // SSE，而服务端 run 仍在继续并写库。原实现掉线即抛错，UI 永久停在半截答案
         // 上。这里按 seq 游标退避重连，只补掉线期间漏掉的事件。
-        let reconnectMsgId = '';
-        let reconnectRestored = false;
-        const setReconnectNotice = (key: string, fallback: string) => {
-          const built = this.buildChatMessage(i18n.t(`agent:agent_loop.${key}`, fallback), 'text') as any;
-          if (!reconnectMsgId) {
-            reconnectMsgId = built._id;
-            guardedAppend(built);
-          } else {
-            guardedUpdate(reconnectMsgId, { ...built, _id: reconnectMsgId });
-          }
-        };
-        const onAttachEvent = (event: AgentEvent) => {
-          if (reconnectMsgId && !reconnectRestored) {
-            reconnectRestored = true;
-            setReconnectNotice('reconnected', 'Connection restored, resuming…');
-          }
-          onEvent(event);
-        };
         const { gaveUp } = await attachAgentLoopWithReconnect(this.getServerSessionId(), {
           onEvent: onAttachEvent,
           ...(opts.runId ? { runId: opts.runId } : {}),
@@ -610,10 +767,17 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             treeTurnId: this.context.chatTree.currentTurnId ?? null,
           } : {}),
         }, { onEvent, ...(runSignal ? { signal: runSignal } : {}) });
+        // 流干净结束（如代理掐断空闲连接）但没收到 loop.done → 断线兜底探测续传。
+        await resumeAfterStreamEnd();
       }
     } catch (error: any) {
       // Stream died without a loop.done (network drop, HTTP error): settle
       // the UI anyway so no tool card keeps spinning after the run is gone.
+      if (!attaching && await resumeAfterStreamEnd()) {
+        // 断线兜底已接管：终态经续传渲染（或重连耗尽后已提示用户稍后
+        // 刷新），不再按连接错误结算、不向调用方抛错。
+        return;
+      }
       finalizeToolCards(`Agent stopped: ${error?.message ?? 'connection lost'}`);
       // Flush whatever usage the calls before the failure reported so the
       // session totals don't silently drop the aborted turn's consumption.
@@ -626,8 +790,16 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       }
       throw error;
     } finally {
-      setTyping(false);
-      setStatus('done');
+      if (!isStaleRun()) {
+        // 仍是当前会话：终态同时落 Map 与全局 UI
+        updateAgentRunState(convIdAtStart, { running: false, attached: false, status: 'done', typing: false });
+        setTyping(false);
+        setStatus('done');
+      } else {
+        // 后台会话：全局 UI 不归本实例管（切走的会话由 chatContext 的切换
+        // 同步负责）；监控状态以服务端实况校正。
+        void reconcileAgentRunState(convIdAtStart);
+      }
     }
   };
 
@@ -645,12 +817,13 @@ export class Start extends ChatPluginBase implements IChatPlugin {
    * conversation as running); false when there is nothing to resume.
    */
   resumeServerRun = async (): Promise<boolean> => {
-    const { setTyping, setStatus } = this.context;
-    if (this.serverRunInFlight) return false;
-    const status = await getAgentLoopStatus(this.getServerSessionId());
+    const sessionId = this.getServerSessionId();
+    // 本会话已有活跃 SSE 流在喂数据（attached=true，切回会话后僵尸流的
+    // isStaleRun 自动解除、恢复 UI 写入）：无需再 attach。running=true 但
+    // attached=false（后台续连耗尽/流死亡）则继续走探测重连，不能跳过。
+    if (isSessionRunning(sessionId) && getAgentRunState(sessionId)?.attached) return false;
+    const status = await getAgentLoopStatus(sessionId);
     if (!status.running) return false;
-    this.serverRunInFlight = true;
-    this.serverRunCancelled = false;
     this.stopped = false;
     try {
       // runId 用于校验续流游标：seq 是 per-run 计数，轮次不同必须全量回放
@@ -659,10 +832,6 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     } catch (error) {
       console.warn('[sally-chat] re-attach failed', error);
       return false;
-    } finally {
-      this.serverRunInFlight = false;
-      setTyping(false);
-      setStatus?.('done');
     }
   };
 }

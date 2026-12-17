@@ -12,6 +12,10 @@ import type { RequestConfig, StreamRequestConfig } from 'chat-list/utils/request
 import { gen } from 'chat-list/utils/api';
 import api from 'chat-list/api/api';
 import {
+  updateAgentRunState,
+  isSessionRunning,
+} from 'chat-list/store/agent-run-state';
+import {
   agentLoopShouldUseLocalDesk,
   markAgentLoopUsesLocalDesk,
 } from 'chat-list/utils/desk-embedded-browser';
@@ -238,6 +242,8 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(params),
     method: 'POST',
+    // signal 会被 request 层解构并桥接到本请求的控制器：并行 run 时
+    // stop 只掐掉本会话的流，不影响其他会话的后台连接。
     signal,
     ...agentLoopDeskScope(params.sessionId),
   }, async (done, line) => {
@@ -382,7 +388,7 @@ function sleepWithAbort(ms: number, signal?: AbortSignal): Promise<void> {
 }
 
 /** Wait for `online` when offline; timeout or no window → resolve and let backoff retry */
-function waitForOnline(timeoutMs: number, signal?: AbortSignal): Promise<void> {
+export function waitForOnline(timeoutMs: number, signal?: AbortSignal): Promise<void> {
   if (typeof window === 'undefined' || typeof navigator === 'undefined' || navigator.onLine !== false) {
     return Promise.resolve();
   }
@@ -416,6 +422,43 @@ function unwrap<T>(response: any): T | null {
 export async function listAgentLoopRuns(sessionId: string): Promise<string[]> {
   const response = await getAgentLoopTraces({ sessionId });
   return unwrap<string>(response) ?? [];
+}
+
+const getAgentLoopStatusesApi = gen(api.agentLoopStatuses);
+
+/**
+ * 服务端当前用户全部 live runs（会话列表「运行中」标记的兜底数据源：
+ * 页面刷新后本地 per-session 状态 Map 为空，靠这个接口恢复监控视图）。
+ * 返回仍在运行的 sessionId 集合。
+ */
+export async function getAgentLoopRunningSessions(): Promise<string[]> {
+  try {
+    const response = await getAgentLoopStatusesApi({});
+    const rows = unwrap<{ sessionId: string; runId: string }>(response) ?? [];
+    return rows.map((r) => String(r.sessionId)).filter(Boolean);
+  } catch (error) {
+    console.warn('[agent-loop] statuses fetch failed', error);
+    return [];
+  }
+}
+
+/**
+ * 以服务端实况校正一个会话的本地运行状态（仅写 per-session Map，不碰 UI）。
+ * 后台运行的会话其 SSE 流断掉时，UI 写入被 isStaleRun 拦掉、但服务端 run
+ * 可能仍在继续——调用这里保证会话列表的「运行中」标记不失真。
+ */
+export async function reconcileAgentRunState(sessionId: string): Promise<void> {
+  // 离线时 getAgentLoopStatus 会把 fetch 失败吞成 running:false，与「run 已
+  // 结束」不可区分——离线时保持本地现状（监控标记不失真），等网络恢复后
+  // 的下一次校正再收敛。
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+  const status = await getAgentLoopStatus(sessionId);
+  // 校正发生在流结束之后（finally / catch / 续连兜底），attached 一律复位。
+  if (status.running) {
+    updateAgentRunState(sessionId, { running: true, attached: false, cancelled: false, status: 'processing', activity: null, typing: false });
+  } else if (isSessionRunning(sessionId)) {
+    updateAgentRunState(sessionId, { running: false, attached: false, status: 'done', activity: null, typing: false });
+  }
 }
 
 /** Replay one run's events (or the latest run when runId is omitted). */

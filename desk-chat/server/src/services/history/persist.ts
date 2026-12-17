@@ -89,7 +89,7 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
     agent: sessionData.agent || '',
     model: sessionData.model || '',
     input: sessionData.input || '',
-    messages: (sessionData.messages || []).filter((m: any) => m && m.type !== 'card'),
+    messages: (sessionData.messages || []).filter(isPersistableMessage),
     memory: sessionData.memory || [],
     images: null,
     tasks: sessionData.tasks || [],
@@ -104,9 +104,14 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
   return { code: 0, data: { id: sessionData.id }, message: existing ? 'Session updated' : 'Session created' };
 }
 
+/** 过滤不可序列化的 live 卡片消息（React 元素内容）；带 serverCard 元数据
+ *  的可还原卡片（如服务端持久化的审批卡）放行——恢复会话时要靠它重新渲染。 */
+const isPersistableMessage = (m: any) =>
+  m && (m.type !== 'card' || m.serverCard);
+
 /** Append/upsert messages, merge by `_id`. Throws PersistError(404) if the session does not exist. */
 export async function upsertSessionMessages(email: string, sessionId: string, incoming: any[]): Promise<PersistResult> {
-  const list = (incoming || []).filter((m: any) => m && m.type !== 'card');
+  const list = (incoming || []).filter(isPersistableMessage);
   if (!list.length) {
     return { code: 0, data: { sessionId }, message: 'Messages upserted' };
   }

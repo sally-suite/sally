@@ -15,6 +15,7 @@ import { cn } from 'chat-list/lib/utils';
 // enterprise refactor and routed the nav-left history list to the WRONG
 // backend — get_sessions never hit the local desk server.
 import { getSessionsPaginated, getSession, deleteSession, saveSession, Session } from 'chat-list/service/session';
+import { useSessionRunningIndicator } from 'chat-list/hook/useSessionRunningIndicator';
 import imageStore from 'chat-list/utils/image';
 import { useTranslation } from 'react-i18next';
 import useMacElectron from 'chat-list/hook/useMacElectron';
@@ -76,6 +77,9 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     // Mobile relay settings sheet (docs 14.2 A#12).
     const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
     const [loadingSessions, setLoadingSessions] = useState(false);
+    // 会话「运行中」标记：本地 per-session 实时状态优先，服务端 /statuses
+    // 快照兜底（页面刷新后本地 Map 为空），详见 hook 内说明。
+    const isSessionRunning = useSessionRunningIndicator(plugin?.conversationId);
 
     const supportedLanguages = siteConfig.supportedLanguages ?? [];
     const availableLanguages = supportedLanguages.length > 0
@@ -331,6 +335,10 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                         )}
                                     >
                                         <MessageSquare size={13} className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-muted-foreground" />
+                                        {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后） */}
+                                        {isSessionRunning(sess.id) && (
+                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0 mt-0.5" />
+                                        )}
                                         {sess.pinned ? (
                                             <>
                                                 <span className="truncate flex-1 leading-tight">{firstMessage}</span>

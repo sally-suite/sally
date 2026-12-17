@@ -3,6 +3,7 @@ import { MessageSquare, Trash2, Pin, Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import { useSessionHistory } from './use-session-history';
+import { useSessionRunningIndicator } from 'chat-list/hook/useSessionRunningIndicator';
 
 interface SessionHistoryListProps {
   onClose?: () => void;
@@ -25,6 +26,9 @@ export default function SessionHistoryList({
     togglePinSession,
     activeConversationId,
   } = useSessionHistory(onClose);
+  // 会话「运行中」标记：本地 per-session 实时状态优先，服务端 /statuses
+  // 快照兜底（页面刷新后本地 Map 为空），详见 hook 内说明。
+  const isSessionRunning = useSessionRunningIndicator(activeConversationId);
 
   return (
     <div className={cn('flex flex-col h-full min-h-0', className)}>
@@ -88,6 +92,10 @@ export default function SessionHistoryList({
                     size={13}
                     className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-muted-foreground"
                   />
+                  {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后） */}
+                  {isSessionRunning(sess.id) && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0 mt-0.5" />
+                  )}
                   {sess.pinned ? (
                     <>
                       <span className="truncate flex-1 leading-tight">{firstMessage}</span>

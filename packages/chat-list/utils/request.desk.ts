@@ -259,6 +259,49 @@ export class Request {
     }, retry);
   }
 
+  /**
+   * 打开一条 GET SSE 流（重新接入服务端仍在运行的 run），把每一行原始数据
+   * 交给 `onLine`，直到服务端关闭流或调用方 abort。
+   *
+   * 与 interceptFetchByStreamLine 的区别：后者走 POST 带 body，是发起 run 的
+   * 路径；本方法是幂等的订阅（GET /agent-loop/events），不应对请求体做重试。
+   */
+  async interceptSseGet(
+    url: string,
+    config: RequestConfig & { params?: Record<string, any> },
+    onLine: (line: string) => void | Promise<void>
+  ): Promise<void> {
+    const { params, retry: _retry, ...restConfig } = config as any;
+    const query = params
+      ? Object.entries(params)
+        .filter(([, v]) => v !== undefined && v !== null)
+        .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`)
+        .join('&')
+      : '';
+    const target = query ? `${url}${url.includes('?') ? '&' : '?'}${query}` : url;
+    const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(target, restConfig);
+    const response = await fetch(fullUrl, { ...mergedConfig, method: 'GET' });
+    if (!response.ok) {
+      const text = await response.text();
+      throw new ErrorWithCode(
+        text || `Request failed with status ${response.status}`,
+        response.status
+      );
+    }
+    const reader = response.body.getReader();
+    try {
+      for await (const line of makeTextSteamLineIterator(reader)) {
+        await onLine(line);
+      }
+    } finally {
+      try {
+        reader.cancel();
+      } catch {
+        // 流已释放
+      }
+    }
+  }
+
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
     const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config as any;
     return withRetry(async () => {
@@ -269,9 +312,19 @@ export class Request {
         useScope,
       });
       try {
-        const { parseChunk, ...rest } = mergedConfig as any;
+        const { parseChunk, signal: externalSignal, ...rest } = mergedConfig as any;
         const controller = new AbortController();
-        window.abort = () => controller.abort();
+        // 调用方传入的 signal（如 per-session 的 runSignal）与本请求的控制器
+        // 桥接：外部 abort 时本请求跟着中止。此类调用方自行管理中止，不再
+        // 注册全局 window.abort——否则并行 run 下其他插件/会话的 legacy stop
+        // 会经 window.abort 误杀这条流（window.abort 指向最近一次注册的流）。
+        // 与 request.ts 的 run 路径保持一致。
+        if (externalSignal) {
+          if (externalSignal.aborted) controller.abort();
+          else externalSignal.addEventListener('abort', () => controller.abort(), { once: true });
+        } else {
+          window.abort = () => controller.abort();
+        }
         const response = await fetch(fullUrl, {
           ...rest,
           method: 'POST',
