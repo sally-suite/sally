@@ -5,7 +5,8 @@ import {
     WorkspaceSplitColumnHeader,
     workspaceSplitColumnTitleClass,
 } from 'chat-list/components/workspace-split-column-header';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
 import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
 import BrowserHistorySidebar from './browser-history-sidebar';
@@ -16,10 +17,8 @@ export default function BrowserLibraryPanel(props: SourceLibraryPanelProps) {
     const { instance, onClose, project } = props;
     const { t } = useTranslation(['base']);
     const preview = useWorkspacePreview();
-    const { plugin, chat } = useChatState() as {
-        plugin?: { getServerSessionId?: () => string; conversationId?: string };
-        chat?: { id?: string | number };
-    };
+    const plugin = useAgentStore((s) => s.plugin);
+    const chat = chatActions.chat;
 
     const sessionId = useMemo(
         () => resolveAgentSessionId(plugin, chat?.id),

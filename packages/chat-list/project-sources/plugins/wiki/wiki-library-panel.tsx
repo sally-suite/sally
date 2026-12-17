@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import WikiTab from 'chat-list/components/file-list-viewer/wiki-tab';
 import { Button } from 'chat-list/components/ui/button';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { DataContextItem } from 'chat-list/types/plugin';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
 import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
@@ -29,7 +29,7 @@ export default function WikiLibraryPanel(props: SourceLibraryPanelProps) {
     const { instance, onClose } = props;
     const preview = useWorkspacePreview();
     const { t } = useTranslation(['base']);
-    const { mergeDataContextItems } = useChatState();
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
     const [selectedWikiPages, setSelectedWikiPages] = useState<Set<string>>(new Set());
 
     const toggleWikiPageSelection = useCallback((pagePath: string) => {

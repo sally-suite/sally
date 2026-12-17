@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import IconButton from '../icon-button';
 import { LineChart } from 'lucide-react';
 import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 import { base64ToFile } from 'chat-list/utils';
@@ -11,7 +12,9 @@ export default function Image(props: any) {
 
     const setFileList = useComposerStore((s) => s.setFileList);
     const docType = chatActions.docType;
-    const plugins = chatActions.plugins;
+    // plugins 是异步加载的动态字段（enter 首帧为空），必须精确订阅 agent-store，
+    // 不能经 chatActions 读快照，否则 plugins 就位后 hasVision 不会重算（§7-4）
+    const plugins = useAgentStore((s) => s.plugins);
     const setPlugin = chatActions.setPlugin;
     const setMode = chatActions.setMode;
     const setText = chatActions.setText;

@@ -24,7 +24,11 @@ import {
   SessionViewSnapshot,
 } from './chat-core/session-store';
 import { resetAgentStore, selectAgentSnapshot, useAgentStore, AgentSnapshot } from './chat-core/agent-store';
+import { hydrateSettingsStore } from './chat-core/settings-store';
 import { resetServerRunSessions } from './chat-core/run-store';
+
+// 供 hook/useModel 等聚合入口消费者使用（settings-store 的持久化恢复）
+export { hydrateSettingsStore };
 
 /**
  * ChatProvider 挂载时调用一次（放在 Provider 顶部，所有 store 订阅之前）：

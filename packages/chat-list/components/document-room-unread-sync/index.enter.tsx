@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
 import { cn } from 'chat-list/lib/utils';
 import { UnreadCountBadge } from 'chat-list/components/document-room-unread/unread-badges';
@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 
 /** Subscribes chat messages → collab unread store (mount inside ChatProvider). */
 const DocumentRoomUnreadSync: React.FC = () => {
-  const { messages } = useChatState();
+  const messages = useSessionStore((s) => s.messages);
   const collab = useDocumentRoomCollab();
 
   useEffect(() => {

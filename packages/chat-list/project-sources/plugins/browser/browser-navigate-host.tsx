@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
 import {
   chatHomePathForProject,
@@ -23,7 +23,7 @@ import {
 export function BrowserNavigateHost() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { currentProject } = useChatState();
+  const currentProject = useProjectStore((s) => s.currentProject);
   const { plugins } = useProjectSourcePlugins();
   const preview = useWorkspacePreviewOptional();
 

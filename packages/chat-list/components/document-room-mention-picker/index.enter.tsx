@@ -6,7 +6,8 @@ import {
   mentionHandleFromEmail,
 } from 'chat-list/utils/document-human-mention';
 import { filterAgentsByQuery, formatAgentMentionForPlugin } from 'chat-list/utils/agent-mention';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { useTranslation } from 'react-i18next';
 import { Bot, User } from 'lucide-react';
 
@@ -28,7 +29,9 @@ type MentionRow = {
 export default function DocumentRoomMentionPicker() {
   const { t } = useTranslation('base');
   const collab = useDocumentRoomCollab();
-  const { text, setText, plugins } = useChatState();
+  const text = useComposerStore((s) => s.text);
+  const setText = useComposerStore((s) => s.setText);
+  const plugins = useAgentStore((s) => s.plugins);
   const [highlight, setHighlight] = useState(0);
 
   const query = useMemo(() => mentionQueryFromText(text || ''), [text]);

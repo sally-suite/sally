@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { X, Loader2 } from 'lucide-react';
 import EndNoteTab from 'chat-list/components/file-list-viewer/endnote-tab';
 import { Button } from 'chat-list/components/ui/button';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import type { EndNoteItem } from 'chat-list/service/endnote';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
@@ -20,7 +21,8 @@ export default function EndNoteLibraryPanel(props: SourceLibraryPanelProps) {
     const preview = useWorkspacePreview();
     const { t } = useTranslation(['base']);
     const { showAlert } = useAlert();
-    const { currentProject, mergeDataContextItems } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
     const projectId = currentProject?.id ?? 0;
 
     const [selectedItems, setSelectedItems] = useState<Map<string, EndNoteItem>>(new Map());

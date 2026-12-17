@@ -9,7 +9,7 @@ import {
 import Button from '../button';
 import sheetApi from '@api/sheet';
 import { setCodeEditValue } from 'chat-list/local/session';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import Markdown from 'chat-list/components/markdown';
 // import Markdown from '../markdown';
 export interface ICardCodeEditProps {
@@ -22,7 +22,7 @@ export interface ICardCodeEditProps {
 
 export function CardCodeEdit(props: ICardCodeEditProps) {
   const { code, data, onUpdate, onError, onCancel } = props;
-  const chatState = useChatState();
+  const chatState = chatActions;
   const [jsCode, setJsCode] = useState(code);
   const [result, setResult] = useState<string[][]>([]);
   const [isError, setIsError] = useState(false);

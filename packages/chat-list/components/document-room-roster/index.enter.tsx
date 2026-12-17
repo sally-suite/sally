@@ -6,7 +6,7 @@ import {
   type DocumentPresenceEditor,
 } from 'chat-list/utils/document-human-mention';
 import { useDocumentRoomCollab } from 'chat-list/components/document-room-collab/context';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import {
   documentWorkspaceAgentMentionHandle,
   documentWorkspaceAgentMentionLabel,
@@ -27,7 +27,7 @@ export default function DocumentRoomRoster({
   // Current agent plugin from ChatContext — this is the admin-overridden
   // instance, same source the @ mention picker uses. Falls back to the
   // document session, then the generic default.
-  const { plugin } = useChatState();
+  const plugin = useAgentStore((s) => s.plugin);
   const agentHandle = documentWorkspaceAgentMentionHandle(plugin || null);
   const agentLabel = documentWorkspaceAgentMentionLabel(plugin || null);
   const me = user?.email?.trim().toLowerCase() || '';

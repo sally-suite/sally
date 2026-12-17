@@ -7,7 +7,8 @@ import React, {
     useRef,
     useState,
 } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import {
     addProjectSourcePlugin,
     findProjectSourcePlugin,
@@ -48,7 +49,8 @@ function enabledPlugins(projectRef: string | null): ProjectSourceInstance[] {
 }
 
 export function ProjectSourcePluginsProvider({ children }: { children: React.ReactNode }) {
-    const { currentProject, removeDataContextItemsBySourceInstanceId } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const removeDataContextItemsBySourceInstanceId = useComposerStore((s) => s.removeDataContextItemsBySourceInstanceId);
     const projectRef = projectRefFromProject(currentProject || undefined);
     const projectScopeKey = useMemo(() => {
         if (!currentProject || typeof currentProject.id !== 'number') return '';
