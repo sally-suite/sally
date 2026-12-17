@@ -1,5 +1,7 @@
 import React, { useMemo } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 import { useTranslation } from 'react-i18next';
 import promptSetting from 'chat-list/service/writing/prompt';
@@ -30,7 +32,14 @@ import { HelpCircle } from 'lucide-react';
 
 export default function ToolList() {
     const { t, i18n } = useTranslation(['base']);
-    const { plugin, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage, removeDataContextItemByType } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const setAgentTools = useAgentStore((s) => s.setAgentTools);
+    const setPlaceholder = useComposerStore((s) => s.setPlaceholder);
+    const chat = chatActions.chat;
+    const appendMsg = chatActions.appendMsg;
+    const setTyping = chatActions.setTyping;
+    const showMessage = chatActions.showMessage;
+    const removeDataContextItemByType = chatActions.removeDataContextItemByType;
     const tooList = useMemo(() => {
         return [
 

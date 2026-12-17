@@ -1,5 +1,5 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useSidebarNavigation } from 'chat-list/store/sidebar-subpage';
 import { useTranslation } from 'react-i18next';
 import { HelpCircle, Settings } from 'lucide-react';
@@ -11,7 +11,9 @@ import TipRow from '../tip-row';
  */
 export default function CardPrompts() {
     const { t } = useTranslation(['base']);
-    const { sendMsg, prompts, setText } = useChatState();
+    const sendMsg = chatActions.sendMsg;
+    const prompts = chatActions.prompts;
+    const setText = chatActions.setText;
     const navigateSidebar = useSidebarNavigation();
     const onSelect = async (item: any) => {
         setText?.(item.prompt);

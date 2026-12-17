@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 import { snakeToWords } from 'chat-list/utils';
 import { HelpCircle, Store } from 'lucide-react';
@@ -10,7 +10,9 @@ import { UserSkill } from 'chat-list/service/db';
 import { skillList } from 'chat-list/skills'
 export default function CardSkills() {
     const { t } = useTranslation(['base', 'skill']);
-    const { sendMsg, docType, setText } = useChatState();
+    const sendMsg = chatActions.sendMsg;
+    const docType = chatActions.docType;
+    const setText = chatActions.setText;
     const navigate = useNavigate();
 
     const [skills, setSkills] = useState<UserSkill[]>([]);

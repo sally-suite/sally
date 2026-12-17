@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 import { useTranslation } from 'react-i18next';
 import Avatar from '../avatars';
@@ -15,7 +17,16 @@ const AGENTS: { [x: string]: string[] } = {
 
 export default function ToolList() {
     const { t } = useTranslation(['base']);
-    const { plugin, platform, plugins, setMode, setAgentTools, chat, appendMsg, setTyping, setPlaceholder, showMessage } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const plugins = useAgentStore((s) => s.plugins);
+    const setAgentTools = useAgentStore((s) => s.setAgentTools);
+    const setPlaceholder = useComposerStore((s) => s.setPlaceholder);
+    const platform = chatActions.platform;
+    const setMode = chatActions.setMode;
+    const chat = chatActions.chat;
+    const appendMsg = chatActions.appendMsg;
+    const setTyping = chatActions.setTyping;
+    const showMessage = chatActions.showMessage;
     const [agents, setAgents] = useState([]);
     const navigate = useNavigate();
 

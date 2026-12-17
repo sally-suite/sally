@@ -10,12 +10,12 @@ import {
     SelectValue,
 } from "chat-list/components/ui/select";
 import { getHeaderList, getValues } from 'chat-list/service/sheet';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import row2FormTemplete from './prompts/v1.md';
 import temp from './temp.json';
 
 export default function IntelligentRender() {
-    const { chat } = useChatState();
+    const chat = chatActions.chat;
     const [sheets, setSheets] = useState([]);
     const [sampleSheet, setSampleSheet] = useState('');
     const [dataSheet, setDataSheet] = useState('');

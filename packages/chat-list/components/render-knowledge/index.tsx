@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Textarea } from 'chat-list/components/ui/textarea';
 import Button from 'chat-list/components/button';
 import Markdown from 'chat-list/components/markdown';
@@ -9,14 +9,14 @@ import VectorCard from 'chat-list/components/card-vector';
 import toast from 'chat-list/components/ui/use-toast';
 import Loading from '../loading';
 import { useTranslation } from 'react-i18next';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 export interface IVisionRenderProps {
     images: string[];
 }
 
 export default function KnowledgeRender() {
-    const { chat } = useContext(ChatContext);
+    const chat = chatActions.chat;
     const { t } = useTranslation(['knowledge']);
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');

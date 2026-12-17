@@ -1,4 +1,6 @@
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import React, { useMemo, useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 
@@ -30,7 +32,10 @@ function TranslateCard() {
 }
 
 export default function ToolsRender({ className = '' }: { className: string }) {
-    const { plugin, messages, resetList, chat } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const messages = useSessionStore((s) => s.messages);
+    const resetList = useSessionStore((s) => s.resetList);
+    const chat = chatActions.chat;
 
     const { t } = useTranslation(['base']);
     const [result, setResult] = useState<any>('');

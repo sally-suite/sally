@@ -1,5 +1,6 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { DataContextItem } from 'chat-list/types/plugin';
 import TextContextChip from './text-context-chip';
 import ImageContextChip from './image-context-chip';
@@ -37,13 +38,10 @@ export default function InputContext({
     onAddImage,
     onCancelPendingImage,
 }: IInputContextProps) {
-    const {
-        dataContextItems,
-        removeDataContextItemByType,
-        removeDataContextItemByIndex,
-        messages,
-        currentProject,
-    } = useChatState();
+    const dataContextItems = useComposerStore((s) => s.dataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const removeDataContextItemByIndex = useComposerStore((s) => s.removeDataContextItemByIndex);
+    const currentProject = useProjectStore((s) => s.currentProject);
 
     const onDeselect = async () => {
         removeDataContextItemByType?.('project_folder');

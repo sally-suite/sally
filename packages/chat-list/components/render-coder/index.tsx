@@ -1,5 +1,6 @@
-import { ChatContext } from 'chat-list/store/chatContext';
-import React, { useContext, useState } from 'react';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
+import React, { useState } from 'react';
 import CodeEditor from 'chat-list/components/code-editor';
 import sheetApi from '@api/sheet';
 import { getSheetInfo, getValues } from 'chat-list/service/sheet';
@@ -10,7 +11,8 @@ import { getSheetInfo, getValues } from 'chat-list/service/sheet';
 import { editFunction } from './edit';
 
 export default function CoderRender() {
-    const { plugin, chat } = useContext(ChatContext);
+    const plugin = useAgentStore((s) => s.plugin);
+    const chat = chatActions.chat;
     const [editorCode, setEditorCode] = useState(plugin.code); // 初始化代码
     const [history, setHistory] = useState<any[]>([]);
     const onCodeChange = (code: string) => {

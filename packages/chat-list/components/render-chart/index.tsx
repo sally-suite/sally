@@ -1,5 +1,5 @@
-import { ChatContext } from 'chat-list/store/chatContext';
-import React, { useContext, useEffect, useState } from 'react';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import React, { useEffect, useState } from 'react';
 import sheetApi from '@api/sheet';
 import { getHeaderList } from 'chat-list/service/sheet';
 import { Textarea } from 'chat-list/components/ui/textarea';
@@ -11,7 +11,7 @@ import { buildChatMessage } from 'chat-list/utils';
 import { useTranslation } from 'react-i18next';
 export default function ChartRender() {
     const { t } = useTranslation('chart');
-    const { plugin } = useContext(ChatContext);
+    const plugin = useAgentStore((s) => s.plugin);
     const [inputValue, setInputValue] = useState('');
     const [formValue, setFormValue] = useState<FormulaInfo>({});
     const [loading, setLoading] = useState(true);

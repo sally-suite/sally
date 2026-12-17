@@ -1,5 +1,6 @@
-import { ChatContext } from 'chat-list/store/chatContext';
-import React, { useContext, useEffect, useState } from 'react';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
+import React, { useEffect, useState } from 'react';
 import CodeEditor from 'chat-list/components/code-editor/mark';
 import { getValues } from 'chat-list/service/sheet';
 import Markdown from 'chat-list/components/markdown';
@@ -10,7 +11,8 @@ import Loading from '../loading';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 
 export default function CoderRender() {
-    const { plugin, chat } = useContext(ChatContext);
+    const plugin = useAgentStore((s) => s.plugin);
+    const chat = chatActions.chat;
     const [editorCode, setEditorCode] = useState(''); // 初始化代码
     const [history, setHistory] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);

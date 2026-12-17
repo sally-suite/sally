@@ -14,7 +14,9 @@ import toast from 'chat-list/components/ui/use-toast';
 import { useTranslation } from 'react-i18next';
 import ModelSelect from 'chat-list/components/model-select/selector';
 import { Input } from '../ui/input';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import extractFormulaPrompt from './prompts/extract-formula.md';
 import { DEFAULT_VISION_MODEL } from 'chat-list/config/llm';
 import SallySystemPrompt from 'chat-list/plugins/sally-doc/prompt/instruction.md';
@@ -26,7 +28,9 @@ export interface IVisionRenderProps {
 export default function VisionRender(props: IVisionRenderProps) {
     const { images: sourceImages = [] } = props;
     const { t } = useTranslation(['vision']);
-    const { fileList, model, platform } = useChatState();
+    const fileList = useComposerStore((s) => s.fileList);
+    const model = useSettingsStore((s) => s.model);
+    const platform = chatActions.platform;
     const [inputValue, setInputValue] = useState('');
     const [result, setResult] = useState('');
     const [images, setImages] = useState(sourceImages);
