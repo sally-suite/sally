@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import colors from 'chat-list/data/templates/colors';
-import useChatState from 'chat-list/hook/useChatState';
 import { Check, Copy, Grid3X3 } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button'
 import { ITableOption } from 'chat-list/types/api/sheet';

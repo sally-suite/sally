@@ -16,7 +16,7 @@ import {
 import { Input } from "chat-list/components/ui/input";
 import { Textarea } from 'chat-list/components/ui/textarea';
 import { CheckboxGroup } from '../ui/checkbox';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import useEnabledTools from 'chat-list/hook/useEnabledTools';
 import EmojiSelector from 'chat-list/components/emoji-select';
 import { IAgent } from 'chat-list/types/agent';
@@ -66,7 +66,7 @@ interface IAgentFormProps {
 export default function AgenForm(props: IAgentFormProps) {
     const { docType, className, value, onSubmit, onChange } = props;
     const { t } = useTranslation(['agent', 'base']);
-    const { tools: localTools } = useChatState();
+    const localTools = chatActions.tools;
     // Server-managed enabled tools (admin tool config), fallback to local tools.
     const { tools } = useEnabledTools(docType, localTools);
     const { siteConfig } = useSiteConfig();

@@ -8,13 +8,13 @@ import { getWebsiteLang } from 'chat-list/locales/i18n';
 import prompts from './prompt';
 import './style.css';
 // import { useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 declare const wps: any;
 
 
 export default function EricPromote({ points, user, loading }: { points: number, user: IUserState, loading: boolean }) {
-    const { platform } = useChatState();
+    const platform = chatActions.platform;
     const { i18n } = useTranslation();
     // const navigate = useNavigate();
     // const [isPromoteAlert, setIsPromoteAlert] = useState(false);

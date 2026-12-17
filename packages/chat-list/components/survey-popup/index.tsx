@@ -14,7 +14,7 @@ import { useTranslation } from 'react-i18next';
 import useUserState from 'chat-list/hook/useUserState';
 import React from 'react';
 import request from 'chat-list/utils/request'
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 interface SurveyConfig {
     id: string;
@@ -60,7 +60,7 @@ const popupTranslations = {
 export default function SurveyPopup() {
     const { i18n } = useTranslation();
     const { user, loading } = useUserState();
-    const { platform } = useChatState();
+    const platform = chatActions.platform;
     const [isOpen, setIsOpen] = useState(false);
     const [surveyConfig, setSurveyConfig] = useState<SurveyConfig | null>(null);
     const [isLoadingSurvey, setIsLoadingSurvey] = useState(false);

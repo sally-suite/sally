@@ -14,10 +14,11 @@ import {
 
 import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import useChromeStore from 'chat-list/hook/useChromeStore';
 export default function index() {
-    const { platform, docType, } = useChatState();
+    const platform = chatActions.platform;
+    const docType = chatActions.docType;
     const { t, i18n } = useTranslation();
     const { value, setValue, loading } = useChromeStore<string>('sally-extention-language', '');
 

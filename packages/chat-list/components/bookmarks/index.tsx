@@ -1,4 +1,5 @@
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import React, { useEffect, useState } from 'react';
 import api from '@api/index';
 import ChatHeader from 'chat-list/components/header';
@@ -21,7 +22,9 @@ export default function BookMarks() {
     const params = useParams();
     const [current, setCurrent] = useState(params.agent);
     const [loading, setLoading] = useState(true);
-    const { docType, plugins, platform } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const docType = chatActions.docType;
+    const platform = chatActions.platform;
     const [copyOk, setCopyOk] = React.useState(false);
 
     const init = async () => {

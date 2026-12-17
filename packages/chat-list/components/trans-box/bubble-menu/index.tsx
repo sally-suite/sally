@@ -14,7 +14,7 @@ import rehypeMathjax from 'rehype-mathjax'
 import remarkGfm from 'remark-gfm';
 import { unified } from 'unified';
 import { copyByClipboard, removeMentions } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Check, Code, Copy, FileOutput } from 'lucide-react';
 import IconButton from '../button';
 import cn from 'classnames'
@@ -31,7 +31,8 @@ interface IBubbleMenuProps {
 export default React.memo(function index(props: IBubbleMenuProps) {
   const { element, content, showCopy = true, showCopyMark = true, showInsert = true, className } = props;
   const [waiting, setWaiting] = useState(false);
-  const { docType, platform } = useChatState();
+  const docType = chatActions.docType;
+  const platform = chatActions.platform;
   const [copyOk, setCopyOk] = React.useState(false);
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
   const container = useRef(null)

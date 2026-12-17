@@ -15,11 +15,12 @@ import {
 
 import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useSiteConfig } from 'chat-list/store/siteConfig';
 import { cn } from 'chat-list/lib/utils';
 export default function LanguageSwitch({ className = '' }) {
-    const { platform, docType } = useChatState();
+    const platform = chatActions.platform;
+    const docType = chatActions.docType;
     const { siteConfig } = useSiteConfig();
 
     const { t, i18n } = useTranslation();

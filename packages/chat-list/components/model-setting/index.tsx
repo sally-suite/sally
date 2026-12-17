@@ -19,7 +19,7 @@ import Button from '../button';
 import { Badge } from '../ui/badge';
 import { formatCurrency, formatNumber } from 'chat-list/utils';
 import { models as getModels } from 'chat-list/service/open-ai';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import gptApi from '@api/gpt';
 import { MODEL_LIST } from 'chat-list/config/llm';
 import { IApiSeting } from 'chat-list/types/openai';
@@ -55,7 +55,9 @@ interface Model {
 export default function ModelSetting(props: IModelSettingProps) {
     const { open, value, onSave, onOpen, onRemove } = props;
     const { t } = useTranslation();
-    const { setApiKey, getApiKey, setBaseUrl } = useChatState();
+    const setApiKey = chatActions.setApiKey;
+    const getApiKey = chatActions.getApiKey;
+    const setBaseUrl = chatActions.setBaseUrl;
 
     const [setting, setSetting] = useState<IApiSeting>({
         id: value?.id,

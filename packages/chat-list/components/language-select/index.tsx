@@ -3,7 +3,7 @@ import Modal from 'chat-list/components/modal';
 import { ILangItem } from 'chat-list/types/translate';
 import { useTranslation } from 'react-i18next';
 import { languages } from 'chat-list/locales/i18n';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
@@ -18,7 +18,8 @@ interface LanguageListProps {
 
 export default function LanguageList(props: LanguageListProps) {
   const [open, setOpen] = useState(false);
-  const { platform, docType } = useChatState();
+  const platform = chatActions.platform;
+  const docType = chatActions.docType;
 
   const { t, i18n } = useTranslation(['translate', 'language']);
 

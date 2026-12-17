@@ -1,14 +1,20 @@
 import React, { useRef, useState } from 'react';
 import IconButton from '../icon-button';
 import { LineChart } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 import { base64ToFile } from 'chat-list/utils';
 import Loading from '../loading';
 
 export default function Image(props: any) {
 
-    const { docType, plugins, setPlugin, setMode, setFileList, setText } = useChatState();
+    const setFileList = useComposerStore((s) => s.setFileList);
+    const docType = chatActions.docType;
+    const plugins = chatActions.plugins;
+    const setPlugin = chatActions.setPlugin;
+    const setMode = chatActions.setMode;
+    const setText = chatActions.setText;
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);

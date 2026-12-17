@@ -8,7 +8,7 @@ import {
 } from "chat-list/components/ui/hover-card";
 import { cn } from 'chat-list/lib/utils';
 import { formatNumber, formatNumberWithCommas } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { getLastAccount, setLastAccount } from 'chat-list/local/local';
 // import { PointConfig } from 'chat-list/config/price';
 import VersionPopupCard from 'chat-list/components/version-card'
@@ -32,7 +32,7 @@ const versions: any = {
 export default function PriceCard({ onSignOut }: { onSignOut: () => void }) {
     const { t } = useTranslation('base');
     const { user, loading: userInfoLoading, points, checkUserState, } = useUserState();
-    const { platform } = useChatState();
+    const platform = chatActions.platform;
     const [showPopup, setShowPopup] = useState(false)
     function renderPoint(realPoints: number) {
         // const points = realPoints > 0 ? realPoints : 5000 + realPoints;

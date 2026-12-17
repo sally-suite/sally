@@ -8,7 +8,6 @@ import { getLicenseConfig, getToken, setLicenseConfig, setToken } from 'chat-lis
 import userApi from '@api/user';
 import { UserContext } from 'chat-list/store/userContext';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
 import docApi from '@api/email';
 import Button from '../button';
 import PriceCard from '../price-card';
@@ -20,7 +19,6 @@ const memStore = {
 
 export default function LicenseSetting() {
     const { user, setUserState, loading: authLoading, checkLicense, openLogin: open, setOpenLogin: setOpen, signOut } = useContext(UserContext);
-    useChatState();
     // const [open, setOpen] = useState(false);
     const [licenseKey, setLicenseKey] = useState('');
     const [loading, setLoading] = useState(false);

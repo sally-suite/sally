@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import DataSheet from '../data-sheet';
 import IconButton from './IconButton';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import slideApi from '@api/slide';
 
 interface IFolderProps {
@@ -19,7 +19,8 @@ interface IFolderProps {
 
 export default React.forwardRef(function Folder(props: IFolderProps, ref) {
     const { folder, folderName, showFileContent = true, expand = false } = props;
-    const { docType, platform } = useChatState();
+    const docType = chatActions.docType;
+    const platform = chatActions.platform;
     const [marks, setMarks] = useState<{ type: string, name: string, path: string, data: string | { name: string, data: string[][] }[] }[]>([]);
     const [fileStatus, setFileStatus] = useState<{ [x: string]: boolean }>({});
     const [folderStatus, setFolderStatus] = useState(expand);
