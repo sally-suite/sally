@@ -10,7 +10,8 @@ import { IProvider, ModelIcon, ModelTip, Providers, getModelIcon } from 'chat-li
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
 import ModelConfig from 'chat-list/components/model-config';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import useUserState from 'chat-list/hook/useUserState';
 import { models as getModels } from 'chat-list/service/open-ai';
 import gptApi from '@api/gpt';
@@ -94,7 +95,11 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
     const [modelList, setModelList] = useState([]);
     const [input, setInput] = useState('');
 
-    const { model, provider, setModel, setProvider, plugin } = useChatState();
+    const model = useSettingsStore((s) => s.model);
+    const provider = useSettingsStore((s) => s.provider);
+    const setModel = useSettingsStore((s) => s.setModel);
+    const setProvider = useSettingsStore((s) => s.setProvider);
+    const plugin = useAgentStore((s) => s.plugin);
     const { user, } = useUserState();
     const [currentVersion, setCurrentVersion] = useState('');
     // const [loadingQuota, setloadingQuota] = useState(false)

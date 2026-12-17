@@ -12,13 +12,17 @@ import useLocalStore from "chat-list/hook/useLocalStore";
 import TransStyleList from "../trans-style-list";
 import { useTranslation } from 'react-i18next';
 import docApi from '@api/doc';
-import useChatState from "chat-list/hook/useChatState";
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { chatByTemplate } from "chat-list/service/message";
 import rephrase_email from 'chat-list/service/writing/prompt/rephrase.md';
 
 export default React.memo(function CardTranslateSetting() {
   const { t } = useTranslation(['translate', 'base']);
-  const { showMessage, resetList, plugin } = useChatState();
+  const plugin = useAgentStore((s) => s.plugin);
+  const resetList = useSessionStore((s) => s.resetList);
+  const showMessage = chatActions.showMessage;
 
   const { value: style, setValue: setStyle } = useLocalStore<string>(
     "sally-rephrase-style",

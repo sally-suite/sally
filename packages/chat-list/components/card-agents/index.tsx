@@ -1,5 +1,5 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
@@ -15,7 +15,8 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { introduction } = props;
     const { t } = useTranslation(['base']);
-    const { plugins, plugin } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const plugin = useAgentStore((s) => s.plugin);
     const navigate = useNavigate();
     const onSelect = (id: string) => {
 

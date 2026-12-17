@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
-import { ChatContext } from "chat-list/store/chatContext";
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { matchTextWithWeight } from "chat-list/utils/search";
 import { skillList } from "chat-list/skills";
 import { getProjectFileService, FileEntry } from "chat-list/service/file";
@@ -46,8 +48,12 @@ export default React.memo(function Commands(props: ICommandsProps) {
   const [loading, setLoading] = useState(false);
   const [selectedIndex, setSelectedIndex] = useState(0);
 
-  const { docType, setText, currentProject, prompts, plugins, plugin } =
-    React.useContext(ChatContext);
+  const docType = chatActions.docType;
+  const setText = chatActions.setText;
+  const prompts = chatActions.prompts;
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const plugins = useAgentStore((s) => s.plugins);
+  const plugin = useAgentStore((s) => s.plugin);
   const [anchor, setAnchor] = useState<{ trigger: "/" | "@"; pos: number; query: string } | null>(
     null,
   );

@@ -14,7 +14,8 @@ import ModelSetting from 'chat-list/components/model-setting';
 import { Plus, Settings } from "lucide-react";
 import { getApiConfig, getCurrentModelConfigId, getModelConfig, setCurrentModelConfigId, setProvider } from "chat-list/local/local";
 import Modal from "../modal";
-import useChatState from "chat-list/hook/useChatState";
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
+import { useUserStore } from 'chat-list/store/user-core/user-store';
 import { memoize } from "chat-list/utils";
 import { ModelIcon, ModelTip, getModelIcon } from "chat-list/config/model";
 import { Badge } from "../ui/badge";
@@ -50,7 +51,8 @@ interface IModel {
 export const ModelSelect = (props: IModelSelectProps) => {
     const { type = 'chat', className } = props;
     const [open, setOpen] = useState(false);
-    const { user, setModel } = useChatState();
+    const user = useUserStore((s) => s.user);
+    const setModel = useSettingsStore((s) => s.setModel);
 
     const [models, setModels] = useState<IModel[]>([]);
     const [isAlert, setIsAlert] = useState(false);

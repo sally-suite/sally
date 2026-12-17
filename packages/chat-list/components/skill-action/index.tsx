@@ -9,7 +9,7 @@ import Tooltip from 'chat-list/components/tooltip';
 import { snakeToWords } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { skillList } from 'chat-list/skills';
 
 interface SkillActionProps {
@@ -19,7 +19,8 @@ interface SkillActionProps {
 export default function SkillAction(props: SkillActionProps) {
     const { className } = props;
     const { t } = useTranslation(['base', 'skill']);
-    const { docType, setText } = useChatState();
+    const docType = chatActions.docType;
+    const setText = chatActions.setText;
     const [open, setOpen] = useState(false);
     const [skills, setSkills] = useState<{ name: string; displayName?: string; description: string; instruction: string }[]>([]);
     const [loading, setLoading] = useState(false);

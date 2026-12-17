@@ -15,7 +15,7 @@ import { ReasoningEffort } from "chat-list/types/openai";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "chat-list/components/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "chat-list/components/ui/tooltip";
 import { HelpCircle } from "lucide-react";
-import useChatState from "chat-list/hook/useChatState";
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
 import { Switch } from "chat-list/components/ui/switch";
 import api from '@api/index';
 
@@ -72,7 +72,8 @@ export function LLMConfigModal(props: {
         }
     };
     const { t } = useTranslation(['base']);
-    const { enableThinking, setEnableThinking } = useChatState();
+    const enableThinking = useSettingsStore((s) => s.enableThinking);
+    const setEnableThinking = useSettingsStore((s) => s.setEnableThinking);
 
     const modelMaxTokens = getModelMaxTokens(currentModel);
 

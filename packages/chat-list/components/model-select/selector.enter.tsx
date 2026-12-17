@@ -6,7 +6,8 @@ import { getModelListIcon } from 'chat-list/config/model';
 import ModelConfig from 'chat-list/components/model-config';
 import { Badge } from '../ui/badge';
 import { cn } from 'chat-list/lib/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
+import { useUserStore } from 'chat-list/store/user-core/user-store';
 import gptApi from '@api/gpt';
 
 import {
@@ -47,7 +48,10 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
     const [loading, setLoading] = useState(false);
     const [models, setModels] = useState<Model[]>([]);
 
-    const { model, provider, setModel, setProvider, user } = useChatState();
+    const model = useSettingsStore((s) => s.model);
+    const setModel = useSettingsStore((s) => s.setModel);
+    const setProvider = useSettingsStore((s) => s.setProvider);
+    const user = useUserStore((s) => s.user);
 
     const getModelsByProvider = async () => {
         return await getCustomModels();

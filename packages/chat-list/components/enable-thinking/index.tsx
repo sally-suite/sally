@@ -1,11 +1,12 @@
 import React, {  } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
 
 import { cn } from 'chat-list/lib/utils';
 
 
 export default function EnalbeThinking() {
-    const { enableThinking, setEnableThinking } = useChatState();;
+    const enableThinking = useSettingsStore((s) => s.enableThinking);
+    const setEnableThinking = useSettingsStore((s) => s.setEnableThinking);
     return (
         <div className={cn('flex flex-row items-center rounded-full bg-white dark:bg-card gap-1 shadow-sm')}
             onClick={() => setEnableThinking?.(!enableThinking)}

@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next"
 import { MAX_TOKENS, TEMPERATURE, getModelMaxTokens } from "chat-list/config/model"
 import { ReasoningEffort } from "chat-list/types/openai";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "chat-list/components/ui/select";
-import useChatState from "chat-list/hook/useChatState";
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
 import { Switch } from "chat-list/components/ui/switch";
 
 export function LLMConfigModal(props: {
@@ -34,7 +34,8 @@ export function LLMConfigModal(props: {
         }
     };
     const { t } = useTranslation(['base']);
-    const { enableThinking, setEnableThinking } = useChatState();
+    const enableThinking = useSettingsStore((s) => s.enableThinking);
+    const setEnableThinking = useSettingsStore((s) => s.setEnableThinking);
 
     const modelMaxTokens = getModelMaxTokens(currentModel);
 

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 import { useTranslation } from 'react-i18next';
 import Avatar from '../avatars';
@@ -22,7 +23,9 @@ export default React.memo(function ToolList(props: IToolListProps) {
 
     const { className } = props;
     const { t } = useTranslation(['base']);
-    const { platform, plugins, setMode } = useChatState();
+    const platform = chatActions.platform;
+    const plugins = useAgentStore((s) => s.plugins);
+    const setMode = chatActions.setMode;
     const [agents, setAgents] = useState([]);
     const navigate = useNavigate();
 

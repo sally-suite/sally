@@ -5,7 +5,7 @@ import docApi from '@api/doc';
 
 import colors, { themes } from 'chat-list/data/templates/colors';
 import Modal from 'chat-list/components/modal';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { ListEnd, Palette, Sheet } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
@@ -29,7 +29,7 @@ const Preview: React.FC<IPreviewProps> = (props) => {
   const [colorIndex, setColor] = useState(0);
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
-  const { docType } = useChatState();
+  const docType = chatActions.docType;
   const [tableStyle, setTableStyle] = useState({
     headerRowColor: '',
     firstRowColor: '',

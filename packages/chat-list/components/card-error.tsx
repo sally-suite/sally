@@ -7,7 +7,7 @@
  */
 
 import React, { useContext } from 'react';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { UserContext } from 'chat-list/store/userContext';
 import { buildChatMessage } from 'chat-list/utils/chat';
 import i18n from 'chat-list/locales/i18n';
@@ -30,7 +30,7 @@ export interface CardErrorProps {
 }
 
 export const CardError = ({ message, i18nKey = 'agent_loop.error', fallback, retryText }: CardErrorProps) => {
-  const { sendMsg } = useContext(ChatContext);
+  const sendMsg = chatActions.sendMsg;
   const { user } = useContext(UserContext);
   const msg = String(message ?? 'unknown');
   const text = i18n.t(`agent:${i18nKey}`, {

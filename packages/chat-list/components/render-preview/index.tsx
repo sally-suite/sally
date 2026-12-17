@@ -1,10 +1,11 @@
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { cn } from 'chat-list/lib/utils';
 import { X } from "lucide-react";
 import React, { useState, useEffect } from 'react';
 
 export default function RenderPreview() {
-    const { preview, setPreview } = useChatState();
+    const preview = useComposerStore((s) => s.preview);
+    const setPreview = useComposerStore((s) => s.setPreview);
     const [showContent, setShowContent] = useState(false);
 
     useEffect(() => {

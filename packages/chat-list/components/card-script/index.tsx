@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Card,
   CardContent,
@@ -9,7 +9,8 @@ import {
 import sheetService from '@api/sheet';
 import { Edit, Play } from 'lucide-react';
 import IconButton from '../button';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 interface ICardFormulaProps {
   script: string;
   onComplete?: () => void;
@@ -18,7 +19,9 @@ interface ICardFormulaProps {
 
 export default function CardScript(props: ICardFormulaProps) {
   const { script, onComplete, onError } = props;
-  const { setPlugin, plugins, setMode } = useContext(ChatContext);
+  const plugins = useAgentStore((s) => s.plugins);
+  const setPlugin = chatActions.setPlugin;
+  const setMode = chatActions.setMode;
   const [value, setValue] = useState(script || '');
   const [running, setRunning] = useState(false);
   const onRun = async () => {
