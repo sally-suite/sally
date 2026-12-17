@@ -1,12 +1,11 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Folder, Plus, Loader2, Check, FolderOpen, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
 import { IProject } from 'chat-list/types/api/user';
-import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { isProjectLibraryPath } from 'chat-list/utils/chat-project-path';
@@ -15,6 +14,7 @@ import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
 import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import ProjectSourceNav from './project-source-nav';
 import { sameProject } from 'chat-list/components/composer-context-bar/composer-tab/same-project';
+import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -33,6 +33,7 @@ export default function ProjectList(props: IProjectListProps) {
         projects,
         setProjects,
         projectsLoading,
+        loadProjects,
     } = useChatState();
 
     useEffect(() => {
@@ -40,11 +41,9 @@ export default function ProjectList(props: IProjectListProps) {
         const key = `${currentProject.backend || 'local'}:${currentProject.sourceId || ''}:${currentProject.id}`;
         setExpandedKeys((prev) => new Set(prev).add(key));
     }, [currentProject, libraryPathActive]);
-    const { showAlert } = useAlert();
     const navigate = useNavigate();
-    const [deletingId, setDeletingId] = useState<number | null>(null);
-
     const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
 
     const handleCreateProject = async ({ name }: { name: string }) => {
         // Enterprise: storage path is decided by the server sandbox,
@@ -117,45 +116,6 @@ export default function ProjectList(props: IProjectListProps) {
         return [{ ...DEFAULT_PROJECT_BASE }, ...filtered];
     };
 
-    const onDeleteProject = (id: number, e: React.MouseEvent) => {
-        e.stopPropagation();
-        showAlert({
-            title: t('common.confirm_remove_project_title', 'Remove Project'),
-            description: t('common.confirm_remove_project', 'Are you sure you want to remove this project?'),
-            confirmText: t('common.remove', 'Remove'),
-            cancelText: t('common.cancel', 'Cancel'),
-            onConfirm: async () => {
-                setDeletingId(id);
-                try {
-                    await userApi.removeProject(id);
-                    const list = await userApi.getProjects();
-                    const normalizedList = normalizeProjectList(list);
-                    if (setProjects) {
-                        setProjects(normalizedList);
-                    }
-
-                    const removed = projList.find((p) => p.id === id);
-                    if (removed && sameProject(currentProject, removed)) {
-                        if (normalizedList.length > 0 && setCurrentProject) {
-                            let target = normalizedList[0];
-                            if (target.id === 0 && !target.path) {
-                                const realPath = await fetchDefaultProjectPath();
-                                target = { ...target, path: realPath };
-                            }
-                            setCurrentProject(target);
-                            window.dispatchEvent(new CustomEvent('project_changed', { detail: target }));
-                            navigate(sidebarProjectHomePath(target), { replace: true });
-                        }
-                    }
-                } catch (error) {
-                    console.error('Failed to delete project:', error);
-                } finally {
-                    setDeletingId(null);
-                }
-            },
-        });
-    };
-
     const projList = projects || [];
 
     return (
@@ -186,7 +146,6 @@ export default function ProjectList(props: IProjectListProps) {
                     ) : (
                         projList.map((proj) => {
                             const isActive = sameProject(currentProject, proj);
-                            const isDeleting = deletingId === proj.id;
                             const itemName =
                                 proj.id === 0 ? t('common.default_project', 'Default Project') : proj.name;
                             const rowKey = `${proj.backend || 'local'}:${proj.sourceId || ''}:${proj.id}`;
@@ -196,7 +155,7 @@ export default function ProjectList(props: IProjectListProps) {
                                     <div
                                         onClick={() => selectProject(proj)}
                                         className={cn(
-                                            'group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
+                                            'flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
                                             isActive
                                                 ? 'bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground'
                                                 : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
@@ -212,7 +171,7 @@ export default function ProjectList(props: IProjectListProps) {
                                         )}
                                         <span className="truncate flex-1">{itemName}</span>
                                         <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
-                                            {isActive && <Check size={12} className="text-primary group-hover:hidden" />}
+                                            {isActive && <Check size={12} className="text-primary shrink-0" />}
                                             {isActive && (
                                                 <button
                                                     type="button"
@@ -230,19 +189,17 @@ export default function ProjectList(props: IProjectListProps) {
                                                     {expanded ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
                                                 </button>
                                             )}
-                                            {proj.id !== 0 && (
+                                            {isActive && proj.id !== 0 && (
                                                 <button
                                                     type="button"
-                                                    onClick={(e) => onDeleteProject(proj.id, e)}
-                                                    className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
-                                                    disabled={isDeleting}
-                                                    title={t('common.remove', 'Remove')}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setProjectSettingsOpen(true);
+                                                    }}
+                                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground transition-colors"
+                                                    title={t('common.project_settings', 'Project Settings')}
                                                 >
-                                                    {isDeleting ? (
-                                                        <Loader2 className="animate-spin h-3 w-3" />
-                                                    ) : (
-                                                        <Trash2 size={11} />
-                                                    )}
+                                                    <Settings size={11} />
                                                 </button>
                                             )}
                                         </div>
@@ -267,6 +224,15 @@ export default function ProjectList(props: IProjectListProps) {
                 variant="sandbox"
                 createProject={handleCreateProject}
                 onCreated={handleProjectCreated}
+            />
+
+            <EnterpriseProjectSettingsDialog
+                open={projectSettingsOpen}
+                onOpenChange={setProjectSettingsOpen}
+                project={currentProject}
+                setCurrentProject={setCurrentProject}
+                setProjects={setProjects}
+                reloadProjects={loadProjects}
             />
         </>
     );

@@ -8,6 +8,10 @@ import { DataContextItem } from 'chat-list/types/plugin';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 import api from '@api/index';
+import {
+    WorkspaceSplitColumnHeader,
+    workspaceSplitColumnTitleClass,
+} from 'chat-list/components/workspace-split-column-header';
 import FileList, { FileListHeader } from './file-list';
 import FileTree from './file-tree';
 
@@ -346,9 +350,9 @@ export default function FileListViewer(props: IFileListViewerProps) {
         <div className={cn("flex flex-col flex-1 overflow-hidden dark:bg-card", className)}>
             {/* Header */}
             {!hideHeader && (
-                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0">
+                <WorkspaceSplitColumnHeader className="justify-between">
                     <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
+                        <span className={workspaceSplitColumnTitleClass}>
                             {title || t('common.files', 'Files')}
                         </span>
                         {currentProject && (
@@ -358,7 +362,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             </span>
                         )}
                     </div>
-                </div>
+                </WorkspaceSplitColumnHeader>
             )}
 
             {currentProject ? (

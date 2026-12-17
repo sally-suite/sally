@@ -7,7 +7,13 @@ import slideApi from '@api/slide';
 import emailApi from '@api/email';
 
 import { buildHtml, removeMentions } from 'chat-list/utils';
-const TextSelectionToolbar = () => {
+/**
+ * 选区工具栏默认只在带有 `data-selection-toolbar` 属性的容器内生效，
+ * 可通过 selector 自定义启用范围。
+ */
+const DEFAULT_TOOLBAR_SELECTOR = '[data-selection-toolbar]';
+
+const TextSelectionToolbar = ({ selector = DEFAULT_TOOLBAR_SELECTOR }: { selector?: string } = {}) => {
     const [showToolbar, setShowToolbar] = useState(false);
     const [position, setPosition] = useState({ x: 0, y: 0 });
     const [selectedText, setSelectedText] = useState('');
@@ -22,6 +28,16 @@ const TextSelectionToolbar = () => {
             setTimeout(() => {
                 const selection = window.getSelection();
                 const text = selection.toString().trim();
+
+                // 仅在启用容器（selector 匹配）内的选区才显示工具栏
+                const anchorNode = selection.anchorNode;
+                const anchorEl = anchorNode?.nodeType === Node.TEXT_NODE
+                    ? anchorNode.parentElement
+                    : (anchorNode as Element | null);
+                if (!anchorEl?.closest(selector)) {
+                    setShowToolbar(false);
+                    return;
+                }
 
                 if (text) {
                     setTimeout(() => {
@@ -68,7 +84,7 @@ const TextSelectionToolbar = () => {
             document.removeEventListener('mouseup', handleMouseUp);
             document.removeEventListener('mousedown', handleMouseDown);
         };
-    }, []);
+    }, [selector]);
 
     const onCopy = () => {
         setShowToolbar(false);

@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import useChatState from 'chat-list/hook/useChatState';
-import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Folder, Plus, Loader2, Check, FolderOpen, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
-import { useAlert } from 'chat-list/components/ui/use-alert';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { applyProjectBackendScope, withLocalScope, withRemoteScope, withSourceScope } from 'chat-list/service/backend-scope';
 import { isRemoteAuthenticated, getRemoteSources, formatSourceUrl } from 'chat-list/local/remote';
@@ -20,6 +19,8 @@ import {
 import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
 import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
 import ProjectSourceNav from './project-source-nav';
+import DeskProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
+import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index.enter';
 
 interface IProjectListProps {
     onOpen?: (open: boolean) => void;
@@ -44,6 +45,7 @@ export default function ProjectList(props: IProjectListProps) {
         setProjects,
         projectsLoading,
         loadProjects,
+        setCurrentProject,
     } = useChatState();
 
     useEffect(() => {
@@ -52,11 +54,11 @@ export default function ProjectList(props: IProjectListProps) {
         setExpandedKeys((prev) => new Set(prev).add(key));
     }, [currentProject, libraryPathActive]);
 
-    const { showAlert } = useAlert();
-    const [deletingKey, setDeletingKey] = useState<string | null>(null);
+    const [createDialogOpen, setCreateDialogOpen] = useState(false);
+    const [projectSettingsOpen, setProjectSettingsOpen] = useState(false);
+    const [settingsProject, setSettingsProject] = useState<IProject | null>(null);
 
     // Create Project States
-    const [createDialogOpen, setCreateDialogOpen] = useState(false);
     const [createTarget, setCreateTarget] = useState<CreateTarget>({ scope: 'local' });
     // Only the legacy default-source target depends on the single-value cache.
     const needsDefaultRemoteAuth =
@@ -133,36 +135,17 @@ export default function ProjectList(props: IProjectListProps) {
         onOpen?.(false);
     };
 
-    const onDeleteProject = (proj: IProject, e: React.MouseEvent) => {
+    const openProjectSettings = (proj: IProject, e: React.MouseEvent) => {
         e.stopPropagation();
-        showAlert({
-            title: t('common.confirm_remove_project_title', 'Remove Project'),
-            description: t('common.confirm_remove_project', 'Are you sure you want to remove this project?'),
-            confirmText: t('common.remove', 'Remove'),
-            cancelText: t('common.cancel', 'Cancel'),
-            onConfirm: async () => {
-                const key = projectKey(proj);
-                setDeletingKey(key);
-                try {
-                    if (proj.backend === 'remote') {
-                        const remove = () => userApi.removeProject(proj.id);
-                        if (proj.sourceId) {
-                            await withSourceScope(proj.sourceId, remove);
-                        } else {
-                            await withRemoteScope(remove);
-                        }
-                    } else {
-                        await withLocalScope(() => userApi.removeProject(proj.id));
-                    }
-                    await loadProjects?.({ force: true });
-                } catch (error) {
-                    console.error('Failed to delete project:', error);
-                } finally {
-                    setDeletingKey(null);
-                }
-            }
-        });
+        applyProjectBackendScope(proj);
+        setSettingsProject(proj);
+        setProjectSettingsOpen(true);
     };
+
+    const reloadProjectsForced = useCallback(
+        () => loadProjects?.({ force: true }),
+        [loadProjects],
+    );
 
     const projList = (projects || []) as IProject[];
     const localProjects = projList.filter((p) => (p.backend || 'local') === 'local');
@@ -191,9 +174,11 @@ export default function ProjectList(props: IProjectListProps) {
         return group.sourceLabel || group.sourceId;
     };
 
+    const showProjectSettings = (proj: IProject, isActive: boolean) =>
+        isActive && (proj.backend === 'remote' ? proj.id > 0 : true);
+
     const renderProjectRow = (proj: IProject) => {
         const isActive = sameProject(currentProject, proj);
-        const isDeleting = deletingKey === projectKey(proj);
         const itemName = proj.name;
         const key = projectKey(proj);
         const expanded = isActive && expandedKeys.has(key);
@@ -202,7 +187,7 @@ export default function ProjectList(props: IProjectListProps) {
                 <div
                     onClick={() => selectProject(proj)}
                     className={cn(
-                        'group flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
+                        'flex flex-row items-center gap-2.5 w-full px-2.5 py-1.5 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
                         isActive
                             ? 'bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground'
                             : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
@@ -223,37 +208,30 @@ export default function ProjectList(props: IProjectListProps) {
                         </Badge>
                     )}
                     <div className="flex flex-row items-center gap-0.5 flex-shrink-0">
+                        {isActive && <Check size={12} className="text-primary shrink-0" />}
                         {isActive && (
-                            <>
-                                <Check size={12} className="text-primary group-hover:hidden" />
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        toggleExpanded(key);
-                                    }}
-                                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary transition-all"
-                                    title={expanded
-                                        ? t('desk.collapse_project_menu', 'Collapse menu')
-                                        : t('desk.expand_project_menu', 'Expand menu')}
-                                >
-                                    {expanded ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
-                                </button>
-                            </>
-                        )}
-                        {!isDefaultProject(proj) && (
                             <button
                                 type="button"
-                                onClick={(e) => onDeleteProject(proj, e)}
-                                className="opacity-0 group-hover:opacity-100 p-0.5 rounded hover:bg-red-50 hover:text-red-500 transition-all dark:hover:bg-red-950/40"
-                                disabled={isDeleting}
-                                title={t('common.remove', 'Remove')}
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    toggleExpanded(key);
+                                }}
+                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-primary dark:hover:text-primary transition-all"
+                                title={expanded
+                                    ? t('desk.collapse_project_menu', 'Collapse menu')
+                                    : t('desk.expand_project_menu', 'Expand menu')}
                             >
-                                {isDeleting ? (
-                                    <Loader2 className="animate-spin h-3 w-3" />
-                                ) : (
-                                    <Trash2 size={11} />
-                                )}
+                                {expanded ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
+                            </button>
+                        )}
+                        {showProjectSettings(proj, isActive) && (
+                            <button
+                                type="button"
+                                onClick={(e) => openProjectSettings(proj, e)}
+                                className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400 hover:text-gray-600 dark:hover:text-foreground transition-colors"
+                                title={t('common.project_settings', 'Project Settings')}
+                            >
+                                <Settings size={11} />
                             </button>
                         )}
                     </div>
@@ -367,6 +345,24 @@ export default function ProjectList(props: IProjectListProps) {
                     ? t('desk.cloud_login_required', 'Sign in to the enterprise server first')
                     : undefined}
             />
+
+            {settingsProject?.backend === 'remote' ? (
+                <EnterpriseProjectSettingsDialog
+                    open={projectSettingsOpen}
+                    onOpenChange={setProjectSettingsOpen}
+                    project={settingsProject}
+                    setCurrentProject={setCurrentProject}
+                    reloadProjects={reloadProjectsForced}
+                />
+            ) : (
+                <DeskProjectSettingsDialog
+                    open={projectSettingsOpen}
+                    onOpenChange={setProjectSettingsOpen}
+                    project={settingsProject}
+                    setCurrentProject={setCurrentProject}
+                    reloadProjects={reloadProjectsForced}
+                />
+            )}
         </>
     );
 }

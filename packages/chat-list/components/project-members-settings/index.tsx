@@ -1,11 +1,12 @@
 import React, { useCallback, useContext, useEffect, useState } from 'react';
-import { Check, Copy, Loader2, UserCheck, UserMinus, UserPlus, UserX } from 'lucide-react';
+import { Check, Copy, Loader2, UserCheck, UserMinus, UserX } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { emitNotificationInboxChanged } from 'chat-list/utils/notification-inbox';
 import { Button } from 'chat-list/components/ui/button';
 import { Input } from 'chat-list/components/ui/input';
 import { Label } from 'chat-list/components/ui/label';
+import DocumentShareInvitePickerEnter from 'chat-list/components/document-share-invite-picker/index';
 import {
   Select,
   SelectContent,
@@ -45,9 +46,9 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
   const { showAlert } = useAlert();
   const [members, setMembers] = useState<ProjectMemberRow[]>([]);
   const [loading, setLoading] = useState(false);
-  const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<'editor' | 'viewer'>('editor');
   const [inviting, setInviting] = useState(false);
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null);
   const [removingEmail, setRemovingEmail] = useState<string | null>(null);
   const [pendingRequests, setPendingRequests] = useState<
     { requesterEmail: string; requestedRole: string; message: string | null }[]
@@ -168,29 +169,72 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
     }
   };
 
-  const inviteMember = useCallback(async () => {
-    const email = inviteEmail.trim();
-    if (!email || !isOwner || inviting) return;
-    setInviting(true);
-    try {
-      await userApi.addProjectMember({
-        projectId,
-        memberEmail: email,
-        role: inviteRole,
-      });
-      setInviteEmail('');
-      await loadMembers();
-    } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : String(err);
-      showAlert({
-        title: t('common.invite_failed', 'Invite failed'),
-        description: message,
-        confirmText: t('common.got_it', 'Got it'),
-      });
-    } finally {
-      setInviting(false);
+  const mapProjectInviteError = (e: unknown): string => {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (msg.includes('register') || msg.includes('User not found')) {
+      return t('common.invite_must_register', 'The user must already have an account on this server.');
     }
-  }, [inviteEmail, inviteRole, inviting, isOwner, projectId, loadMembers, showAlert, t]);
+    if (msg.includes('project owner')) {
+      return msg;
+    }
+    return msg || t('common.invite_failed', 'Invite failed');
+  };
+
+  const onInviteMany = useCallback(
+    async (emails: string[]) => {
+      const list = [...new Set(emails.map((e) => e.trim().toLowerCase()).filter(Boolean))];
+      if (!list.length || !isOwner || inviting) return;
+      setInviting(true);
+      setInviteNotice(null);
+      let ok = 0;
+      let fail = 0;
+      let lastError: unknown;
+      for (const memberEmail of list) {
+        try {
+          await userApi.addProjectMember({
+            projectId,
+            memberEmail,
+            role: inviteRole,
+          });
+          ok += 1;
+        } catch (e) {
+          fail += 1;
+          lastError = e;
+        }
+      }
+      emitNotificationInboxChanged();
+      await loadMembers();
+      if (fail === 0) {
+        setInviteNotice(
+          ok === 1
+            ? t('enterprise.invite_success', { email: list[0], defaultValue: 'Invited {{email}}' })
+            : t('enterprise.invite_success_multiple', {
+                count: ok,
+                defaultValue: 'Invited {{count}} people',
+              }),
+        );
+      } else if (ok === 0) {
+        showAlert({
+          title: t('common.invite_failed', 'Invite failed'),
+          description: mapProjectInviteError(lastError),
+          confirmText: t('common.got_it', 'Got it'),
+        });
+      } else {
+        setInviteNotice(
+          t('enterprise.invite_partial_failed', {
+            ok,
+            fail,
+            defaultValue: 'Invited {{ok}}, failed {{fail}}',
+          }),
+        );
+      }
+      if (fail === 0 || ok > 0) {
+        window.setTimeout(() => setInviteNotice(null), 5000);
+      }
+      setInviting(false);
+    },
+    [inviteRole, inviting, isOwner, projectId, loadMembers, showAlert, t],
+  );
 
   const onRemove = async (memberEmail: string) => {
     if (!isOwner || memberEmail === ownerEmail) return;
@@ -348,28 +392,16 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
       )}
 
       {isOwner ? (
-        <div className="space-y-2">
-          <Label htmlFor="invite-email" className="text-xs">
-            {t('common.invite_by_email', 'Invite by email')}
-          </Label>
-          <div className="flex gap-2">
-            <Input
-              id="invite-email"
-              type="email"
-              value={inviteEmail}
-              onChange={(ev) => setInviteEmail(ev.target.value)}
-              onKeyDown={(ev) => {
-                if (ev.key === 'Enter') {
-                  ev.preventDefault();
-                  ev.stopPropagation();
-                  void inviteMember();
-                }
-              }}
-              placeholder="colleague@company.com"
-              className="flex-1 h-9"
-            />
+        <div
+          className="space-y-2"
+          onKeyDown={(ev) => {
+            if (ev.key === 'Enter') ev.stopPropagation();
+          }}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-xs">{t('common.invite_by_email', 'Invite by email')}</Label>
             <Select value={inviteRole} onValueChange={(v) => setInviteRole(v as 'editor' | 'viewer')}>
-              <SelectTrigger className="w-[100px] h-9">
+              <SelectTrigger className="w-[100px] h-8 text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -377,16 +409,19 @@ const ProjectMembersSettingsEnter: React.FC<ProjectMembersSettingsProps> = ({
                 <SelectItem value="viewer">{t('common.role_viewer', 'Viewer')}</SelectItem>
               </SelectContent>
             </Select>
-            <Button
-              type="button"
-              size="sm"
-              className="h-9"
-              disabled={inviting || !inviteEmail.trim()}
-              onClick={() => void inviteMember()}
-            >
-              {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-            </Button>
           </div>
+          <DocumentShareInvitePickerEnter
+            busy={inviting || loading}
+            excludeEmails={[
+              ...members.map((m) => m.email),
+              ...(ownerEmail ? [ownerEmail] : []),
+              ...pendingRequests.map((r) => r.requesterEmail),
+            ]}
+            onInvite={onInviteMany}
+          />
+          {inviteNotice && (
+            <p className="text-[11px] text-green-700 dark:text-green-400">{inviteNotice}</p>
+          )}
           <p className="text-[10px] text-muted-foreground">
             {t('common.invite_must_register', 'The user must already have an account on this server.')}
           </p>

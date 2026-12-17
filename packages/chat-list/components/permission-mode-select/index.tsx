@@ -11,7 +11,7 @@
  * @module components/permission-mode-select
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   DropdownMenu, DropdownMenuTrigger, DropdownMenuContent,
   DropdownMenuItem, DropdownMenuSeparator, DropdownMenuLabel,
@@ -22,6 +22,7 @@ import {
 import { Button as UIButton } from 'chat-list/components/ui/button';
 import { Eye, PencilLine, ShieldAlert, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { cn } from 'chat-list/lib/utils';
 
 export type { PermissionMode } from './permission-mode-util';
 export { getPermissionMode, STORAGE_KEY } from './permission-mode-util';
@@ -51,10 +52,29 @@ const MODES: {
   },
 ];
 
+/** Below this composer width, the toolbar trigger shows icon only (split preview + chat). */
+const COMPACT_COMPOSER_WIDTH_PX = 520;
+
 function PermissionModeSelect() {
   const { t } = useTranslation('agent');
   const [mode, setMode] = useState<PermissionMode>(getPermissionMode());
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [compactTrigger, setCompactTrigger] = useState(false);
+
+  useEffect(() => {
+    const root = document.getElementById('message-input');
+    if (!root || typeof ResizeObserver === 'undefined') return undefined;
+
+    const sync = (width: number) => setCompactTrigger(width < COMPACT_COMPOSER_WIDTH_PX);
+    sync(root.getBoundingClientRect().width);
+
+    const ro = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) sync(entry.contentRect.width);
+    });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, []);
 
   const label = (m: { labelKey: string; fallback: string }) =>
     t(`permission_mode.${m.labelKey}`, m.fallback);
@@ -74,18 +94,31 @@ function PermissionModeSelect() {
   };
 
   const current = MODES.find((m) => m.value === mode) ?? MODES[1];
+  const modeLabel = label(current);
+  const triggerTitle = compactTrigger
+    ? `${t('permission_mode.title', 'Permission mode')}: ${modeLabel}`
+    : t('permission_mode.title', 'Permission mode');
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-gray-600 hover:bg-gray-100 dark:text-foreground dark:hover:bg-accent"
-            title={t('permission_mode.title', 'Permission mode')}
+            type="button"
+            className={cn(
+              'flex shrink-0 items-center gap-1 rounded-md py-1 text-xs text-gray-600 hover:bg-gray-100 dark:text-foreground dark:hover:bg-accent',
+              compactTrigger ? 'px-1.5' : 'px-2',
+            )}
+            title={triggerTitle}
+            aria-label={triggerTitle}
           >
             <span className="shrink-0">{current.icon}</span>
-            <span className="truncate whitespace-nowrap">{label(current)}</span>
-            <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
+            {!compactTrigger && (
+              <>
+                <span className="truncate whitespace-nowrap">{modeLabel}</span>
+                <ChevronDown className="h-3 w-3 shrink-0 opacity-60" />
+              </>
+            )}
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="w-72">

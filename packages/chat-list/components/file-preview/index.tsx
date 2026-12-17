@@ -91,7 +91,7 @@ const FilePreview: React.FC<FilePreviewPanelProps> = ({ file, onClose, onOpenInE
     const TitleBarComponent = renderer?.titleBar;
 
     return (
-        <div className="h-full w-full min-w-0 flex flex-col bg-white dark:bg-card">
+        <div className="h-full w-full min-w-0 flex flex-col bg-white dark:bg-card" data-selection-toolbar="">
                 {TitleBarComponent ? (
                     <TitleBarComponent
                         file={file}

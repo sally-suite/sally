@@ -20,6 +20,7 @@ RUN --mount=type=cache,target=/var/cache/apk,sharing=locked \
 WORKDIR /app/mate-chat
 
 COPY packages/agent-loop-sandbox ./packages/agent-loop-sandbox
+COPY packages/shell-sandbox ./packages/shell-sandbox
 
 COPY enterprise-chat/server/package*.json ./enterprise-chat/server/
 WORKDIR /app/mate-chat/enterprise-chat/server

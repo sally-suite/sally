@@ -18,6 +18,10 @@ import { isImageFile } from './image-preview';
 import EnterpriseProjectSettingsDialog from 'chat-list/components/project-settings-dialog/index';
 import DocumentShareSettingsEnter from 'chat-list/components/document-share-settings/index';
 import { useFileWatch } from './use-file-watch';
+import {
+    WorkspaceSplitColumnHeader,
+    workspaceSplitColumnTitleClass,
+} from 'chat-list/components/workspace-split-column-header';
 
 type FileCategory = 'all' | 'image' | 'code' | 'excel' | 'word' | 'slide' | 'pdf';
 
@@ -559,9 +563,12 @@ export default function FileListViewer(props: IFileListViewerProps) {
         )}>
             {/* Header */}
             {!hideHeader && (
-                <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0" style={{ WebkitAppRegion: 'drag' as any }}>
-                    <div className="flex items-center gap-2 min-w-0" style={{ WebkitAppRegion: 'no-drag' as any }}>
-                        <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
+                <WorkspaceSplitColumnHeader
+                    className="justify-between"
+                    style={{ WebkitAppRegion: 'drag' as any }}
+                >
+                    <div className="flex min-w-0 items-center gap-2" style={{ WebkitAppRegion: 'no-drag' as any }}>
+                        <span className={workspaceSplitColumnTitleClass}>
                             {title || t('common.files', 'Files')}
                         </span>
                         {currentProject && (
@@ -595,7 +602,7 @@ export default function FileListViewer(props: IFileListViewerProps) {
                             )}
                         </div>
                     )}
-                </div>
+                </WorkspaceSplitColumnHeader>
             )}
 
             {currentProject ? (

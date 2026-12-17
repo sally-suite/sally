@@ -18,6 +18,7 @@ import {
 import { Button } from 'chat-list/components/ui/button';
 import { Input } from 'chat-list/components/ui/input';
 import { cn } from 'chat-list/lib/utils';
+import { workspaceSplitColumnHeaderClass } from 'chat-list/components/workspace-split-column-header';
 import {
     Dialog,
     DialogContent,
@@ -436,21 +437,21 @@ export default function ZoteroTab(props: IZoteroTabProps) {
 
     return (
         <div className="flex h-full min-h-0 flex-1 flex-col overflow-hidden">
-            <div className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 border-b dark:border-border">
+            <div className={cn(workspaceSplitColumnHeaderClass, 'gap-1.5 px-2')}>
                 <div className="relative flex-1">
                     <Search className="h-3.5 w-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-gray-400" />
                     <Input
                         value={query}
                         onChange={(e) => handleSearchChange(e.target.value)}
                         placeholder={t('search_placeholder', 'Search references...')}
-                        className="h-7 text-xs pl-7"
+                        className="h-6 text-xs pl-7"
                     />
                 </div>
-                <Button variant="ghost" size="sm" className="gap-1 h-7 px-2 text-xs" onClick={handleOpenLinkPanel} title={t('library_link', 'Library Link')}>
+                <Button variant="ghost" size="sm" className="h-6 gap-1 px-2 text-xs" onClick={handleOpenLinkPanel} title={t('library_link', 'Library Link')}>
                     <Link2 className="h-3.5 w-3.5" />
                     <span className="max-w-[120px] truncate">{collectionLabel}</span>
                 </Button>
-                <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setShowSetup(true)} title={t('settings', 'Settings')}>
+                <Button variant="ghost" size="sm" className="h-6 px-2" onClick={() => setShowSetup(true)} title={t('settings', 'Settings')}>
                     <Settings className="h-3.5 w-3.5" />
                 </Button>
             </div>

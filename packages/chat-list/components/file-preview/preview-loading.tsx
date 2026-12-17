@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { WorkspaceSplitColumnHeader, workspaceSplitColumnTitleClass } from '../workspace-split-column-header';
 
 // Pseudo progress: advances fast first, then slows down with random steps and
 // asymptotically approaches (but never reaches) 100%, so a slow read never
@@ -32,9 +33,9 @@ export default function PreviewLoading({ name, onClose }: { name: string; onClos
 
     return (
         <div className="flex flex-col h-full overflow-hidden">
-            <div className="flex items-center gap-2 px-3 py-2 border-b dark:border-border shrink-0">
-                <Loader2 className="h-3.5 w-3.5 animate-spin text-primary shrink-0" />
-                <span className="text-xs font-medium text-gray-700 dark:text-foreground truncate">
+            <WorkspaceSplitColumnHeader>
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-primary" />
+                <span className={workspaceSplitColumnTitleClass}>
                     {name}
                 </span>
                 <span className="text-xs text-gray-400 dark:text-muted-foreground shrink-0">
@@ -49,7 +50,7 @@ export default function PreviewLoading({ name, onClose }: { name: string; onClos
                         <X className="h-4 w-4" />
                     </button>
                 )}
-            </div>
+            </WorkspaceSplitColumnHeader>
             <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-2 bg-white dark:bg-card">
                 <div className="relative h-1 w-2/3 max-w-md overflow-hidden rounded-full bg-gray-200 dark:bg-muted">
                     <div

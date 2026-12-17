@@ -525,7 +525,7 @@ export function AttachmentPreview({
     }
 
     return (
-        <div className="h-full w-full min-w-0 relative">
+        <div className="h-full w-full min-w-0 relative" data-selection-toolbar="">
             <div className="flex flex-col h-full overflow-hidden">
                 <style jsx>{`
                     :global(.filumo-preview-host) {

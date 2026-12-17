@@ -8,6 +8,10 @@ import { DataContextItem } from 'chat-list/types/plugin';
 import type { SourceLibraryPanelProps } from 'chat-list/project-sources/types';
 import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
 import { wikiPreviewHandleFromNavigatePath } from './wiki-preview-handles';
+import {
+    WorkspaceSplitColumnHeader,
+    workspaceSplitColumnTitleClass,
+} from 'chat-list/components/workspace-split-column-header';
 
 function buildWikiContext(pagePaths: string[], sourceInstanceId: string): DataContextItem[] {
     return pagePaths.map((pagePath) => {
@@ -45,19 +49,19 @@ export default function WikiLibraryPanel(props: SourceLibraryPanelProps) {
 
     return (
         <div className="h-full w-full border-r border-gray-200 dark:border-border bg-white dark:bg-card flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between px-2 py-2 border-b dark:border-border shrink-0">
-                <span className="text-sm font-semibold text-gray-800 dark:text-foreground">
+            <WorkspaceSplitColumnHeader className="justify-between">
+                <span className={workspaceSplitColumnTitleClass}>
                     {t('common.wiki', 'Wiki')}
                 </span>
                 <button
                     type="button"
                     onClick={onClose}
-                    className="p-0.5 rounded hover:bg-gray-200 dark:hover:bg-accent text-gray-400"
+                    className="rounded p-0.5 text-gray-400 hover:bg-gray-200 dark:hover:bg-accent"
                     title={t('common.close', 'Close')}
                 >
                     <X className="h-4 w-4" />
                 </button>
-            </div>
+            </WorkspaceSplitColumnHeader>
             <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
                 <WikiTab
                     onPreviewFile={(path) => {

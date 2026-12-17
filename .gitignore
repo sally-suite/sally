@@ -204,6 +204,6 @@ enterprise-chat/server/public/lib/file-viewer/
 enterprise-chat/server/public/file-viewer/
 
 .claude
-.trae
+.trae*
 .screenshots
 .qoder

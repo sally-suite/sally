@@ -546,7 +546,7 @@ export function AttachmentPreview({ file, onClose, onPreviewFile, onOpenInEditor
     }
 
     return (
-        <div className="h-full w-full relative border-r border-gray-200 dark:border-border">
+        <div className="h-full w-full relative border-r border-gray-200 dark:border-border" data-selection-toolbar="">
             <div className="flex flex-col h-full overflow-hidden">
                 <style jsx>{`
                     :global(.filumo-preview-host) {

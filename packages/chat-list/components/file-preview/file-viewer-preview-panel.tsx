@@ -144,6 +144,7 @@ function FileViewerPreviewPanelInner({
                 className,
             )}
             data-preview-fullscreen={isFullscreen ? 'true' : 'false'}
+            data-selection-toolbar=""
             onKeyDownCapture={(e) => {
                 if (!isFullscreen) return;
                 if (e.key === 'Escape' || e.code === 'Escape') {

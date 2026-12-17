@@ -521,6 +521,8 @@
   "common.folder_selected_hint": "Files in this folder will be accessible as project files.",
   "common.open_file_failed": "Open File Failed",
   "common.open_file_failed_desc": "Unable to open this file with the system default application.",
+  "common.danger_zone": "Danger zone",
+  "common.remove_project": "Remove project",
   "common.project_settings": "Project Settings",
   "common.edit_project_desc_enterprise": "Rename the project and invite collaborators. Files are stored on the server workspace for this project.",
   "common.update_project_failed": "Update Failed",

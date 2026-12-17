@@ -100,6 +100,18 @@
 }
 
 /* Markdown / 文本编辑器等内置工具栏：与 HTML 预览相同的方块描边按钮 */
+/* Standalone HTML preview toolbar (not inside .filumo-preview-host) */
+.sally-html-preview-toolbar.filumo-toolbar {
+  height: 32px;
+  min-height: 32px;
+  max-height: 32px;
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
 .sally-preview-toolbar-host.filumo-toolbar {
   height: 32px;
   min-height: 32px;

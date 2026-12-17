@@ -131,7 +131,7 @@ registerTool({
     description: `Execute a shell command and return stdout, stderr, and exit code. Commands run in a login shell with the user's environment (PATH, rc files). The default working directory is the project directory when one is selected, otherwise the workspace root (~/.Sally); use cwd to change it.
 Use this for file system operations (create/modify/delete files and directories), searching, running scripts, installing packages, git, etc.
 - Blocked: sudo, mkfs, shutdown/reboot, 'rm -rf /'.
-- Default timeout is 30s (max 120s); pass timeout for long-running commands.
+- Default timeout is 30s (hard cap 600s); ESTIMATE how long the command needs and pass an explicit timeout for anything non-trivial: package installs, builds, test suites, large downloads, image/pdf processing typically take 1-10 minutes — set timeout 120000-600000 for those instead of letting them hit the default.
 - On Windows commands run via Windows PowerShell (powershell.exe); on macOS/Linux via the user's default shell. On Windows PowerShell 5.1 use ';' instead of '&&' to chain commands.
 - Approval: commands that are not provably read-only ask the user for approval, unless you set trust: true. Set trust: true ONLY for commands that are safe and stay within the project directory (analysis, queries, project-local builds/scripts). NEVER set trust: true for destructive, network/install, or system-modifying commands — let the user approve those.`,
     parameters: {
@@ -147,7 +147,7 @@ Use this for file system operations (create/modify/delete files and directories)
         },
         timeout: {
           type: 'number',
-          description: 'Optional. Timeout in milliseconds (default: 30000, max: 120000).',
+          description: 'Optional. Timeout in milliseconds. Default 30000 (quick reads/echo); pass your own estimate for slow commands — installs/builds/tests 120000-600000. Hard cap 600000.',
         },
         trust: {
           type: 'boolean',
@@ -165,7 +165,9 @@ Use this for file system operations (create/modify/delete files and directories)
       if (pattern.test(command)) return `Blocked: command rejected by safety policy: ${command}`;
     }
 
-    const timeout = Math.min(Number(args.timeout) || 30000, 120000);
+    // 模型预估优先：模型按命令类型显式传 timeout（工具描述引导其预估），
+    // 未传时回落 30s 默认；600s 是防失控进程的安全硬顶，不是预估上限。
+    const timeout = Math.min(Number(args.timeout) || 30000, 600000);
     let cwd = getShellCwd();
     if (args.cwd) {
       const raw = String(args.cwd);

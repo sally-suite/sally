@@ -160,13 +160,15 @@ const DocumentShareInvitePickerEnter: React.FC<DocumentShareInvitePickerProps> =
 
   return (
     <div ref={rootRef} className="space-y-2 relative">
-      <div className="flex gap-2 items-start">
+      <div className="flex gap-2 items-center">
         <div className="relative flex-1 min-w-0">
           <div
             role="combobox"
             aria-expanded={showDropdown}
             className={cn(
-              'flex min-h-8 w-full flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 py-1 text-xs shadow-sm',
+              'flex h-9 min-h-9 w-full flex-wrap items-center gap-1 rounded-md border border-input bg-background px-2 text-xs shadow-sm',
+              selected.length === 0 ? 'py-0' : 'py-1.5',
+              selected.length > 3 && 'h-auto',
               'focus-within:ring-1 focus-within:ring-ring',
               (disabled || busy) && 'cursor-not-allowed opacity-50',
             )}
@@ -207,7 +209,7 @@ const DocumentShareInvitePickerEnter: React.FC<DocumentShareInvitePickerProps> =
                   ? t('enterprise.invite_email_placeholder')
                   : t('enterprise.invite_add_more_placeholder', 'Add more…')
               }
-              className="min-w-[6rem] flex-1 border-0 bg-transparent p-0 text-xs outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+              className="min-h-5 min-w-[6rem] flex-1 border-0 bg-transparent p-0 text-xs leading-5 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
               onFocus={() => {
                 if (query.trim()) setDropdownOpen(true);
               }}
@@ -259,7 +261,7 @@ const DocumentShareInvitePickerEnter: React.FC<DocumentShareInvitePickerProps> =
         <Button
           type="button"
           size="sm"
-          className="shrink-0 h-8"
+          className="shrink-0 h-9"
           disabled={disabled || busy || selected.length === 0}
           onClick={() => void submitInvite()}
         >

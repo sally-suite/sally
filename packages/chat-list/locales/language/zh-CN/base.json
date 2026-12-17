@@ -524,6 +524,8 @@
   "common.folder_selected_hint": "此文件夹中的文件将作为项目文件可供访问。",
   "common.open_file_failed": "打开文件失败",
   "common.open_file_failed_desc": "无法使用系统默认应用程序打开此文件。",
+  "common.danger_zone": "危险操作",
+  "common.remove_project": "删除项目",
   "common.project_settings": "项目设置",
   "common.edit_project_desc_enterprise": "重命名项目并邀请协作者。文件将存储在服务器上该项目的专属工作区中。",
   "common.update_project_failed": "更新失败",

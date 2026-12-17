@@ -173,6 +173,7 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         <div
             className={cn('message-list pb-28 relative', className)}
             ref={wrapper}
+            data-selection-toolbar=""
             onScroll={handleScroll}
             onWheel={(e) => {
                 if (e.deltaY < 0) {
