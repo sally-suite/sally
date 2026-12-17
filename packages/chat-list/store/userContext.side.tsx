@@ -1,40 +1,35 @@
+/**
+ * side（侧边栏插件）userContext 装配。
+ */
 import userApi from '@api/user';
-
-import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
-import { IUserContextState, IUserState } from 'chat-list/types/user';
-import { getLicenseConfig, getToken, getTokenExpireTime, setLicenseConfig, setToken } from 'chat-list/local/local';
+import { getLicenseConfig, getToken, getTokenExpireTime, setToken } from 'chat-list/local/local';
 import { login } from 'chat-list/service/auth';
-const UserContext = createContext<IUserContextState>(null);
+import { createUserProvider } from 'chat-list/store/user-core/create-user-provider';
 
-const UserProvider = ({ children }: any) => {
-  const [user, setUser] = useState<IUserState>(null);
-  const [points, setPoints] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [openLogin, setOpenLogin] = useState(false);
-  const [monthlyQuota, setMonthlyQuota] = useState(null)
+const { UserContext, UserProvider } = createUserProvider({
+  fallback: () => null,
+  checkUserState: async (core) => {
+    const checkToken = async (token: string) => {
+      if (!token) {
+        return false;
+      }
+      const time = await getTokenExpireTime();
+      if (Date.now() > time) {
+        return false;
+      }
+      return true;
+    };
 
-  const checkToken = async (token: string) => {
-    if (!token) {
-      return false;
-    }
-    const time = await getTokenExpireTime();
-    if (Date.now() > time) {
-      return false;
-    }
-    return true;
-  };
-
-  const checkUserState = async () => {
     // check token first
     // if token not exist, check if license key exist
-    // if have license key ,request new token
-    // if not have license key ,show license form
-    // if toke exist, use api request to check token is expire
-    // if return 401, check license key, use key to create new token 
+    // if have license key, request new token
+    // if not have license key, show license form
+    // if token exist, use api request to check token is expire
+    // if return 401, check license key, use key to create new token
     // if no license key, show form to let user input license key
-    // if licnese is expire, show dialog
+    // if license is expire, show dialog
     try {
-      setLoading(true);
+      core.setLoading(true);
       const token = await getToken();
       const check = await checkToken(token);
       if (!check) {
@@ -43,17 +38,13 @@ const UserProvider = ({ children }: any) => {
           const token = await login(licenseKey);
           setToken(token);
         } else {
-          setUser({
-            ...user,
-            isAuthenticated: false
-          });
+          core.patchUser({ isAuthenticated: false });
           return;
         }
       }
       const userState = await userApi.checkUser();
       const { state, email, version, exp, interval, type, points } = userState;
-      setUser({
-        ...user,
+      core.patchUser({
         type,
         email,
         state,
@@ -61,129 +52,26 @@ const UserProvider = ({ children }: any) => {
         exp,
         interval,
         username: email.split('@')[0],
-        isAuthenticated: true
+        isAuthenticated: true,
       });
       if (userState.key) {
         setToken(userState.key);
       }
-      setPoints(points);
+      core.setPoints(points);
     } catch (e) {
       if (e.code == 401) {
-        setUser({
+        core.setUser({
           id: 1,
           email: 'test@test.com',
           state: 'free',
           username: 'test',
-          isAuthenticated: true
+          isAuthenticated: true,
         });
       }
     } finally {
-      setLoading(false);
+      core.setLoading(false);
     }
-
-    // setLimit(gptLimit);
-
-  };
-
-  const checkLicense = async (licenseKey: string) => {
-    try {
-      setLoading(true);
-      const token = await userApi.login(licenseKey);
-      // console.log(token)
-      await setToken(token);
-      await setLicenseConfig(licenseKey || '');
-      const userState = await userApi.checkUser();
-      const { state, email, version, exp, gptLimit, interval, type, points } = userState;
-      // console.log(userState)
-      setUser({
-        ...user,
-        type,
-        email,
-        state,
-        version,
-        exp,
-        gptLimit,
-        interval,
-        username: email.split('@')[0],
-        isAuthenticated: true
-      });
-      setPoints(points);
-    } catch (e) {
-      console.log(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const setUserState = useCallback(async (state = {}) => {
-    setUser({
-      ...user,
-      ...state
-    });
-  }, [user]);
-
-  const signOut = async () => {
-    setToken('');
-    await setLicenseConfig('');
-    setUser({
-      ...user,
-      isAuthenticated: false
-    })
-    setOpenLogin(true);
-  }
-
-  const updatePoints = async () => {
-    try {
-      const points = await userApi.getPoints();
-      if (typeof points !== 'undefined') {
-        setPoints(points);
-      }
-    } catch (e) {
-      console.log(e);
-    }
-
-  };
-
-  const updateMonthlyQuota = async () => {
-    try {
-      const quota = await userApi.getMonthlyQuota();
-      if (quota) {
-        setMonthlyQuota(quota);
-      }
-    } catch (e) {
-      console.log(e);
-    }
-  }
-
-  useLayoutEffect(() => {
-    checkUserState();
-    // loadApiLimit();
-  }, []);
-
-  if (!user) {
-    return null;
-  }
-  // console.log(gpt4limit, gpt3limit)
-  return (
-    <UserContext.Provider value={{
-      loading,
-      user,
-      // gptFreelimit: Number(gptFreelimit),
-      setUserState,
-      // setGptFreelimit
-      points,
-      updatePoints,
-      checkLicense,
-      openLogin,
-      setOpenLogin,
-      signOut,
-      checkUserState,
-      updateMonthlyQuota,
-      monthlyQuota
-    }}>
-      {children}
-    </UserContext.Provider>
-  );
-};
+  },
+});
 
 export { UserContext, UserProvider };

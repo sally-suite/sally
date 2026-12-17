@@ -2,7 +2,7 @@ import { fail } from 'chat-list/components/ui/use-toast';
 import { getActiveBackendScope, getLlmApiScope, getLocalDeskScope, prepareAuthHeaders, clearAllSourceTokens, type BackendScope } from 'chat-list/service/backend-scope';
 import { clearRemoteSession, isRemoteAuthenticated } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
-import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
+import { rewriteToRelayExec, type RelayScopeState } from 'chat-list/service/relay-scope';
 import { withReadOnlyRequestCache } from 'chat-list/utils/read-only-request-cache';
 
 const LLM_SCOPE_PATHS = ['/api/chat_proxy', '/api/gpt'];
@@ -28,6 +28,12 @@ export type RequestConfig = RequestInit & {
   useLocalScope?: boolean;
   /** Per-request scope override — routes this call WITHOUT touching the global active scope (no backend_scope_changed events, no races). */
   useScope?: BackendScope;
+  /**
+   * Per-request relay target (§5.5): undefined = use global activeRelayScope;
+   * null = do not relay this call even if a desktop project is active;
+   * object = relay to the specified device.
+   */
+  relayScope?: RelayScopeState | null;
   /** Whitelisted read APIs: use TTL cache (default true). false = refresh, still merge in-flight. */
   readCache?: boolean;
 };
@@ -40,6 +46,8 @@ export type StreamRequestConfig = RequestInit & {
   useLlmScope?: boolean;
   useLocalScope?: boolean;
   useScope?: BackendScope;
+  /** Per-request relay target (§5.5), same semantics as RequestConfig.relayScope. */
+  relayScope?: RelayScopeState | null;
 };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
@@ -174,14 +182,15 @@ export class Request {
     this.defaultConfig = defaultConfig;
   }
 
-  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean; useLocalScope?: boolean; useScope?: BackendScope }) {
+  async prepareConfig(url: string, config: RequestInit & { useLlmScope?: boolean; useLocalScope?: boolean; useScope?: BackendScope; relayScope?: RelayScopeState | null }) {
     // Relay 中继改写（docs 第 6 节）：desktop 项目激活时，执行面请求（白名单
     // 前缀）封装进 POST /api/relay/device/:id/exec 信封，经企业服转发到电脑端。
     // 注意：enter 与 desk 构建的 resolve.extensions 中 .desk 变体优先于通用 .ts，
     // 实际生效的 request 模块是本文件 —— 改写逻辑必须在这里生效。
     // 非白名单路径与绝对地址保持原行为；relay 作用域未激活（desk 本地/企业项目）
     // 时 rewriteToRelayExec 返回 null，对现有链路零影响。
-    const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method, config.body) : null;
+    // config.relayScope（§5.5）允许按请求指定中继目标，不依赖全局 activeRelayScope。
+    const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method, config.body, config.relayScope) : null;
     const scope = resolveScope(url, config);
     const mergedConfig = {
       ...this.defaultConfig,
@@ -217,7 +226,7 @@ export class Request {
   }
 
   async interceptFetch(url: string, config: RequestConfig) {
-    const { retry, useLlmScope, useLocalScope, useScope, readCache, ...restConfig } = config;
+    const { retry, useLlmScope, useLocalScope, useScope, relayScope, readCache, ...restConfig } = config;
 
     return withRetry(async () => {
       try {
@@ -226,6 +235,7 @@ export class Request {
           useLlmScope,
           useLocalScope,
           useScope,
+          relayScope,
         });
 
         const runFetch = async () => {
@@ -303,13 +313,14 @@ export class Request {
   }
 
   async interceptFetchByStreamLine(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config as any;
+    const { retry, useLlmScope, useLocalScope, useScope, relayScope, ...restConfig } = config as any;
     return withRetry(async () => {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
         ...restConfig,
         useLlmScope,
         useLocalScope,
         useScope,
+        relayScope,
       });
       try {
         const { parseChunk, signal: externalSignal, ...rest } = mergedConfig as any;
@@ -357,13 +368,14 @@ export class Request {
   }
 
   async interceptFetchByStream(url: string, config: StreamRequestConfig, callback?: StreamCallback) {
-    const { retry, useLlmScope, useLocalScope, useScope, ...restConfig } = config as any;
+    const { retry, useLlmScope, useLocalScope, useScope, relayScope, ...restConfig } = config as any;
     return withRetry(async () => {
       const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, {
         ...restConfig,
         useLlmScope,
         useLocalScope,
         useScope,
+        relayScope,
       });
       try {
         const { parseChunk, ...rest } = mergedConfig as any;

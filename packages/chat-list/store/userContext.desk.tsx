@@ -1,13 +1,12 @@
+/**
+ * desk（桌面端）userContext 装配。
+ */
 import userApi from '@api/user';
-
-import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
-import { IUserContextState, IUserMonthlyQuota, IUserState } from 'chat-list/types/user';
 import { setToken } from 'chat-list/local/local';
 import { activate, login } from 'chat-list/service/auth';
 import { isRemoteAuthenticated, isRemoteConfigured, clearRemoteSession, setRemoteBaseUrl, setRemoteEmail, setRemoteToken, setRemoteSources } from 'chat-list/local/remote';
 import { fetchRemoteSessionState } from 'chat-list/service/auth.remote';
-
-const UserContext = createContext<IUserContextState>(null);
+import { createUserProvider } from 'chat-list/store/user-core/create-user-provider';
 
 // License-validity rule shared by checkUserState and the activation flows:
 // a state counts as licensed only with a key present and not past its expiry.
@@ -19,14 +18,11 @@ const hasValidLicense = (userState: { key?: string; exp?: number | string }): bo
   return !!userState?.key && (!expNumber || isNaN(expNumber) || Date.now() <= expNumber);
 };
 
-const UserProvider = ({ children }: any) => {
-  const [user, setUser] = useState<IUserState>({});
-  const [points, setPoints] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [openLogin, setOpenLogin] = useState(false);
-  const [monthlyQuota, setMonthlyQuota] = useState<IUserMonthlyQuota | undefined>(undefined);
-
-  const checkUserState = async () => {
+const { UserContext, UserProvider } = createUserProvider({
+  // desk 的 user 初值为 {}（首帧不进入 loading 门）
+  initialUser: {} as any,
+  promo: false,
+  checkUserState: async (core) => {
     // Sync the client-side enterprise session cache with the server-side
     // session (single source of truth lives on the local desk server).
     try {
@@ -63,8 +59,7 @@ const UserProvider = ({ children }: any) => {
         if (userState.key) {
           setToken(userState.key);
         }
-        setUser({
-          ...user,
+        core.patchUser({
           email,
           version,
           username: (email || '').split('@')[0],
@@ -74,22 +69,21 @@ const UserProvider = ({ children }: any) => {
           isRemoteAuthenticated: isRemoteAuthenticated(),
         });
         if (typeof userState.points !== 'undefined') {
-          setPoints(userState.points);
+          core.setPoints(userState.points);
         }
       } catch (e) {
-        setUser({
-          ...user,
+        core.patchUser({
           isAuthenticated: isRemoteAuthenticated(),
           hasSallyLicense: false,
           isRemoteAuthenticated: isRemoteAuthenticated(),
         });
       } finally {
-        setLoading(false);
+        core.setLoading(false);
       }
       return;
     }
     try {
-      setLoading(true);
+      core.setLoading(true);
       const userState = await userApi.checkUser();
       const { state, email, version, exp, gptLimit, interval, type, points, activationType } = userState;
       // License / subscription expiry check: an expired key must not keep the
@@ -100,8 +94,7 @@ const UserProvider = ({ children }: any) => {
       }
       const isExpired = !!expNumber && !isNaN(expNumber) && Date.now() > expNumber;
       if (isExpired) {
-        setUser({
-          ...user,
+        core.patchUser({
           type,
           email,
           state,
@@ -112,14 +105,12 @@ const UserProvider = ({ children }: any) => {
           username: email.split('@')[0],
           isAuthenticated: false,
           expired: true,
-          activationType
+          activationType,
         });
-        setOpenLogin(true);
+        core.setOpenLogin(true);
         return;
       }
-      // debugger;
-      setUser({
-        ...user,
+      core.patchUser({
         type,
         email,
         state,
@@ -131,55 +122,32 @@ const UserProvider = ({ children }: any) => {
         isAuthenticated: true,
         expired: false,
         activationType,
-        hasSallyLicense: hasValidLicense(userState)
+        hasSallyLicense: hasValidLicense(userState),
       });
       if (userState.key) {
         setToken(userState.key);
       }
       if (typeof points !== 'undefined') {
-        setPoints(points);
+        core.setPoints(points);
       }
-
     } catch (e) {
       // checkUser failed (e.g. license expired server-side). Local free-use
       // mode stays authenticated — only the Sally license is degraded.
-      setUser({
-        ...user,
+      core.patchUser({
         isAuthenticated: true,
-        hasSallyLicense: false
+        hasSallyLicense: false,
       });
     } finally {
-      setLoading(false);
+      core.setLoading(false);
     }
-  };
-  const setUserState = useCallback(async (state = {}) => {
-    setUser({
-      ...user,
-      ...state
-    });
-  }, [user]);
-
-  const updatePoints = async () => {
+  },
+  checkLicense: async (core, licenseKey) => {
     try {
-      const points = await userApi.getPoints();
-      if (typeof points !== 'undefined') {
-        setPoints(points);
-      }
-    } catch (e) {
-      console.log(e);
-    }
-  };
-
-
-  const checkLicense = async (licenseKey: string) => {
-    try {
-      setLoading(true);
+      core.setLoading(true);
       await activate(licenseKey);
-
       const userState = await userApi.checkUser();
       const { state, email, version, exp, interval, type, points } = userState;
-      setUser({
-        ...user,
+      core.patchUser({
         type,
         email,
         state,
@@ -189,103 +157,57 @@ const UserProvider = ({ children }: any) => {
         username: email.split('@')[0],
         isAuthenticated: true,
         expired: false,
-        hasSallyLicense: hasValidLicense(userState)
+        hasSallyLicense: hasValidLicense(userState),
       });
       if (userState.key) {
         setToken(userState.key);
       }
-      setPoints(points);
+      core.setPoints(points);
     } catch (e) {
       console.log(e.message);
-      setUser({
-        ...user,
-        isAuthenticated: false
-      });
+      core.patchUser({ isAuthenticated: false });
     } finally {
-      setLoading(false);
+      core.setLoading(false);
     }
-  };
-
-  const checkLicenseOnline = async (licenseKey: string) => {
-    try {
-      setLoading(true);
-      // Call the desk server's POST /auth/login which proxies to sally.bot
-      await login(licenseKey);
-      // After successful online activation, get user state
-      const userState = await userApi.checkUser();
-      const { state, email, version, exp, interval, type, points, activationType } = userState;
-      setUser({
-        ...user,
-        type,
-        email,
-        state,
-        version,
-        exp,
-        interval,
-        username: email.split('@')[0],
-        isAuthenticated: true,
-        expired: false,
-        activationType,
-        hasSallyLicense: hasValidLicense(userState)
-      });
-      if (userState.key) {
-        setToken(userState.key);
+  },
+  signOut: async (core) => {
+    core.patchUser({ isAuthenticated: false });
+  },
+  extend: (core) => ({
+    checkLicenseOnline: async (licenseKey: string) => {
+      try {
+        core.setLoading(true);
+        // Call the desk server's POST /auth/login which proxies to sally.bot
+        await login(licenseKey);
+        // After successful online activation, get user state
+        const userState = await userApi.checkUser();
+        const { state, email, version, exp, interval, type, points, activationType } = userState;
+        core.patchUser({
+          type,
+          email,
+          state,
+          version,
+          exp,
+          interval,
+          username: email.split('@')[0],
+          isAuthenticated: true,
+          expired: false,
+          activationType,
+          hasSallyLicense: hasValidLicense(userState),
+        });
+        if (userState.key) {
+          setToken(userState.key);
+        }
+        core.setPoints(points);
+      } catch (e) {
+        console.log(e.message);
+        core.patchUser({ isAuthenticated: false });
+        throw e;
+      } finally {
+        core.setLoading(false);
       }
-      setPoints(points);
-    } catch (e) {
-      console.log(e.message);
-      setUser({
-        ...user,
-        isAuthenticated: false
-      });
-      throw e;
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateMonthlyQuota = async () => {
-    try {
-      const quota = await userApi.getMonthlyQuota();
-      if (quota) {
-        setMonthlyQuota(quota);
-      }
-    } catch (e) {
-      console.log('Failed to get monthly quota', e);
-    }
-  };
-
-  const signOut = async () => {
-    setUser({
-      ...user,
-      isAuthenticated: false
-    });
-  }
-
-  useLayoutEffect(() => {
-    checkUserState();
-  }, []);
-
-
-  return (
-    <UserContext.Provider value={{
-      loading,
-      user,
-      setUserState,
-      points,
-      updatePoints,
-      checkLicense,
-      checkLicenseOnline,
-      openLogin,
-      signOut,
-      setOpenLogin,
-      checkUserState,
-      monthlyQuota,
-      updateMonthlyQuota,
-    }}>
-      {children}
-    </UserContext.Provider>
-  );
-};
+    },
+  }),
+});
 
 export { UserContext, UserProvider };

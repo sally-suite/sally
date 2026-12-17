@@ -1,24 +1,18 @@
+/**
+ * chat（网页版）userContext 装配。
+ */
 import userApi from '@api/user';
+import { setToken } from 'chat-list/local/local';
+import { createUserProvider } from 'chat-list/store/user-core/create-user-provider';
 
-import React, { createContext, useCallback, useLayoutEffect, useState } from 'react';
-import { IUserContextState, IUserState } from 'chat-list/types/user';
-import { setLicenseConfig, setToken } from 'chat-list/local/local';
-const UserContext = createContext<IUserContextState>(null);
-const UserProvider = ({ children }: any) => {
-  const [user, setUser] = useState<IUserState>(null);
-  const [points, setPoints] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [openLogin, setOpenLogin] = useState(false);
-  const [monthlyQuota, setMonthlyQuota] = useState(null)
-
-  const checkUserState = async () => {
+const { UserContext, UserProvider } = createUserProvider({
+  fallback: () => null,
+  checkUserState: async (core) => {
     try {
-      setLoading(true);
+      core.setLoading(true);
       const userState = await userApi.checkUser();
       const { state, email, version, exp, gptLimit, interval, type, points } = userState;
-      // debugger;
-      setUser({
-        ...user,
+      core.patchUser({
         type,
         email,
         state,
@@ -32,103 +26,16 @@ const UserProvider = ({ children }: any) => {
       if (userState.key) {
         setToken(userState.key);
       }
-      setPoints(points);
-
-      updateMonthlyQuota();
-
+      core.setPoints(points);
+      core.updateMonthlyQuota();
     } catch (e) {
-      if (e.code == 401) {
-        // window.location.href = '/auth/signin';
-      }
-      setUser({
-        ...user,
-        isAuthenticated: false
-      });
+      core.patchUser({ isAuthenticated: false });
     } finally {
-      setLoading(false);
+      core.setLoading(false);
     }
-  };
-  const setUserState = useCallback(async (state = {}) => {
-    setUser({
-      ...user,
-      ...state
-    });
-  }, [user]);
-
-  const updatePoints = async () => {
-    try {
-      const points = await userApi.getPoints();
-      if (typeof points !== 'undefined') {
-        setPoints(points);
-      }
-    } catch (e) {
-      console.log(e);
-    }
-  };
-
-
-  const checkLicense = async (licenseKey: string) => {
-    try {
-      setLoading(true);
-      const token = await userApi.login(licenseKey);
-      setToken(token);
-      await setLicenseConfig(licenseKey || '');
-      const userState = await userApi.checkUser();
-      const { state, email, version, exp, interval, type, points } = userState;
-      setUser({
-        ...user,
-        type,
-        email,
-        state,
-        version,
-        exp,
-        interval,
-        username: email.split('@')[0],
-        isAuthenticated: true
-      });
-      setPoints(points);
-    } catch (e) {
-      console.log(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const updateMonthlyQuota = async () => {
-    try {
-      const quota = await userApi.getMonthlyQuota();
-      if (quota) {
-        setMonthlyQuota(quota);
-      }
-    } catch (e) {
-      console.log(e);
-    }
-  }
-
-  useLayoutEffect(() => {
-    checkUserState();
-  }, []);
-
-  if (!user) {
-    return null;
-  }
-  return (
-    <UserContext.Provider value={{
-      loading,
-      user,
-      setUserState,
-      points,
-      updatePoints,
-      checkLicense,
-      openLogin,
-      setOpenLogin,
-      checkUserState,
-      updateMonthlyQuota,
-      monthlyQuota
-    }}>
-      {children}
-    </UserContext.Provider>
-  );
-};
+  },
+  // chat 版不提供 signOut / 自定义 checkLicense
+  signOut: null,
+});
 
 export { UserContext, UserProvider };

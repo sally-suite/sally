@@ -1,11 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resetSessionStore, useSessionStore } from '../session-store';
+import {
+  getSessionProjectRef,
+  resetSessionStore,
+  setSessionProjectRef,
+  useSessionStore,
+} from '../session-store';
 import type { IChatMessage } from 'chat-list/types/message';
 
 const msg = (id: string, content = 'hi') => ({ _id: id, type: 'text' as const, content, role: 'user' as const });
 
 beforeEach(() => {
   resetSessionStore();
+  window.sessionStorage.clear();
 });
 
 describe('session-store · 消息列表', () => {
@@ -107,5 +113,32 @@ describe('session-store · 视图与会话 id', () => {
     expect(state.activeSessionId).toBeNull();
     expect(state.viewMode).toBe('linear');
     expect(state.chatTree).toBeNull();
+    expect(state.projectRefBySession).toEqual({});
+  });
+});
+
+describe('session-store · 会话项目引用（§5.5）', () => {
+  it('setSessionProjectRef 写入内存与 sessionStorage，getSessionProjectRef 可读', () => {
+    setSessionProjectRef('s1', { projectId: 3, backend: 'remote', sourceId: 'src-a' });
+    expect(getSessionProjectRef('s1')).toEqual({ projectId: 3, backend: 'remote', sourceId: 'src-a' });
+    expect(JSON.parse(window.sessionStorage.getItem('sally-session-project-ref:s1')!)).toEqual({
+      projectId: 3,
+      backend: 'remote',
+      sourceId: 'src-a',
+    });
+  });
+
+  it('刷新（内存清空）后从 sessionStorage 恢复', () => {
+    setSessionProjectRef('s1', { projectId: 1, backend: 'desktop', deviceId: 'dev-1' });
+    resetSessionStore();
+    expect(useSessionStore.getState().projectRefBySession).toEqual({});
+    expect(getSessionProjectRef('s1')).toEqual({ projectId: 1, backend: 'desktop', deviceId: 'dev-1' });
+  });
+
+  it('传 undefined 清除该会话引用', () => {
+    setSessionProjectRef('s1', { projectId: 1, backend: 'local' });
+    setSessionProjectRef('s1', undefined);
+    expect(getSessionProjectRef('s1')).toBeUndefined();
+    expect(window.sessionStorage.getItem('sally-session-project-ref:s1')).toBeNull();
   });
 });

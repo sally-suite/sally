@@ -19,11 +19,18 @@ import {
   agentLoopShouldUseLocalDesk,
   markAgentLoopUsesLocalDesk,
 } from 'chat-list/utils/desk-embedded-browser';
+import { rememberSessionProjectRef, sessionRequestScope } from 'chat-list/service/session-scope';
 
 const cancelAgentLoop = gen(api.cancelAgentLoop);
 export const respondAgentLoop = gen(api.respondAgentLoop);
 
-function agentLoopDeskScope(sessionId: string): Pick<RequestConfig, 'useLocalScope'> {
+function agentLoopDeskScope(sessionId: string): Pick<RequestConfig, 'useLocalScope' | 'useScope' | 'relayScope'> {
+  // §5.5：按会话记录的项目引用路由（desk: useScope；企业端: relayScope）；
+  // 无记录时退回既有的本地标记 / 全局作用域。
+  const scoped = sessionRequestScope(sessionId);
+  if (Object.keys(scoped).length > 0) {
+    return scoped;
+  }
   return agentLoopShouldUseLocalDesk(sessionId) ? { useLocalScope: true } : {};
 }
 const getAgentLoopTraces = gen(api.getAgentLoopTraces);
@@ -237,6 +244,8 @@ export async function runAgentLoop(params: RunAgentLoopParams, handlers: AgentLo
   if (params.tools?.some((t) => typeof t === 'string' && t.startsWith('browser_'))) {
     markAgentLoopUsesLocalDesk(params.sessionId);
   }
+  // 固化本会话所属的项目作用域：切走项目/刷新后 cancel / status / re-attach 仍打对后端
+  rememberSessionProjectRef(params.sessionId);
 
   await http.interceptFetchByStreamLine('/api/agent-loop/run', {
     headers: { 'Content-Type': 'application/json' },

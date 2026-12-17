@@ -264,13 +264,19 @@ function injectDesktopLlmSource(path: string, bodyStr?: string): string | undefi
     }
 }
 
-/** Prepare relay rewrite for request.ts; null means no relay */
+/**
+ * Prepare relay rewrite for request.ts; null means no relay.
+ * relayScopeOverride（§5.5）：按请求指定中继目标 —— undefined 沿用全局 activeRelayScope；
+ * null 显式不中继（会话属于云项目时，即使当前激活了电脑端项目也不改写）；
+ * 对象则中继到指定设备（会话属于电脑端项目时，切走后 cancel / status / re-attach 仍打对设备）。
+ */
 export function rewriteToRelayExec(
     url: string,
     method: string | undefined,
     body: any,
+    relayScopeOverride?: RelayScopeState | null,
 ): { url: string; method: string; body?: string } | null {
-    const scope = getActiveRelayScope();
+    const scope = relayScopeOverride !== undefined ? relayScopeOverride : getActiveRelayScope();
     if (!scope) return null;
     if (url.startsWith('http')) return null; // Do not rewrite absolute URLs
     if (!isRelayRoutedPath(url)) return null;

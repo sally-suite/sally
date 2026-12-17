@@ -10,6 +10,7 @@ import { create } from 'zustand';
 import { uuid } from 'chat-list/utils/common';
 import type { IChatMessage, IChatMessages, ChatMessageWithoutId } from 'chat-list/types/message';
 import type { IChatTree } from 'chat-list/types/tree';
+import type { SessionProjectRef } from './types';
 
 const TIME_GAP = 5 * 60 * 1000;
 let lastTs = 0;
@@ -45,6 +46,11 @@ export interface SessionState {
   typing: boolean;
   chatTree: IChatTree | null;
   viewMode: ViewMode;
+  /**
+   * 会话 → 所属项目的可序列化引用（设计文档 §5.5）：请求时据此路由后端/中继目标，
+   * 不持有 BackendScope。内存态，刷新后由 sessionStorage 按会话 id 惰性恢复。
+   */
+  projectRefBySession: Record<string, SessionProjectRef>;
   setActiveSessionId: (sessionId: string | null) => void;
   appendMsg: (msg: ChatMessageWithoutId) => void;
   prependMsgs: (msgs: IChatMessages) => void;
@@ -62,6 +68,7 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   typing: false,
   chatTree: null,
   viewMode: 'linear',
+  projectRefBySession: {},
 
   setActiveSessionId: (activeSessionId) => set({ activeSessionId }),
 
@@ -146,7 +153,47 @@ export function resetSessionStore(): void {
     typing: false,
     chatTree: null,
     viewMode: 'linear',
+    projectRefBySession: {},
   });
+}
+
+// ─── 会话 → 项目引用（§5.5）：与既有 sessionStorage 标记同生命周期持久化 ─────────
+const PROJECT_REF_PREFIX = 'sally-session-project-ref:';
+
+function readPersistedProjectRef(sessionId: string): SessionProjectRef | undefined {
+  try {
+    if (typeof sessionStorage === 'undefined') return undefined;
+    const raw = sessionStorage.getItem(`${PROJECT_REF_PREFIX}${sessionId}`);
+    return raw ? (JSON.parse(raw) as SessionProjectRef) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 记录/清除会话所属项目引用（ref 为 undefined 时清除）。 */
+export function setSessionProjectRef(sessionId: string, ref: SessionProjectRef | undefined): void {
+  if (!sessionId) return;
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      if (ref) sessionStorage.setItem(`${PROJECT_REF_PREFIX}${sessionId}`, JSON.stringify(ref));
+      else sessionStorage.removeItem(`${PROJECT_REF_PREFIX}${sessionId}`);
+    }
+  } catch {
+    /* 持久化失败不阻塞请求 */
+  }
+  useSessionStore.setState((state) => {
+    const projectRefBySession = { ...state.projectRefBySession };
+    if (ref) projectRefBySession[sessionId] = ref;
+    else delete projectRefBySession[sessionId];
+    return { projectRefBySession };
+  });
+}
+
+/** 读取会话所属项目引用：内存态优先，刷新后回退 sessionStorage。 */
+export function getSessionProjectRef(sessionId?: string): SessionProjectRef | undefined {
+  if (!sessionId) return undefined;
+  const inStore = useSessionStore.getState().projectRefBySession[sessionId];
+  return inStore ?? readPersistedProjectRef(sessionId);
 }
 
 export const selectSessionMessages = (s: SessionState) => ({

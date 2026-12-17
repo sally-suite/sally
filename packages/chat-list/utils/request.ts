@@ -2,7 +2,7 @@ import { SHEET_CHAT_API_KEY, SHEET_CHAT_SITE } from "chat-list/config/site";
 import { fail } from 'chat-list/components/ui/use-toast';
 import { getLastAccount, getToken } from "chat-list/local/local";
 import type { BackendScope } from 'chat-list/service/backend-scope';
-import { rewriteToRelayExec } from 'chat-list/service/relay-scope';
+import { rewriteToRelayExec, type RelayScopeState } from 'chat-list/service/relay-scope';
 import { withReadOnlyRequestCache } from 'chat-list/utils/read-only-request-cache';
 
 
@@ -22,6 +22,11 @@ export type RequestConfig = RequestInit & {
   /** Desk build only: per-request scope override (ignored by other builds). */
   useScope?: BackendScope;
   /**
+   * Per-request relay target (§5.5): undefined = use global activeRelayScope;
+   * null = do not relay this call; object = relay to the specified device.
+   */
+  relayScope?: RelayScopeState | null;
+  /**
    * Whether whitelisted read-only calls (get_projects / get_models) use the response cache (default true).
    * false = bypass TTL and refetch; in-flight requests for the same key are still deduped.
    */
@@ -37,6 +42,8 @@ export type StreamRequestConfig = RequestInit & {
   useLocalScope?: boolean;
   /** Desk build only: per-request scope override (ignored by other builds). */
   useScope?: BackendScope;
+  /** Per-request relay target (§5.5), same semantics as RequestConfig.relayScope. */
+  relayScope?: RelayScopeState | null;
 };
 
 export type StreamCallback = (done: boolean, text: string, abort: () => void) => void;
@@ -149,7 +156,7 @@ export class Request {
     // into POST /api/relay/device/:id/exec and forwarded via the enterprise server (docs §6).
     // Non-whitelisted paths and absolute URLs are unchanged; only applies when relay scope is on
     // (no effect on enter/mobile enterprise projects or desk builds).
-    const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method as string | undefined, config.body) : null;
+    const relayed = !url.startsWith('http') ? rewriteToRelayExec(url, config.method as string | undefined, config.body, (config as any).relayScope) : null;
     if (relayed) {
       fullUrl = relayed.url;
       mergedConfig.method = 'POST';
@@ -180,11 +187,11 @@ export class Request {
   }
 
   async interceptFetch(url: string, config: RequestConfig) {
-    const { retry, readCache, useLocalScope, useScope, ...restConfig } = config;
+    const { retry, readCache, useLocalScope, useScope, relayScope, ...restConfig } = config;
 
     return withRetry(async () => {
       try {
-        const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, restConfig);
+        const { url: fullUrl, config: mergedConfig } = await this.prepareConfig(url, { ...restConfig, relayScope } as any);
 
         const runFetch = async () => {
           const response = await fetch(fullUrl, mergedConfig);
