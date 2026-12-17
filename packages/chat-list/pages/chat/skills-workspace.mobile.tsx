@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, Loader2, Store, Wand2 } from 'lucide-react';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import { FileEntry } from 'chat-list/service/file';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { chatHomePathForProject } from 'chat-list/utils/chat-project-path';
 import SkillHub from 'chat-list/components/skills-panel/skillhub';
 import Markdown from 'chat-list/components/markdown/plain';
@@ -25,7 +26,9 @@ import {
 export default function SkillsWorkspace() {
     const { t } = useTranslation(['base']);
     const navigate = useNavigate();
-    const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const currentProject = useProjectStore((s) => s.currentProject);
     const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });
 
     const skillService = useMemo(() => new SallyFileService('skills'), []);

@@ -6,7 +6,7 @@ import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield
 import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
 import FilePreview from 'chat-list/components/file-preview';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import WorkbenchTabBar, { WorkbenchEditorTab } from 'chat-list/components/workbench/tab-bar';
 import OnlyOfficeEditor from 'chat-list/components/onlyoffice-editor';
 import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
@@ -74,7 +74,7 @@ function ChatWorkspaceWithPreview({
 }: ChatWorkspaceProps) {
     const location = useLocation();
     const navigate = useNavigate();
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { plugins } = useProjectSourcePlugins();
     const chatPanelRef = useRef<ImperativePanelHandle>(null);
     const filePreviewPanelRef = useRef<ImperativePanelHandle>(null);
@@ -206,7 +206,7 @@ function ChatWorkspaceFrame({
     filePreviewPanelRef,
 }: ChatWorkspaceFrameProps) {
     const effectiveLayoutMode = editorOpenMode === 'tabbed' ? 'tabbed' : layoutMode;
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const isRemoteProject = (currentProject as { backend?: string } | null | undefined)?.backend === 'remote';
     const { t } = useTranslation(['base']);
 

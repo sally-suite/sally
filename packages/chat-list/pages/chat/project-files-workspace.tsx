@@ -1,7 +1,7 @@
 import React, { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProjectFilesSidebar from 'chat-list/components/project-files-panel/sidebar';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { useWorkspacePreview } from 'chat-list/workspace-preview/context';
 import { ProjectWorkspaceShell } from './project-workspace-main';
 
@@ -9,7 +9,8 @@ const PROJECT_FILES_SIDEBAR_WIDTH_KEY = 'sally-project-files-sidebar-width';
 
 function ProjectFilesSidebarBridge(props: { onClose: () => void }) {
     const preview = useWorkspacePreview();
-    const { mergeDataContextItems, removeDataContextItemByType } = useChatState();
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
 
     const handlePreviewFile = useCallback((path: string) => {
         removeDataContextItemByType?.('file');

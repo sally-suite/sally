@@ -6,7 +6,7 @@ import { ColResizeDragShield } from 'chat-list/components/col-resize-drag-shield
 import { PanelResizeHandleGrip } from 'chat-list/components/panel-resize-handle-grip';
 import { WorkspaceListSidebarLayout } from 'chat-list/components/workspace-list-sidebar-layout';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { getCurrentProjectId, isOnlyOfficeEditablePath } from 'chat-list/utils/onlyoffice-editable';
 import { buildDocumentEditUrl } from 'chat-list/utils/document-url';
 import { markDocumentEditOpenedFromChat } from 'chat-list/utils/document-workspace-exit';
@@ -51,7 +51,7 @@ export function ProjectWorkspaceShell({
     sidebarStorageKey,
     sidebar,
 }: ProjectWorkspaceShellProps) {
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { plugins } = useProjectSourcePlugins();
     const location = useLocation();
     const isRemoteProject = (currentProject as { backend?: string } | null | undefined)?.backend === 'remote';

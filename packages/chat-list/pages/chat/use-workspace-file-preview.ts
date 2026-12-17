@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type { ImperativePanelHandle } from 'react-resizable-panels';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { getProjectFileService } from 'chat-list/service/file';
 import { SallyFileService } from 'chat-list/service/file/sally-file';
 import {
@@ -50,7 +51,9 @@ export function useWorkspaceFilePreview(options: UseWorkspaceFilePreviewOptions)
         chatPanelRef,
     } = options;
     const listenFileWatcher = listenToFileWatcherEvents ?? listenToGlobalPreviewEvents;
-    const { mergeDataContextItems, removeDataContextItemByType, currentProject } = useChatState();
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
+    const currentProject = useProjectStore((s) => s.currentProject);
 
     const skillsFileServiceRef = useRef<SallyFileService | null>(null);
     const resolvePreviewService = useCallback(async (path: string, store?: PreviewStoreKind) => {

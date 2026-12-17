@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Loader2, FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { Button } from 'chat-list/components/ui/button';
 import { Label } from 'chat-list/components/ui/label';
 import {
@@ -31,10 +31,8 @@ export default function ProjectJoinPage() {
   const navigate = useNavigate();
   const { t } = useTranslation(['base']);
   const { showAlert } = useAlert();
-  const { setCurrentProject, setProjects } = useChatState() as {
-    setCurrentProject?: (p: unknown) => void;
-    setProjects?: (list: unknown[]) => void;
-  };
+  const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+  const setProjects = useProjectStore((s) => s.setProjects);
 
   const [loading, setLoading] = useState(true);
   const [preview, setPreview] = useState<SharePreview | null>(null);

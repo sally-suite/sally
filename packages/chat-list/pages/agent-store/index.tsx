@@ -9,7 +9,7 @@ import api from '@api/index';
 import PageHeader from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import Avatar from 'chat-list/components/avatars';
 import { Card } from 'chat-list/components/ui/card';
 
@@ -31,7 +31,7 @@ const AgentStore = () => {
     const [keyword, setKeyword] = useState('');
     const [agents, setAgents] = useState<StoreAgent[]>([]);
     const [busyId, setBusyId] = useState<number | null>(null);
-    const state = useChatState();
+    const contextLoadAgents = chatActions.loadAgents;
     const navigate = useNavigate();
 
     const search = useCallback(debounce((kw: string) => {
@@ -72,7 +72,7 @@ const AgentStore = () => {
         } finally {
             setBusyId(null);
         }
-        state.loadAgents?.();
+        contextLoadAgents?.();
     };
 
     const onUninstall = async (agent: StoreAgent) => {
@@ -88,7 +88,7 @@ const AgentStore = () => {
         } finally {
             setBusyId(null);
         }
-        state.loadAgents?.();
+        contextLoadAgents?.();
     };
     const onBack = async () => {
         await loadAgents();

@@ -6,13 +6,20 @@ import { useNavigate, useParams } from 'react-router-dom';
 import toast from 'chat-list/components/ui/use-toast';
 import ChatList from 'chat-list/components/chat-list';
 import CustomePlugin, { CustomAgent } from 'chat-list/plugins/custom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { IAgent } from 'chat-list/types/agent';
 import Loading from 'chat-list/components/loading-logo';
 
 /** Create or edit a custom agent (/create-agent, /setting/:id). */
 export default function CreateAgent() {
-    const { setPlugins, setPlugin, plugins, docType, resetList, loadAgents } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const setPlugins = useAgentStore((s) => s.setPlugins);
+    const resetList = useSessionStore((s) => s.resetList);
+    const setPlugin = chatActions.setPlugin;
+    const docType = chatActions.docType;
+    const loadAgents = chatActions.loadAgents;
     const [loading, setLoading] = useState(true);
     const [agent, setAgent] = useState<IAgent>();
     const pluginList = useRef(plugins);

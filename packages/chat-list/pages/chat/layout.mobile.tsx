@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import LeftNavigation from 'chat-list/components/nav-left';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
 import { cn } from 'chat-list/lib/utils';
 import { Menu, PanelLeftOpen, History, MessageSquarePlus } from 'lucide-react';
@@ -22,7 +22,7 @@ interface ChatLayoutProps {
 export default function ChatLayout({ children }: ChatLayoutProps) {
     const content = children ?? <Outlet />;
     const { t } = useTranslation('base');
-    const { messages } = useChatState();
+    const messages = useSessionStore((s) => s.messages);
     // Show "new chat" only when the current session has messages
     const hasMessages = (messages?.length ?? 0) > 0;
     const [open, setOpen] = useState(false);

@@ -7,7 +7,7 @@ import { cn } from 'chat-list/lib/utils';
 import api from '@api/index';
 import PageHeader from 'chat-list/components/header';
 import { useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { notifySkillsChanged } from 'chat-list/store/sidebar-subpage';
 import { Badge } from 'chat-list/components/ui/badge';
 import { Card } from 'chat-list/components/ui/card';
@@ -34,7 +34,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
     const [skills, setSkills] = useState<StoreSkill[]>([]);
     const [busyId, setBusyId] = useState<number | null>(null);
     const [previewSkill, setPreviewSkill] = useState<StoreSkill | null>(null);
-    const state = useChatState();
+    const docType = chatActions.docType;
     const navigate = useNavigate();
 
     const search = useCallback(debounce((kw: string) => {
@@ -46,7 +46,7 @@ const SkillStore = (props: { hideBack?: boolean; embedded?: boolean; onBack?: ()
         try {
             const result: any = await api.getStoreSkills({
                 keyword: (kw || '').trim(),
-                type: state.docType,
+                type: docType,
                 limit: 60,
             });
             setSkills(result?.list || []);

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
 import { getProjectSourcePlugin } from 'chat-list/project-sources/registry';
 import { findProjectSourcePlugin } from 'chat-list/project-sources/store';
@@ -18,7 +18,7 @@ function PluginLibrarySidebar({
     instanceId: string;
     onClose: () => void;
 }) {
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const preview = useWorkspacePreview();
     const projectRef = projectRefFromProject(currentProject || undefined);
 
@@ -54,7 +54,7 @@ export default function PluginLibraryWorkspace() {
     const instanceId = rawId ? decodeURIComponent(rawId) : '';
     const navigate = useNavigate();
     const location = useLocation();
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { projectRef, plugins } = useProjectSourcePlugins();
 
     const projectHome = location.pathname.replace(/\/source\/[^/]+$/, '') || '/';
