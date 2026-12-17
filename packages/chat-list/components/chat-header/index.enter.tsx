@@ -1,5 +1,5 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { History, MessageSquarePlus } from 'lucide-react';
 import SessionList from 'chat-list/components/session-list';
 import { useTranslation } from 'react-i18next';
@@ -12,7 +12,7 @@ import BaseChatHeader from './index.tsx';
 /** Enterprise document workspace sidebar header (back, history, new chat, mode switch via chrome). */
 export default function ChatHeaderEnter() {
   const docChrome = useDocumentWorkspaceChrome();
-  const { newChat } = useChatState();
+  const newChat = chatActions.newChat;
   const { t } = useTranslation('base');
 
   if (docChrome) {

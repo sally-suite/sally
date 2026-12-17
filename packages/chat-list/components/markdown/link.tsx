@@ -3,7 +3,7 @@ import { ArrowUpRight } from 'lucide-react';
 import docApi from '@api/doc';
 import sheetApi from '@api/sheet';
 import api from '@api/index';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { openUrl } from 'chat-list/utils';
 import { cn } from 'chat-list/lib/utils';
 import {
@@ -15,7 +15,9 @@ import {
 
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
-    const { removeDataContextItemByType, docType, currentProject } = useChatState();
+    const docType = chatActions.docType;
+    const removeDataContextItemByType = chatActions.removeDataContextItemByType;
+    const currentProject = chatActions.currentProject;
     const [resolveState, setResolveState] = React.useState<'idle' | 'loading' | 'found' | 'not_found'>('idle');
 
     let decodedHref = '';

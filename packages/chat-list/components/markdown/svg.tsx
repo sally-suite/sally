@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import IconButton from '../icon-button';
 import { svgAsPng } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 export default function Svg(props: any) {
     const { title = '', description = '' } = props;
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const container = useRef<HTMLElement>(null);
     const [imageData, setImageData] = useState({});
     const [showMenu, setShowMenu] = useState(false);

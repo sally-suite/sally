@@ -2,7 +2,7 @@ import { QuickReplyItem } from 'chat-list/types/message';
 import React from 'react';
 import Tolltip from 'chat-list/components/tooltip';
 import { X } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { IAgentToolItem } from 'chat-list/types/plugin';
 interface IQuickReplyProps {
     items: QuickReplyItem[];
@@ -11,7 +11,8 @@ interface IQuickReplyProps {
 
 export default function QuickReply(props: IQuickReplyProps) {
     const { items, quickReply } = props;
-    const { agentTools, setAgentTools } = useChatState();
+    const agentTools = useAgentStore((s) => s.agentTools);
+    const setAgentTools = useAgentStore((s) => s.setAgentTools);
     const onClickItem = (item: QuickReplyItem, index: number) => {
         quickReply(item, index);
     };

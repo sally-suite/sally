@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { copyByClipboard } from 'chat-list/utils';
 import { setSessionStore } from 'chat-list/local/session';
 import { runFunction } from 'chat-list/tools/sheet/python/util';
-import useChatState from 'chat-list/hook/useChatState';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import sheetApi from '@api/sheet';
 import slideApi from '@api/slide';
 import docApi from '@api/doc';
@@ -17,7 +18,10 @@ import { buildChatMessage } from 'chat-list/utils';
 export const useCodeActions = (script: string, language: string) => {
     const [copyOk, setCopyOk] = useState(false);
     const [running, setRunning] = useState(false);
-    const { docType, appendMsg, status, setPreview } = useChatState();
+    const docType = chatActions.docType;
+    const appendMsg = chatActions.appendMsg;
+    const setPreview = chatActions.setPreview;
+    const { status } = useActiveRunStatus();
     const navigate = useNavigate();
 
     /**

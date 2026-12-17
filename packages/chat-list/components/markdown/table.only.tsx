@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import Modal from 'chat-list/components/modal';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Grid3X3, ListEnd, Palette, Sheet, Layers3, Copy, Check } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
@@ -36,7 +36,7 @@ export default React.memo(function Table({
 
   const [open, setOpen] = useState(false);
   const table = useRef<HTMLTableElement>(null);
-  const { docType } = useChatState();
+  const docType = chatActions.docType;
   const { t } = useTranslation();
   const [copyOk, setCopyOk] = React.useState(false);
 

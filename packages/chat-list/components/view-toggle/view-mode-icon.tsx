@@ -1,12 +1,13 @@
 import { GitFork, LayoutList } from "lucide-react"
 import React from 'react'
-import useChatState from "chat-list/hook/useChatState"
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 
 /**
  * Toggle linear/tree view (single icon)
  */
 export function ViewModeIcon() {
-    const { viewMode, setViewMode } = useChatState()
+    const viewMode = useSessionStore((s) => s.viewMode);
+    const setViewMode = useSessionStore((s) => s.setViewMode);
 
     return (
         <div className="flex items-center gap-0">

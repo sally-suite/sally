@@ -1,9 +1,9 @@
-import React, { useContext, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { FileOutput } from 'lucide-react';
 import sheetApi from '@api/sheet';
 import IconButton from 'chat-list/components/icon-button';
 // import docApi from '@api/doc';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
 
@@ -12,7 +12,7 @@ import { useTranslation } from 'react-i18next';
 
 export const Code = ({ children }: any) => {
     const script: string = children[0];
-    const { docType } = useContext(ChatContext);
+    const docType = chatActions.docType;
     const { t } = useTranslation();
 
     const onInsertCell = async () => {

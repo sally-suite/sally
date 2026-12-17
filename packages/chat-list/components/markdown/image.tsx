@@ -1,7 +1,8 @@
 import React, { useMemo, useRef, useState } from 'react';
 import IconButton from '../icon-button';
 import { Download, FileOutput, LineChart, Quote } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +15,10 @@ const imageCache = new Map<string, string>();
 
 export default function Image(props: any) {
     const { src, ...rest } = props;
-    const { docType, plugins, setFileList, setText, mergeDataContextItems } = useChatState();
+    const docType = chatActions.docType;
+    const plugins = useAgentStore((s) => s.plugins);
+    const setFileList = chatActions.setFileList;
+    const mergeDataContextItems = chatActions.mergeDataContextItems;
     const image = useRef(null);
     const [loading, setLoading] = useState(true);
     const [hover, setHover] = useState(false);

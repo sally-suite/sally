@@ -5,9 +5,10 @@
  * @module components/trace-view
  */
 
-import React, { useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronRight, RefreshCw, Wrench, Bot, User, CheckCircle2, XCircle, Loader2 } from 'lucide-react';
-import { ChatContext } from 'chat-list/store/chatContext';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { getAgentLoopTrace, listAgentLoopRuns } from 'chat-list/service/agent-loop';
 import type { AgentEvent } from 'chat-list/service/agent-loop';
 import {
@@ -99,13 +100,13 @@ function Cell({ cell }: { cell: TraceCell }) {
   );
 }
 export default function TraceView({ className }: { className?: string }) {
-  const context = useContext(ChatContext);
+  const plugin = useAgentStore((s) => s.plugin);
   // Resolve the session id exactly like sally-chat's runs do — prefer the
   // plugin's own getServerSessionId() so trace lookup matches what the run
   // wrote, and fall back to the chat id.
   const sessionId = String(
-    (context.plugin as any)?.getServerSessionId?.()
-    ?? context.chat?.id
+    (plugin as any)?.getServerSessionId?.()
+    ?? chatActions.chat?.id
     ?? 'sally-default'
   );
 

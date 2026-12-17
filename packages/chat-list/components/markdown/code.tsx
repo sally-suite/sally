@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronUp, Copy, FileOutput } from 'lucide-react';
 import IconButton from 'chat-list/components/icon-button';
 import { cn } from 'chat-list/lib/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { registry } from './code-renderers/renderer-registry';
 import { CodeRendererProps } from './code-renderers/base-renderer';
 import { BaseToolbar } from './code-toolbars';
@@ -26,7 +27,11 @@ export const Code = (props: any) => {
         return lng;
     }, [codeProps.className]);
 
-    const { docType, appendMsg, status, setPreview, sendMsg } = useChatState();
+    const docType = chatActions.docType;
+    const appendMsg = chatActions.appendMsg;
+    const setPreview = chatActions.setPreview;
+    const sendMsg = chatActions.sendMsg;
+    const { status } = useActiveRunStatus();
     const [expand, setExpand] = useState(false);
     const [isGenerating, setIsGenerating] = useState(true);
     const [prevContent, setPrevContent] = useState(script);

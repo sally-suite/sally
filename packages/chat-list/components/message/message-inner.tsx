@@ -8,7 +8,10 @@ import IconButton from 'chat-list/components/icon-button';
 import { Check, Copy, Edit2, GitFork, Plus } from 'lucide-react';
 import { Textarea } from '../ui/textarea';
 import { Button } from '../ui/button';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { buildHtml, copyByClipboard, removeMentions, uuid } from 'chat-list/utils';
 import PromptFormModal from '../prompt-manage/PromptFormModal';
 
@@ -27,7 +30,12 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-    const { messages, plugin, resetList, sendMsg, loadPrompts, typing, status, switchBranch, viewMode, getNodeIdByMsgId, chatTree } = useChatState();
+    const messages = useSessionStore((s) => s.messages);
+    const resetList = useSessionStore((s) => s.resetList);
+    const viewMode = useSessionStore((s) => s.viewMode);
+    const chatTree = useSessionStore((s) => s.chatTree);
+    const plugin = useAgentStore((s) => s.plugin);
+    const { status } = useActiveRunStatus();
     const { t } = useTranslation(['base']);
     const [copyOk, setCopyOk] = React.useState(false);
     const [modalOpen, setModalOpen] = useState(false);
@@ -41,14 +49,14 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
         setIsEdit(true)
     };
     const onSend = () => {
-        if (chatTree && chatTree.nodes && getNodeIdByMsgId && switchBranch) {
-            const turnNodeId = getNodeIdByMsgId(message._id);
+        if (chatTree && chatTree.nodes && chatActions.getNodeIdByMsgId && chatActions.switchBranch) {
+            const turnNodeId = chatActions.getNodeIdByMsgId(message._id);
             if (turnNodeId) {
                 const turnNode = chatTree.nodes[turnNodeId];
                 const targetNodeId = turnNode?.parentId || turnNodeId;
-                switchBranch(targetNodeId);
+                chatActions.switchBranch(targetNodeId);
                 setTimeout(() => {
-                    sendMsg({
+                    chatActions.sendMsg({
                         ...message,
                         _id: uuid(),
                         content
@@ -67,7 +75,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
             plugin.memory = plugin.memory.slice(0, mindex);
         }
         setTimeout(() => {
-            sendMsg({
+            chatActions.sendMsg({
                 ...message,
                 content
             });
@@ -196,10 +204,10 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                                     className='ml-1 w-auto sm:w-auto px-1 h-6'
                                     icon={Edit2}
                                 />
-                                {!hideTreeFork && viewMode === 'tree' && message.role === 'user' && switchBranch && (
+                                {!hideTreeFork && viewMode === 'tree' && message.role === 'user' && chatActions.switchBranch && (
                                     <IconButton
                                         title="在树形视图中选中此节点"
-                                        onClick={() => switchBranch(message._id)}
+                                        onClick={() => chatActions.switchBranch(message._id)}
                                         className='ml-1 w-auto sm:w-auto px-1 h-6'
                                         icon={GitFork}
                                     />
@@ -221,7 +229,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                         }}
                         onClose={() => setModalOpen(false)}
                         onSuccess={() => {
-                            loadPrompts();
+                            chatActions.loadPrompts();
                             setModalOpen(false);
                         }}
                     />

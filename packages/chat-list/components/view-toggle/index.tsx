@@ -1,13 +1,16 @@
 import React, { useMemo } from 'react';
 import { LayoutList, GitFork, MessageSquarePlus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { cn } from 'chat-list/lib/utils';
 import { useNavigate } from 'react-router-dom';
 
 export default function ViewToggle() {
   const { t } = useTranslation('base');
-  const { viewMode, setViewMode, newChat } = useChatState();
+  const viewMode = useSessionStore((s) => s.viewMode);
+  const setViewMode = useSessionStore((s) => s.setViewMode);
+  const newChat = chatActions.newChat;
   const navigate = useNavigate();
 
   const handleNewSession = () => {

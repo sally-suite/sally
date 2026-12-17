@@ -3,14 +3,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import IconButton from '../icon-button';
 import { svgToImage } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import sheetApi from '@api/sheet';
 import docApi from '@api/doc';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 export default function MathMark(props: any) {
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const container = useRef<HTMLElement>(null);
     const [imageData, setImageData] = useState<any>({});
     const { t } = useTranslation();

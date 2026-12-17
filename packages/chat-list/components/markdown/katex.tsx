@@ -1,4 +1,4 @@
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import React, { useEffect, useRef, useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 import docApi from '@api/doc';
@@ -11,7 +11,8 @@ import temml from 'temml';
 
 export default function Katex(props: any) {
     const { className, ...rest } = props;
-    const { docType, mergeDataContextItems } = useChatState();
+    const docType = chatActions.docType;
+    const mergeDataContextItems = chatActions.mergeDataContextItems;
     const [showMenu, setShowMenu] = useState(false);
     const [latex, setLatex] = useState('');
     const [showEditor, setShowEditor] = useState(false);

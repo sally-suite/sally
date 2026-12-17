@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { MessageSquarePlus, Settings2, Trash2, Loader2 } from 'lucide-react';
 import ProjectPanel from 'chat-list/components/project-panel';
 import ProjectFilesPanel from 'chat-list/components/project-files-panel';
@@ -15,7 +16,11 @@ import { ViewModeIcon } from 'chat-list/components/view-toggle/view-mode-icon';
 
 /** Chat header: project panel, sessions, agent settings, new chat. */
 export default function Header() {
-    const { plugin, newChat, messages, loadAgents, setPlugin, plugins } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const plugins = useAgentStore((s) => s.plugins);
+    const newChat = chatActions.newChat;
+    const loadAgents = chatActions.loadAgents;
+    const setPlugin = chatActions.setPlugin;
     const { t } = useTranslation('base');
     const [removing, setRemoving] = useState(false);
 
