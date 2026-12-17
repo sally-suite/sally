@@ -1,5 +1,5 @@
-import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 
 const fromRoot = (p: string): string => fileURLToPath(new URL(p, import.meta.url));
 
@@ -17,5 +17,6 @@ export default defineConfig({
     include: ['**/*.test.{ts,tsx}'],
     // 兼容仓库内既有的全局 describe/it/expect 风格用例（如 group-messages-for-render.test.ts）
     globals: true,
+    setupFiles: ['./vitest.setup.ts'],
   },
 });

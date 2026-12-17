@@ -20,6 +20,8 @@
   - actions：命名用动词（`appendMsg`、`setStatus`、`resetXxxStore`）；
   - `resetXxxStore()`：把该 store 恢复到初始 state（语言切换 remount、测试隔离都会用到）。
 - 非序列化对象（`AbortController`、定时器 id、MCPRegistry、SSE 句柄）**不进 store state**，放同文件模块级变量；store 只存可序列化的元数据与引用 id。
+- **store 只放状态、纯 setter 与 localStorage 持久化**。带副作用的写入不放进 store：调用 API（如同步用户属性）、切换后端 scope、合并多企业源项目列表等逻辑留在 hook（`useModel`、`useProject` 的各平台变体），由 hook 调用 store 的 setter。这样 chat-core 不需要 import API 客户端与 backend-scope。
+- 调用方可能传函数式更新（`setTasks(prev => ...)`），对应字段用 `Setter<T>` 类型并经 `resolveSetter` 处理。
 
 ## 3. selector 与订阅纪律
 

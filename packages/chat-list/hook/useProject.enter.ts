@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import api from '@api/index';
@@ -9,6 +9,7 @@ import {
     isRelayDevicePaired,
     restoreRelayScopeFromStorage,
 } from 'chat-list/service/relay-scope';
+import { useProjectState } from 'chat-list/store/chat-adapter';
 
 const DEFAULT_PROJECT_ID = DEFAULT_CHAT_PROJECT_ID;
 // Enterprise: the default project is stored on the server (per-user sandbox
@@ -35,9 +36,7 @@ const normalizeProjectList = (list: IProject[]): IProject[] => {
 
 export default function useProject() {
     const { t } = useTranslation(['base']);
-    const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
-    const [projects, setProjects] = useState<IProject[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { currentProject, setCurrentProject: setCurrentProjectState, projects, setProjects, projectsLoading: loading, setProjectsLoading: setLoading } = useProjectState();
     const reqIdRef = useRef(0);
     const isLatestReq = (reqId: number) => reqId === reqIdRef.current;
 

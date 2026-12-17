@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { IProject } from 'chat-list/types/api/user';
+import { useProjectState } from 'chat-list/store/chat-adapter';
 
 export const PROJECT_LIST_LOAD_ON_CHAT_AUTH = true;
 
@@ -22,9 +23,7 @@ const normalizeProjectList = (list: IProject[]): IProject[] => {
 
 export default function useProject() {
     const { t } = useTranslation(['base']);
-    const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
-    const [projects, setProjects] = useState<IProject[]>([]);
-    const [loading, setLoading] = useState(false);
+    const { currentProject, setCurrentProject: setCurrentProjectState, projects, setProjects, projectsLoading: loading, setProjectsLoading: setLoading } = useProjectState();
     const reqIdRef = useRef(0);
     const isLatestReq = (reqId: number) => reqId === reqIdRef.current;
 

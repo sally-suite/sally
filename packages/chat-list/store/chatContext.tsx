@@ -1,19 +1,14 @@
 import useMessages from 'chat-list/hook/useMesssages';
 import {
   ChatState,
-  DataContextItem,
   DocType,
   IChatPlugin,
   IChatStatus,
-  IPreview,
-  ModeType,
-  SiegeTask,
 } from 'chat-list/types/plugin';
 import { ChatMessageType, ChatMessageWithoutId, IChatMessage, ToolMessageMeta } from 'chat-list/types/message';
 import { useChatTree } from 'chat-list/hook/useChatTree';
 import { IChatTree } from 'chat-list/types/tree';
 import { serializeTree } from 'chat-list/utils/tree';
-import { dataContextItemMergeKey } from 'chat-list/utils/data-context-merge';
 import React, {
   createContext,
   useCallback,
@@ -33,12 +28,12 @@ import { buildChatMessage, normalizeText } from 'chat-list/utils/chat';
 import { platform, sleep, uuid } from 'chat-list/utils';
 import CardPriacy from 'chat-list/components/card-privacy';
 import { getUserPrivacyState } from 'chat-list/service/users';
-import useLocalStore from 'chat-list/hook/useLocalStore';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { parseImage, formatFileSize } from 'chat-list/utils/file';
 import { getProjectFileService } from 'chat-list/service/file';
 import useModel from 'chat-list/hook/useModel';
 import useProject, { PROJECT_LIST_LOAD_ON_CHAT_AUTH } from 'chat-list/hook/useProject';
+import { useComposerState, useProjectState } from 'chat-list/store/chat-adapter';
 import toolMap from 'chat-list/tools';
 import useAgentTools from 'chat-list/hook/useAgentTools';
 import { useChatOutboundPipeline } from 'chat-list/hook/useChatOutboundPipeline';
@@ -96,7 +91,6 @@ const ChatProvider = ({
 }) => {
   const PLATFORM = platform();
   const [loading, setLoading] = useState(true);
-  const [text, setText] = useState('');
   const { user, setUserState, updatePoints, setOpenLogin } = useContext(UserContext);
   const [plugins, setPlugins] = useState(insidePlugins);
   const tools = toolMap[docType];
@@ -114,36 +108,32 @@ const ChatProvider = ({
     deleteMsg
   } = useMessages([]);
   const context = useRef<ChatState>(null);
-  const { value: mode, setValue: setMode } = useLocalStore<{ [x: string]: ModeType }>('sally-chat-mode', {});
-  const [mute, setMute] = useState(false);
+  const {
+    text,
+    setText,
+    placeholder,
+    setPlaceholder,
+    fileList,
+    setFileList,
+    preview,
+    setPreview,
+    dataContextItems,
+    setDataContextItems,
+    mergeDataContextItems,
+    removeDataContextItemByType,
+    removeDataContextItemByIndex,
+    removeDataContextItemsBySourceInstanceId,
+    dataAsContext,
+    setDataAsContext,
+    mode,
+    setAgentMode,
+    mute,
+    setMute,
+  } = useComposerState();
   const { model, setModel, provider, setProvider, setApiKey, setBaseUrl, getApiKey, getBaseUrl, enableThinking, setEnableThinking } = useModel();
   const { currentProject, setCurrentProject, projects, setProjects, loading: projectsLoading, loadProjects } = useProject();
+  const { tasks, setTasks } = useProjectState();
   const { prompts, loadPrompts } = usePrompts(docType);
-  const { value: dataAsContext, setValue: setDataAsContext } = useLocalStore<boolean>('sheet-chat-data-context', true);
-  const [dataContextItems, setDataContextItems] = useState<DataContextItem[]>([]);
-
-  const mergeDataContextItems = useCallback((newItems: DataContextItem[]) => {
-    setDataContextItems(prev => {
-      const keyMap = new Map<string, DataContextItem>();
-      for (const item of prev) {
-        keyMap.set(dataContextItemMergeKey(item), item);
-      }
-      for (const item of newItems) {
-        keyMap.set(dataContextItemMergeKey(item), item);
-      }
-      return Array.from(keyMap.values());
-    });
-  }, []);
-
-  const removeDataContextItemByType = useCallback((type: string) => {
-    setDataContextItems(prev => prev.filter(item => item.type !== type));
-  }, []);
-  const removeDataContextItemByIndex = useCallback((index: number) => {
-    setDataContextItems(prev => prev.filter((_, i) => i !== index));
-  }, []);
-  const removeDataContextItemsBySourceInstanceId = useCallback((sourceInstanceId: string) => {
-    setDataContextItems((prev) => prev.filter((item) => item.sourceInstanceId !== sourceInstanceId));
-  }, []);
   const { agentTools, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useAgentTools(plugin, plugins, docType, tools);
   const [replies, setReplies] = useState([]);
   const [viewMode, setViewMode] = useState<'linear' | 'tree' | 'trace'>('linear');
@@ -180,7 +170,6 @@ const ChatProvider = ({
     restoreTree,
     getNodeIdByMsgId,
   } = useChatTree({ resetList, getPlugin });
-  const [fileList, setFileList] = useState<File[]>([]);
   const [status, setStatus] = useState<IChatStatus>('done');
   const [agentActivity, setAgentActivity] = useState<string | null>(null);
   const {
@@ -207,9 +196,6 @@ const ChatProvider = ({
     getPlugins: () => pluginsRef.current,
     commitUserMessageRef,
   });
-  const [placeholder, setPlaceholder] = useState('');
-  const [preview, setPreview] = useState<IPreview>(null);
-  const [tasks, setTasks] = useState<SiegeTask[]>(getLocalStore('siege-tasks') || []);
 
   // MCP Integration
   const [mcpGatewayUrl, setMCPGatewayUrl] = useState(MCP_GATEWAY_URL);
@@ -735,13 +721,6 @@ const ChatProvider = ({
 
   };
 
-  const setAgentMode = (agent: string, modeType: ModeType) => {
-    setMode({
-      ...mode,
-      [agent]: modeType
-    });
-  };
-
   const saveChatHistory = async () => {
     try {
       // Single-writer guard: authenticated server agent-loop builds persist
@@ -1094,10 +1073,6 @@ const ChatProvider = ({
     memStore.privateState = true;
     checkState();
   }, [plugin]);
-
-  useEffect(() => {
-    setLocalStore('siege-tasks', tasks);
-  }, [tasks]);
 
   const prevStatusRef = useRef<IChatStatus>(status);
   const prevConversationIdRef = useRef<string | undefined>(plugin?.conversationId);

@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import api from '@api/index';
 import userApi from '@api/user';
@@ -13,6 +13,7 @@ import {
 } from 'chat-list/service/backend-scope';
 import { getRemoteSources, isRemoteAuthenticated, RemoteSourceInfo } from 'chat-list/local/remote';
 import type { RequestConfig } from 'chat-list/utils/request';
+import { useProjectState } from 'chat-list/store/chat-adapter';
 
 const DEFAULT_PROJECT_ID = 0;
 
@@ -123,9 +124,7 @@ export default function useProject() {
   const userCtx = useContext(UserContext);
   const remoteAuthed = userCtx?.user?.isRemoteAuthenticated;
   const userLoading = userCtx?.loading;
-  const [currentProject, setCurrentProjectState] = useState<IProject | null>(null);
-  const [projects, setProjects] = useState<IProject[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { currentProject, setCurrentProject: setCurrentProjectState, projects, setProjects, projectsLoading: loading, setProjectsLoading: setLoading } = useProjectState();
   // Monotonic request id: discard results from stale (overlapping) loadProjects
   // calls so a slow earlier fetch can't overwrite a newer one or the user's
   // explicit project selection.
