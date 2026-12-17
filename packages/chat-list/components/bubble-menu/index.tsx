@@ -5,7 +5,9 @@ import slideApi from '@api/slide';
 import api from '@api/index';
 
 import { buildHtml, copyByClipboard, removeMentions } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Check, Code, Copy, FileOutput, Bookmark, BookmarkCheck, Download, GitFork } from 'lucide-react';
 import IconButton from '../icon-button';
 import { cn } from 'chat-list/lib/utils';
@@ -35,7 +37,12 @@ interface IBubbleMenuProps {
 export default React.memo(function index(props: IBubbleMenuProps) {
   const { element, content, showCopy = true, showCopyMark = true, showBookmark = true, showInsert = true, showDownload = false, usage, msgId, className } = props;
   const [waiting, setWaiting] = useState(false);
-  const { docType, platform, chatTree, forkBranch, getNodeIdByMsgId, status } = useChatState();
+  const docType = chatActions.docType;
+  const platform = chatActions.platform;
+  const chatTree = useSessionStore((s) => s.chatTree);
+  const forkBranch = chatActions.forkBranch;
+  const getNodeIdByMsgId = chatActions.getNodeIdByMsgId;
+  const { status } = useActiveRunStatus();
   const [copyOk, setCopyOk] = React.useState(false);
   const [copyMarkOk, setCopyMarkOk] = React.useState(false);
   const [isMarked, setIsMarked] = useState(false);

@@ -2,7 +2,9 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { IChatTree, TreeNodeKind } from 'chat-list/types/tree';
 import { getActivePathIds, getPathToRoot, serializePathAsSkill } from 'chat-list/utils/tree';
 import { cn } from 'chat-list/lib/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Bookmark, MessageSquare, Play, GitCommitHorizontal, Pencil, X, Copy } from 'lucide-react';
 
 const COL_W = 180;
@@ -52,7 +54,10 @@ interface TreeViewProps {
 }
 
 export default function TreeView({ className }: TreeViewProps) {
-  const { chatTree, switchBranch, status, setViewMode } = useChatState();
+  const chatTree = useSessionStore((s) => s.chatTree);
+  const setViewMode = useSessionStore((s) => s.setViewMode);
+  const { status } = useActiveRunStatus();
+  const switchBranch = chatActions.switchBranch;
   const [showSkill, setShowSkill] = useState(false);
   const [skillText, setSkillText] = useState('');
 

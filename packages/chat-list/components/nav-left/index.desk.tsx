@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
 import { Settings, X, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, Wand2, Sun, Moon, Monitor, Globe2, Smartphone } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { chatHomePathForProject, joinProjectHomePath } from 'chat-list/utils/chat-project-path';
@@ -53,19 +56,16 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const { t, i18n } = useTranslation(['base']);
     const { theme, setTheme } = useTheme();
     const { siteConfig } = useSiteConfig();
-    const {
-        plugin,
-        setPlugin,
-        resetList,
-        messages,
-        setMode,
-        plugins,
-        newChat,
-        currentProject,
-        setTasks,
-        restoreTree,
-        setViewMode,
-    } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const plugins = useAgentStore((s) => s.plugins);
+    const messages = useSessionStore((s) => s.messages);
+    const resetList = useSessionStore((s) => s.resetList);
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setTasks = useProjectStore((s) => s.setTasks);
+    const setPlugin = chatActions.setPlugin;
+    const setMode = chatActions.setMode;
+    const newChat = chatActions.newChat;
+    const restoreTree = chatActions.restoreTree;
 
     // Home path for the active project (used to keep Skills/Files scoped to it).
     const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });

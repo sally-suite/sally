@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import {
   getSessionsPaginated,
   getSession,
@@ -12,17 +15,15 @@ import imageStore from 'chat-list/utils/image';
 
 export function useSessionHistory(onClose?: () => void) {
   const { user } = useUserState();
-  const {
-    plugin,
-    setPlugin,
-    resetList,
-    messages,
-    setMode,
-    plugins,
-    currentProject,
-    setTasks,
-    restoreTree,
-  } = useChatState();
+  const plugin = useAgentStore((s) => s.plugin);
+  const plugins = useAgentStore((s) => s.plugins);
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const setTasks = useProjectStore((s) => s.setTasks);
+  const messages = useSessionStore((s) => s.messages);
+  const resetList = useSessionStore((s) => s.resetList);
+  const restoreTree = chatActions.restoreTree;
+  const setPlugin = chatActions.setPlugin;
+  const setMode = chatActions.setMode;
 
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);

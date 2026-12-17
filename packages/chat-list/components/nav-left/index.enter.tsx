@@ -1,7 +1,10 @@
 import React from 'react';
 import useUserState from 'chat-list/hook/useUserState';
 import { X, Plus, Check, PanelLeftClose, ChevronLeft, Wand2 } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
 import ProjectList from './project-list';
@@ -38,15 +41,11 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const skillsActive = location.pathname === '/skills';
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
-    const {
-        plugin,
-        setPlugin,
-        resetList,
-        messages,
-        setMode,
-        plugins,
-        currentProject,
-    } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const messages = useSessionStore((s) => s.messages);
+    const resetList = useSessionStore((s) => s.resetList);
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setMode = chatActions.setMode;
     const handleNewSession = useNewChatSession(() => onOpen?.(false));
 
     const onAgentSelect = (plg: IChatPlugin) => {

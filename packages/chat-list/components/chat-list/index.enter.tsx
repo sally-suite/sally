@@ -1,4 +1,4 @@
-import React, { useCallback, useContext, useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
@@ -6,7 +6,12 @@ import MessageOutboundQueue from 'chat-list/components/message-outbound-queue';
 
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
-import { ChatContext } from '../../store/chatContext';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { useUserStore } from 'chat-list/store/user-core/user-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import Bubble from 'chat-list/components/bubble';
 import { getServerCard } from 'chat-list/components/card-registry';
 
@@ -79,36 +84,30 @@ const App = (props: IChatListProps) => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
   // const navigate = useNavigate();
-  const context = useContext(ChatContext);
-  const {
-    messages,
-    loading,
-    typing,
-    sendMsg,
-    appendMsg,
-    text,
-    setText,
-    user,
-    plugin,
-    setPlugin,
-    plugins,
-    docType,
-    newChat,
-    mode,
-    setMode,
-    placeholder,
-    status,
-    loadPrompts,
-    platform,
-    setFileList,
-    fileList,
-    mcpRegistry,
-    addUserMCPServer,
-    removeUserMCPServer,
-    viewMode,
-    currentProject,
-    stopAgent,
-  } = context;
+  const messages = useSessionStore((s) => s.messages);
+  const viewMode = useSessionStore((s) => s.viewMode);
+  const loading = useAgentStore((s) => s.loading);
+  const plugin = useAgentStore((s) => s.plugin);
+  const plugins = useAgentStore((s) => s.plugins);
+  const currentProject = useProjectStore((s) => s.currentProject);
+  const user = useUserStore((s) => s.user);
+  const text = useComposerStore((s) => s.text);
+  const setText = useComposerStore((s) => s.setText);
+  const placeholder = useComposerStore((s) => s.placeholder);
+  const fileList = useComposerStore((s) => s.fileList);
+  const setFileList = useComposerStore((s) => s.setFileList);
+  const mode = useComposerStore((s) => s.mode);
+  const sendMsg = chatActions.sendMsg;
+  const appendMsg = chatActions.appendMsg;
+  const setPlugin = chatActions.setPlugin;
+  const setMode = chatActions.setMode;
+  const docType = chatActions.docType;
+  const platform = chatActions.platform;
+  const loadPrompts = chatActions.loadPrompts;
+  const mcpRegistry = chatActions.mcpRegistry;
+  const addUserMCPServer = chatActions.addUserMCPServer;
+  const removeUserMCPServer = chatActions.removeUserMCPServer;
+  const stopAgent = chatActions.stopAgent;
   const roomCollab = useDocumentRoomCollab();
 
   const renderMessageContent = useCallback(function (msg: IChatMessage) {

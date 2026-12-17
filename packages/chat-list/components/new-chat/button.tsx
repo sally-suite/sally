@@ -1,11 +1,13 @@
 import React from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import Button from '../button';
 
 export default function index() {
-    const { newChat, messages } = useChatState();
+    const messages = useSessionStore((s) => s.messages);
+    const newChat = chatActions.newChat;
     const { t, } = useTranslation('base');
     return (
 

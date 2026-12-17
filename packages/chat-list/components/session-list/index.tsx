@@ -1,6 +1,9 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import Loading from 'chat-list/components/loading';
 import {
     getSessionsPaginated,
@@ -72,7 +75,14 @@ const ITEMS_PER_PAGE = 20;
 export default function SessionList({ trigger }: ISessionListProps) {
     const [open, setOpen] = useState(false);
     const { t } = useTranslation('base');
-    const { plugins, resetList, setTasks, currentProject, restoreTree, setViewMode, setPlugin, setMode } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setTasks = useProjectStore((s) => s.setTasks);
+    const resetList = useSessionStore((s) => s.resetList);
+    const setViewMode = useSessionStore((s) => s.setViewMode);
+    const restoreTree = chatActions.restoreTree;
+    const setPlugin = chatActions.setPlugin;
+    const setMode = chatActions.setMode;
 
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loading, setLoading] = useState(true);

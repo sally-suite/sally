@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import {
     Bot,
     Code2,
@@ -32,7 +34,12 @@ interface IToolListProps {
 export default function AgentPanel(props: IToolListProps) {
     const { onAgentSelect } = props;
     const { t } = useTranslation(['base']);
-    const { plugin, setPlugin, messages, plugins, resetList, setMode } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const plugins = useAgentStore((s) => s.plugins);
+    const messages = useSessionStore((s) => s.messages);
+    const resetList = useSessionStore((s) => s.resetList);
+    const setPlugin = chatActions.setPlugin;
+    const setMode = chatActions.setMode;
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();

@@ -1,5 +1,5 @@
 import React, { } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { cn } from 'chat-list/lib/utils';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from 'chat-list/components/avatars';
@@ -11,7 +11,8 @@ interface IAgentListProps {
 
 export default function AgentList(props: IAgentListProps) {
     const { hideName = false, onSelect: onAgentSelect } = props;
-    const { plugins, plugin, } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const plugin = useAgentStore((s) => s.plugin);
     const onSelect = (plg: IChatPlugin) => {
 
         if (onAgentSelect) {

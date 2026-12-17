@@ -1,7 +1,9 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import ChatHeader from 'chat-list/components/header';
 import Loading from '../loading';
 import { getSessionsPaginated, getSession, deleteSession, clearAllSessions, searchSessions } from '../../service/session';
@@ -33,7 +35,10 @@ export default function ChatHistory(props: IChatHistoryProps) {
     const [page, setPage] = useState(0);
     const [hasMore, setHasMore] = useState(true);
     const [loadingMore, setLoadingMore] = useState(false);
-    const { plugins, resetList, setTasks, currentProject } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setTasks = useProjectStore((s) => s.setTasks);
+    const resetList = useSessionStore((s) => s.resetList);
     const [agentMap, setAgentMap] = useState<{ [key: string]: IChatPlugin }>({})
     const { value: tipVisible, setValue: setTipVisible } = useLocalStore('sally-chat-history-tip', "1");
     const { showAlert } = useAlert();

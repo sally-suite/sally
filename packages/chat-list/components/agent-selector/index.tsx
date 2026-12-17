@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import {
     Bot,
     HelpCircle,
@@ -29,7 +29,8 @@ interface IAgentSelectorProps {
 export default function ToolList(props: IAgentSelectorProps) {
     const { onChange } = props;
     const { t } = useTranslation(['base']);
-    const { plugin, plugins } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const plugins = useAgentStore((s) => s.plugins);
     const [allAgents, setAllAgents] = useState([]);
     const [colAgents, setColAgents] = useState([]);
     const [open, setOpen] = useState(false);

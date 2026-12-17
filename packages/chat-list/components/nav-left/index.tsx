@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import useUserState from 'chat-list/hook/useUserState';
 import { Settings, X, Folder, FolderOpen, Plus, MessageSquare, Trash2, Check, Loader2, Pin, PanelLeftClose, PanelRightOpen } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Tooltip from '../tooltip';
@@ -37,23 +40,20 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const filesActive = location.pathname === '/files';
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
-    const {
-        plugin,
-        setPlugin,
-        resetList,
-        messages,
-        setMode,
-        plugins,
-        newChat,
-        currentProject,
-        setCurrentProject,
-        projects,
-        setProjects,
-        projectsLoading,
-        setTasks,
-        restoreTree,
-        setViewMode,
-    } = useChatState();
+    const plugin = useAgentStore((s) => s.plugin);
+    const plugins = useAgentStore((s) => s.plugins);
+    const messages = useSessionStore((s) => s.messages);
+    const resetList = useSessionStore((s) => s.resetList);
+    const setViewMode = useSessionStore((s) => s.setViewMode);
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const projects = useProjectStore((s) => s.projects);
+    const setProjects = useProjectStore((s) => s.setProjects);
+    const projectsLoading = useProjectStore((s) => s.projectsLoading);
+    const setTasks = useProjectStore((s) => s.setTasks);
+    const setMode = chatActions.setMode;
+    const newChat = chatActions.newChat;
+    const restoreTree = chatActions.restoreTree;
     
     const [sessions, setSessions] = useState<Session[]>([]);
     const [loadingSessions, setLoadingSessions] = useState(false);

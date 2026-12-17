@@ -1,11 +1,13 @@
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import Tooltip from 'chat-list/components/tooltip';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { MessageSquarePlus } from 'lucide-react';
 export default function index() {
     const { t } = useTranslation(['base']);
-    const { messages, newChat } = useChatState();
+    const messages = useSessionStore((s) => s.messages);
+    const newChat = chatActions.newChat;
     return (
         <div>
             {
