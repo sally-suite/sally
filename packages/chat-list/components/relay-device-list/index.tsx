@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, Monitor, RefreshCw, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { revokeRelayDevice, RelayDevice } from 'chat-list/service/relay-scope';
 import { useRelayDeviceProjects } from 'chat-list/hook/useRelayDeviceProjects';
 import { IProject } from 'chat-list/types/api/user';
@@ -15,7 +15,8 @@ import { useTranslation } from 'react-i18next';
 /** My Computer relay devices (docs 6.2/9): online status, local projects, execution target. */
 
 export default function RelayDeviceList() {
-    const { setCurrentProject, currentProject } = useChatState();
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { showAlert } = useAlert();
     const { t } = useTranslation(['base']);
     const navigate = useNavigate();

@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Folder, Plus, Loader2, Check, FolderOpen, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -27,14 +28,12 @@ export default function ProjectList(props: IProjectListProps) {
     const libraryPathActive = isProjectLibraryPath(location.pathname);
     const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
     const { t } = useTranslation(['base']);
-    const {
-        currentProject,
-        setCurrentProject,
-        projects,
-        setProjects,
-        projectsLoading,
-        loadProjects,
-    } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const projects = useProjectStore((s) => s.projects);
+    const setProjects = useProjectStore((s) => s.setProjects);
+    const projectsLoading = useProjectStore((s) => s.projectsLoading);
+    const loadProjects = chatActions.loadProjects;
 
     useEffect(() => {
         if (!currentProject || !libraryPathActive) return;

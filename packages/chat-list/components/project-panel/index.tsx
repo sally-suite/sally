@@ -31,7 +31,7 @@ import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { IProject } from 'chat-list/types/api/user';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 
 interface IProjectPanelProps {
@@ -43,7 +43,11 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const { onProjectSelect, className } = props;
     const { t } = useTranslation(['base']);
 
-    const { currentProject, setCurrentProject, projects, setProjects, projectsLoading } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const projects = useProjectStore((s) => s.projects);
+    const setProjects = useProjectStore((s) => s.setProjects);
+    const projectsLoading = useProjectStore((s) => s.projectsLoading);
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);
     const [createDialogOpen, setCreateDialogOpen] = useState(false);

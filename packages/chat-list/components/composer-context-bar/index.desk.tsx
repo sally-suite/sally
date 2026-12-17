@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useUserStore } from 'chat-list/store/user-core/user-store';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { chatHomePathForProject } from 'chat-list/utils/chat-project-path';
 import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
 import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
@@ -15,7 +16,8 @@ import { isRemoteAuthenticated } from 'chat-list/local/remote';
  * Scope is applied from the selected project when navigating.
  */
 export default function ComposerContextBarDesk() {
-    const { user, currentProject } = useChatState();
+    const user = useUserStore((s) => s.user);
+    const currentProject = useProjectStore((s) => s.currentProject);
     const navigate = useNavigate();
     const location = useLocation();
     // Use localStorage token on first paint; after logout user is explicitly false (server check wins).

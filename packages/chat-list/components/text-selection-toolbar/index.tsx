@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { FileOutput, Quote } from 'lucide-react';
 import CopyButton from 'chat-list/components/copy-button';
-import useChatState from 'chat-list/hook/useChatState';
+import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import docApi from '@api/doc';
 import slideApi from '@api/slide';
 import emailApi from '@api/email';
@@ -17,7 +18,8 @@ const TextSelectionToolbar = ({ selector = DEFAULT_TOOLBAR_SELECTOR }: { selecto
     const [showToolbar, setShowToolbar] = useState(false);
     const [position, setPosition] = useState({ x: 0, y: 0 });
     const [selectedText, setSelectedText] = useState('');
-    const { mergeDataContextItems, docType } = useChatState();
+    const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
+    const docType = chatActions.docType;
     const toolbarRef = useRef(null);
 
     useEffect(() => {

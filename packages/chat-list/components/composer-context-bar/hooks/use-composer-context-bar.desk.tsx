@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Cloud, Folder, HardDrive, Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { IProject } from 'chat-list/types/api/user';
 import {
     applyProjectBackendScope,
@@ -37,7 +38,10 @@ export function useComposerContextBarDesk(
     connectedToCloud: boolean,
 ): ComposerContextBarCoreProps {
     const { t } = useTranslation(['base']);
-    const { currentProject, projects, projectsLoading, loadProjects } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const projects = useProjectStore((s) => s.projects);
+    const projectsLoading = useProjectStore((s) => s.projectsLoading);
+    const loadProjects = chatActions.loadProjects;
 
     const tabDefs = useMemo(() => visibleDeskComposerTabs(connectedToCloud), [connectedToCloud]);
     const hasTabStrip = tabDefs.length > 1;

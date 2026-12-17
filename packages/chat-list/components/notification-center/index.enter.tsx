@@ -5,7 +5,8 @@ import { Bell, Check, FileText, FolderKanban, Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import api from '@api/index';
 import userApi from '@api/user';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import {
   useNotificationInbox,
   type NotificationInboxItem,
@@ -45,12 +46,10 @@ function isActionableOpen(item: NotificationInboxItem): boolean {
 const NotificationCenterEnter: React.FC = () => {
   const { t } = useTranslation(['base']);
   const navigate = useNavigate();
-  const { setCurrentProject, projects, setProjects, loadProjects } = useChatState() as {
-    setCurrentProject?: (p: unknown) => void;
-    projects?: unknown[];
-    setProjects?: (p: unknown[]) => void;
-    loadProjects?: () => Promise<unknown>;
-  };
+  const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+  const projects = useProjectStore((s) => s.projects);
+  const setProjects = useProjectStore((s) => s.setProjects);
+  const loadProjects = chatActions.loadProjects;
   const { summary, loadInbox, markRead, markAllRead, refreshSummary } = useNotificationInbox();
   const [open, setOpen] = useState(false);
   // 移动端返回键/手势关闭通知面板由 ui/sheet（移动构建为 sheet.mobile.tsx）自动注册，

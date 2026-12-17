@@ -12,7 +12,7 @@ import {
 import Tooltip from 'chat-list/components/tooltip';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import FileListViewer from 'chat-list/components/file-list-viewer';
 import api from '@api/index';
 
@@ -23,7 +23,7 @@ interface IProjectFilesPanelProps {
 export default function ProjectFilesPanel(props: IProjectFilesPanelProps) {
     const { className } = props;
     const { t } = useTranslation(['base']);
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const [sheetOpen, setSheetOpen] = useState(false);
 
     const handleOpenProjectFolder = async () => {

@@ -1,7 +1,7 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import useProjectSourcePlugins from 'chat-list/hook/useProjectSourcePlugins';
 import { ProjectSourceConflictError } from 'chat-list/project-sources/store';
 import { useAlert } from 'chat-list/components/ui/use-alert';
@@ -41,7 +41,7 @@ type Step = 'catalog' | 'config' | 'confirm';
 export default function AddProjectSourceDialog(props: AddProjectSourceDialogProps) {
     const { open, onOpenChange, onAdded } = props;
     const { t } = useTranslation(['base', 'zotero']);
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
     const { projectRef, addPlugin } = useProjectSourcePlugins();
     const { showAlert } = useAlert();
     const build = detectBuild();

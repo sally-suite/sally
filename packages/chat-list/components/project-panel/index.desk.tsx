@@ -26,7 +26,8 @@ import userApi from '@api/user';
 import { withLocalScope, withRemoteScope } from 'chat-list/service/backend-scope';
 import CreateProjectDialog from 'chat-list/components/project/create-project-dialog';
 import { IProject } from 'chat-list/types/api/user';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { useAlert } from 'chat-list/components/ui/use-alert';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { chatHomePathForProject, isDefaultProject, isHostDefaultProject, joinProjectHomePath, projectHomeWithActiveView } from 'chat-list/utils/chat-project-path';
@@ -46,7 +47,11 @@ export default function ProjectPanel(props: IProjectPanelProps) {
     const filesActive = location.pathname.endsWith('/files') || location.pathname === '/files';
     const { t } = useTranslation(['base']);
 
-    const { currentProject, projects, setProjects, projectsLoading, docType } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const projects = useProjectStore((s) => s.projects);
+    const setProjects = useProjectStore((s) => s.setProjects);
+    const projectsLoading = useProjectStore((s) => s.projectsLoading);
+    const docType = chatActions.docType;
     const projectHome = chatHomePathForProject(currentProject || { id: 0, backend: 'local' });
     const { showAlert } = useAlert();
     const [open, setOpen] = useState(false);

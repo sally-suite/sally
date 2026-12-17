@@ -1,5 +1,5 @@
 import React, { useState, useRef, useCallback } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, FileText } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -28,13 +28,11 @@ export default function ProjectList(props: IProjectListProps) {
     const location = useLocation();
     const filesActive = location.pathname === '/files';
     const { t } = useTranslation(['base']);
-    const {
-        currentProject,
-        setCurrentProject,
-        projects,
-        setProjects,
-        projectsLoading,
-    } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const projects = useProjectStore((s) => s.projects);
+    const setProjects = useProjectStore((s) => s.setProjects);
+    const projectsLoading = useProjectStore((s) => s.projectsLoading);
     const { showAlert } = useAlert();
     const [deletingId, setDeletingId] = useState<number | null>(null);
 

@@ -8,7 +8,7 @@ import { SallyFileService } from 'chat-list/service/file/sally-file';
 import { useTranslation } from 'react-i18next';
 import APIFunction from '@api/index';
 import SkillHub from './skillhub';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 
 interface ISkillsPanelSidebarProps {
     onClose: () => void;
@@ -22,7 +22,7 @@ type TabKey = 'skills' | 'skillhub';
 export default function SkillsPanelSidebar(props: ISkillsPanelSidebarProps) {
     const { onClose, onPreviewFile } = props;
     const { t } = useTranslation(['base','skill']);
-    const { currentProject } = useChatState();
+    const currentProject = useProjectStore((s) => s.currentProject);
 
     const [activeTab, setActiveTab] = useState<TabKey>('skills');
     const [refreshKey, setRefreshKey] = useState(0);

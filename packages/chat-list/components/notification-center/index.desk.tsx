@@ -5,7 +5,7 @@ import { Bell, Check, FileText, FolderKanban, Loader2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import api from '@api/index';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import {
   useNotificationInbox,
   getActiveEnterpriseSources,
@@ -76,9 +76,7 @@ function openDocumentLink(item: NotificationInboxItem): void {
 const NotificationCenterDesk: React.FC = () => {
   const { t } = useTranslation(['base']);
   const navigate = useNavigate();
-  const { projects } = useChatState() as {
-    projects?: unknown[];
-  };
+  const projects = useProjectStore((s) => s.projects);
   const { summary, loadInbox, markRead, markAllRead, refreshSummary } =
     useNotificationInbox();
   const [open, setOpen] = useState(false);

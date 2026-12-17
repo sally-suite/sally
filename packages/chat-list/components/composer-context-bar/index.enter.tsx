@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import useChatState from 'chat-list/hook/useChatState';
+import { useProjectStore } from 'chat-list/store/chat-core/project-store';
 import { chatHomePath, chatHomePathForProject } from 'chat-list/utils/chat-project-path';
 import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
 import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
@@ -14,7 +14,8 @@ import React from 'react';
  * Enter build: cloud / My Computer tabs above the composer.
  */
 export default function ComposerContextBarEnter() {
-    const { setCurrentProject, currentProject } = useChatState();
+    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    const currentProject = useProjectStore((s) => s.currentProject);
     const navigate = useNavigate();
     const location = useLocation();
 
