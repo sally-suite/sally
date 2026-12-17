@@ -1,5 +1,7 @@
 import React, { MouseEventHandler, useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import {
     Code2,
     HelpCircle,
@@ -32,7 +34,15 @@ interface IToolListProps {
 export default function ToolList(props: IToolListProps) {
     const { className } = props;
     const { t } = useTranslation(['base']);
-    const { agentTools, plugin, model, docType, colAgents, setAgentTools, setAgentTool, setColAgent, setColAgents } = useChatState();
+    const agentTools = useAgentStore((s) => s.agentTools);
+    const setAgentTools = useAgentStore((s) => s.setAgentTools);
+    const setAgentTool = useAgentStore((s) => s.setAgentTool);
+    const colAgents = useAgentStore((s) => s.colAgents);
+    const setColAgent = useAgentStore((s) => s.setColAgent);
+    const setColAgents = useAgentStore((s) => s.setColAgents);
+    const plugin = useAgentStore((s) => s.plugin);
+    const model = useSettingsStore((s) => s.model);
+    const docType = chatActions.docType;
 
     const [open, setOpen] = useState(false);
     const navigate = useNavigate();

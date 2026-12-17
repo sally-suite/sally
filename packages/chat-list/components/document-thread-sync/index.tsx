@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useCallback } from 'react';
 import api from '@api/index';
-import useChatState from 'chat-list/hook/useChatState';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
 import { UserContext } from 'chat-list/store/userContext';
 import {
   applyDocumentThreadAuthor,
@@ -79,7 +80,11 @@ const DocumentThreadSync: React.FC<DocumentThreadSyncProps> = ({
     () => shareTokenProp || getDocumentSession()?.shareToken,
     [shareTokenProp],
   );
-  const { messages, appendMsg, prependMsgs, updateMsg, typing } = useChatState();
+  const messages = useSessionStore((s) => s.messages);
+  const appendMsg = useSessionStore((s) => s.appendMsg);
+  const prependMsgs = useSessionStore((s) => s.prependMsgs);
+  const updateMsg = useSessionStore((s) => s.updateMsg);
+  const { typing } = useActiveRunStatus();
   const messagesRef = useRef(messages);
   messagesRef.current = messages;
 

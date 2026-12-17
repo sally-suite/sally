@@ -8,7 +8,7 @@ import PromptFormModal from './PromptFormModal';
 import Loading from '../loading';
 import Modal from 'chat-list/components/modal';
 import { useTranslation } from 'react-i18next';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 const PROMPT_PREVIEW_LENGTH = 80;
 
@@ -19,7 +19,7 @@ function truncatePrompt(text: string) {
 }
 
 const PromptManagement = () => {
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const { prompts, loadPrompts, removePropmt, loading } = usePrompts(docType);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingPrompt, setEditingPrompt] = useState<any>(null);

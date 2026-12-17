@@ -1,6 +1,8 @@
 import React from 'react';
 import { Plus } from 'lucide-react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { IChatPlugin } from 'chat-list/types/plugin';
 import Avatar from '../avatars';
 import { cn } from 'chat-list/lib/utils';
@@ -8,7 +10,12 @@ import { useNavigate } from 'react-router-dom';
 import Tooltip from 'chat-list/components/tooltip';
 
 const LeftNavigation = () => {
-    const { plugins, plugin, setPlugin, resetList, messages, setMode, } = useChatState();
+    const plugins = useAgentStore((s) => s.plugins);
+    const plugin = useAgentStore((s) => s.plugin);
+    const resetList = useSessionStore((s) => s.resetList);
+    const messages = useSessionStore((s) => s.messages);
+    const setPlugin = chatActions.setPlugin;
+    const setMode = chatActions.setMode;
     const navigate = useNavigate();
 
     const onSelect = (plg: IChatPlugin) => {

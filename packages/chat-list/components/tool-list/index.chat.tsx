@@ -1,5 +1,6 @@
 import React, { MouseEventHandler, useEffect, useState } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSettingsStore } from 'chat-list/store/chat-core/settings-store';
 import {
     Code2,
     HelpCircle,
@@ -26,7 +27,10 @@ import { snakeToWords } from 'chat-list/utils/common';
 
 export default function ToolList() {
     const { t } = useTranslation(['base']);
-    const { agentTools, plugin, model, setAgentTools } = useChatState();
+    const agentTools = useAgentStore((s) => s.agentTools);
+    const setAgentTools = useAgentStore((s) => s.setAgentTools);
+    const plugin = useAgentStore((s) => s.plugin);
+    const model = useSettingsStore((s) => s.model);
 
     const [open, setOpen] = useState(false);
     const [canUseTool, setCanUseTool] = useState(true);

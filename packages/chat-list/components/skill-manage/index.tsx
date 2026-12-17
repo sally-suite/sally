@@ -7,12 +7,12 @@ import Loading from 'chat-list/components/loading';
 import SkillFormModal from './SkillFormModal';
 import { getSkills, removeSkill, UserSkill } from 'chat-list/service/user-skill';
 import api from '@api/index';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { notifySkillsChanged } from 'chat-list/store/sidebar-subpage';
 
 const SkillManagement = () => {
     const [skills, setSkills] = useState<UserSkill[]>([]);
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const [loading, setLoading] = useState(false);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editingSkill, setEditingSkill] = useState<UserSkill | null>(null);

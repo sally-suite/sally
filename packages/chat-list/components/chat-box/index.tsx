@@ -1,6 +1,7 @@
-import React, { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChatMessageType } from 'chat-list/types/message';
-import { ChatContext } from '../../store/chatContext';
+import { useUserStore } from 'chat-list/store/user-core/user-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 import { buildChatMessage, debounce } from 'chat-list/utils';
 
@@ -28,25 +29,8 @@ const App = (props: IChatListProps) => {
   // const [loading, setLoading] = useState(true);
   // const { user } = useContext(UserContext);
 
-  const context = useContext(ChatContext);
-  const {
-    messages,
-    loading,
-    typing,
-    sendMsg,
-    text,
-    setText,
-    user,
-    plugin,
-    setPlugin,
-    plugins,
-    setPlugins,
-    docType,
-    platform,
-    newChat,
-    mode,
-    setMode
-  } = context;
+  const user = useUserStore((s) => s.user);
+  const sendMsg = chatActions.sendMsg;
   const [selectedText, setSelectedText] = useState('');
   const transTextEle = useRef<HTMLDivElement>();
 

@@ -3,7 +3,7 @@ import { LucideIcon } from 'lucide-react';
 import React, { useEffect } from 'react';
 import Icon from 'chat-list/components/icon';
 import { base64ToFile } from 'chat-list/utils';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 const mimeToExtensionMap: any = {
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
@@ -50,7 +50,7 @@ interface IGoogleDrive {
 
 export default function index(props: IGoogleDrive) {
     const { onSelect } = props;
-    const { platform } = useChatState();
+    const platform = chatActions.platform;
     function gapiLoaded() {
         gapi.load('client:picker', initializePicker);
     }

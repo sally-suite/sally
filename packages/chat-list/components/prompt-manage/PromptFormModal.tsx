@@ -4,7 +4,7 @@ import { Textarea } from 'chat-list/components/ui/textarea';
 import Modal from 'chat-list/components/modal';
 import { useTranslation } from 'react-i18next';
 import usePrompts from 'chat-list/hook/usePrompts';
-import useChatState from 'chat-list/hook/useChatState';
+import { chatActions } from 'chat-list/store/chat-adapter';
 
 interface PromptFormData {
     id: string;
@@ -26,7 +26,7 @@ const PromptFormModal: React.FC<PromptFormModalProps> = ({
     onSuccess,
 }) => {
     const { t } = useTranslation(['base']);
-    const { docType } = useChatState();
+    const docType = chatActions.docType;
     const { addPrompts } = usePrompts(docType);
 
     const [formData, setFormData] = useState<PromptFormData>({

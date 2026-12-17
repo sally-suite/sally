@@ -1,5 +1,6 @@
 import { useContext, useEffect, useRef } from 'react';
-import useChatState from 'chat-list/hook/useChatState';
+import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { getScopedMcpGatewayUrl } from 'chat-list/config/site-scoped';
 import { cancelAgentLoopRun } from 'chat-list/service/agent-loop';
 import { UserContext } from 'chat-list/store/userContext';
@@ -9,7 +10,9 @@ import { UserContext } from 'chat-list/store/userContext';
  * work when the user switches projects or remote auth changes.
  */
 export default function DeskScopeBridge() {
-  const { setMCPGatewayUrl, stopAgent, plugin } = useChatState();
+  const plugin = useAgentStore((s) => s.plugin);
+  const setMCPGatewayUrl = chatActions.setMCPGatewayUrl;
+  const stopAgent = chatActions.stopAgent;
   // Enterprise login / logout flips `user.isRemoteAuthenticated` — re-sync the
   // MCP gateway (no window events; UserContext user state is the source).
   const remoteAuthed = useContext(UserContext)?.user?.isRemoteAuthenticated;
