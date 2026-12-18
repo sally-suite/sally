@@ -18,7 +18,9 @@ const saveSessionToDB = async (session: Session): Promise<void> => {
         if (existingSession.createdAt) {
             session.createdAt = existingSession.createdAt;
         }
-        if (existingSession.pinned !== undefined) {
+        // Preserve the stored pin only when the caller doesn't specify one
+        // (e.g. chat-flow autosaves); explicit true/false (pin toggle) wins.
+        if (session.pinned === undefined && existingSession.pinned !== undefined) {
             session.pinned = existingSession.pinned;
         }
     }

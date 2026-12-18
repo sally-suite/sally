@@ -156,6 +156,9 @@ const doSave = async (session: Session): Promise<void> => {
             memory: [],
             images: null,
             tasks: session.tasks || [],
+            // Undefined on chat-flow autosaves → server keeps the stored pin;
+            // explicit true/false (pin toggle) updates it.
+            pinned: session.pinned,
             projectId: (session as any).projectId,
             docType: (session as any).docType || currentDocType,
             docId: (session as any).docId,

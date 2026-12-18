@@ -10,12 +10,15 @@ interface SessionHistoryListProps {
   className?: string;
   /** Show a header row with title + close (e.g. right drawer). */
   showHeader?: boolean;
+  /** Show the uppercase "Chat History" label above the list (sidebar embed). */
+  showTitle?: boolean;
 }
 
 export default function SessionHistoryList({
   onClose,
   className,
   showHeader = false,
+  showTitle = true,
 }: SessionHistoryListProps) {
   const { t } = useTranslation('base');
   const {
@@ -56,7 +59,7 @@ export default function SessionHistoryList({
           showHeader ? 'flex-1 overflow-y-auto px-3 py-2' : 'gap-1',
         )}
       >
-        {!showHeader && (
+        {!showHeader && showTitle && (
           <span className="px-2 text-[11px] font-semibold text-gray-400 uppercase tracking-wider dark:text-muted-foreground">
             {t('common.chat_history', 'Chat History')}
           </span>

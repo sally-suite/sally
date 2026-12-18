@@ -14,6 +14,12 @@ import matter from 'gray-matter';
 
 export const SKILLS_DIR = path.join(os.homedir(), '.Sally', 'skills');
 
+/**
+ * Project-level skills live inside the project directory so they travel with
+ * the project: `<project root>/skills`.
+ */
+export const PROJECT_SKILLS_DIR_NAME = 'skills';
+
 export interface DirSkill {
   name: string;
   description: string;
@@ -27,18 +33,20 @@ export interface DirSkill {
 /**
  * Scan the skills dir for `<name>/SKILL.md` and parse each with gray-matter.
  * Mirrors routes/user.ts /get_skills. Never throws: a missing dir yields [].
+ * `dir` defaults to the global store; pass the project skills directory to
+ * scan project-level skills with the same format.
  */
-export async function listDirSkills(): Promise<DirSkill[]> {
+export async function listDirSkills(dir: string = SKILLS_DIR): Promise<DirSkill[]> {
   let skillDirs: string[];
   try {
-    skillDirs = await fs.readdir(SKILLS_DIR);
+    skillDirs = await fs.readdir(dir);
   } catch {
     return [];
   }
 
   const skills: DirSkill[] = [];
   for (const dirName of skillDirs) {
-    const skillDirPath = path.join(SKILLS_DIR, dirName);
+    const skillDirPath = path.join(dir, dirName);
     try {
       const stat = await fs.stat(skillDirPath);
       if (!stat.isDirectory()) continue;

@@ -140,24 +140,48 @@ export function buildRegistryInstruction(args: {
   available: { name: string; description: string }[];
   skillCatalog: { name: string; description: string }[];
   skillsDir: string;
+  /** Project-level skills (`<project root>/skills`); empty/absent when no project is open. */
+  projectSkillCatalog?: { name: string; description: string }[];
+  projectSkillsDir?: string | null;
 }): string {
-  const { installed, available, skillCatalog, skillsDir } = args;
+  const {
+    installed,
+    available,
+    skillCatalog,
+    skillsDir,
+    projectSkillCatalog = [],
+    projectSkillsDir = null,
+  } = args;
   const sections: string[] = [];
 
   // Skills are pre-installed on disk; the model reads SKILL.md on demand.
-  const catalogDesc = skillCatalog
-    .map((s) => `- ${s.name}: ${s.description.split('\n')[0].slice(0, 160)}`)
-    .join('\n');
-  sections.push(
-    `## Skills (${skillsDir}):\n` +
-    (skillCatalog.length > 0
-      ? catalogDesc
-      : 'No local skills installed yet.') +
-    `\n\n**HOW TO USE SKILLS**:\n` +
-    `- Skills are pre-installed on disk; there is no install step. When a skill's trigger description matches the task, read its instructions with \`file_read\` at \`${skillsDir}/<skill-name>/SKILL.md\` and follow them. Helper scripts live under \`${skillsDir}/<skill-name>/scripts/\` and are run with \`shell\`.\n` +
+  const describeCatalog = (list: { name: string; description: string }[]) =>
+    list.map((s) => `- ${s.name}: ${s.description.split('\n')[0].slice(0, 160)}`).join('\n');
+
+  const skillSections: string[] = ['## Skills'];
+  if (projectSkillsDir) {
+    skillSections.push(
+      `### Project skills (${projectSkillsDir}):\n` +
+      (projectSkillCatalog.length > 0 ? describeCatalog(projectSkillCatalog) : 'No project skills yet.')
+    );
+  }
+  skillSections.push(
+    `### Global skills (${skillsDir}):\n` +
+    (skillCatalog.length > 0 ? describeCatalog(skillCatalog) : 'No global skills installed yet.')
+  );
+  skillSections.push(
+    `**HOW TO USE SKILLS**:\n` +
+    (projectSkillsDir
+      ? `- Project-level skills take precedence over global skills with the same name.\n`
+      : '') +
+    `- Skills are pre-installed on disk; there is no install step. When a skill's trigger description matches the task, read its instructions with \`file_read\` at \`<skills dir>/<skill-name>/SKILL.md\` and follow them. Helper scripts live under \`<skills dir>/<skill-name>/scripts/\` and are run with \`shell\`.\n` +
     `- If no local skill matches, use \`siege "skill search <query>"\` to look on SkillHub, then \`siege "skill install <name>"\` to download it into ${skillsDir}.\n` +
+    (projectSkillsDir
+      ? `- To create a skill, follow PROJECT MEMORY & SKILL CAPTURE: project-level skill lives at \`${projectSkillsDir}/<skill-name>/SKILL.md\`, global skill at \`${skillsDir}/<skill-name>/SKILL.md\`.\n`
+      : '') +
     `- If the client prompt mentions \`run_cli\` or \`{{SKILLS_DIR}}\`: on this server use \`shell\` instead of \`run_cli\`, and the skills directory is \`${skillsDir}\`.`
   );
+  sections.push(skillSections.join('\n\n'));
 
   const installedDesc = installed.map((t) => `*${t.name}*: ${t.description}`).join('\n') || 'None';
   const availableDesc = available.map((t) => `*${t.name}*: ${t.description}`).join('\n') || 'None';

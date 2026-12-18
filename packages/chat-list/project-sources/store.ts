@@ -1,3 +1,4 @@
+import { CHAT_HISTORY_SOURCE_INSTANCE_ID, CHAT_HISTORY_TYPE_ID } from './constants';
 import type { ProjectSourceInstance } from './types';
 
 const STORAGE_PREFIX = 'sally_project_sources_v1:';
@@ -111,10 +112,24 @@ export function updateProjectSourcePlugin(
     return updated;
 }
 
+/** Synthetic instance for the built-in chat history source (no persistence). */
+const CHAT_HISTORY_BUILTIN_INSTANCE: ProjectSourceInstance = {
+    id: CHAT_HISTORY_SOURCE_INSTANCE_ID,
+    typeId: CHAT_HISTORY_TYPE_ID,
+    enabled: true,
+    order: -1,
+    config: {},
+    createdAt: '',
+    updatedAt: '',
+};
+
 export function findProjectSourcePlugin(
     projectRef: string,
     instanceId: string,
 ): ProjectSourceInstance | undefined {
+    if (instanceId === CHAT_HISTORY_SOURCE_INSTANCE_ID) {
+        return CHAT_HISTORY_BUILTIN_INSTANCE;
+    }
     return loadProjectSourcePlugins(projectRef).find((p) => p.id === instanceId);
 }
 

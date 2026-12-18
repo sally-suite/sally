@@ -1,6 +1,7 @@
 import { DataContextItem, IChatPlugin } from 'chat-list/types/plugin';
 import { IChatMessage } from 'chat-list/types/message';
 import instruction from './prompt/instruction.enter.md';
+import capturePrompt from './prompt/capture.md';
 import { dataRangeAnalyzeMixin } from 'chat-list/plugins/_mixins/sheet';
 import React from 'react';
 import ContextChat from 'chat-list/components/context-chat';
@@ -27,7 +28,9 @@ const ENTER_FILE_HINT =
   'Path semantics (enterprise sandbox): all file and shell operations are confined to the current project directory on the server. Use project-relative paths (e.g. "docs/a.md" or "/docs/a.md"); paths cannot escape the project root. The shell tool runs in the project directory. Use file_read / file_map to explore and file_edit to create or modify files.';
 
 export class Start extends SallyServerAgentLoop implements IChatPlugin {
-  instruction = instruction;
+  // Project memory (AGENTS.md) + skill capture protocol; the concrete paths are
+  // injected server-side (agent-loop buildSystemPrompt) per run.
+  instruction = `${instruction}\n\n${capturePrompt}`;
 
   getServerLoopFileHint(): string {
     return ENTER_FILE_HINT;

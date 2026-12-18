@@ -3,6 +3,7 @@ import {
     joinProjectSourcePath,
     parseSourceInstanceIdFromPathname,
 } from 'chat-list/utils/chat-project-path';
+import { CHAT_HISTORY_SOURCE_INSTANCE_ID } from './constants';
 import { findProjectSourcePlugin, loadProjectSourcePlugins } from './store';
 
 /**
@@ -21,6 +22,10 @@ export function resolveTargetLibraryPath(
     const instanceId = parseSourceInstanceIdFromPathname(p);
     if (!instanceId) {
         return targetProjectHome;
+    }
+    // Built-in chat history exists in every project — always preserve the view.
+    if (instanceId === CHAT_HISTORY_SOURCE_INSTANCE_ID) {
+        return joinProjectSourcePath(targetProjectHome, instanceId);
     }
     const targetPlugins = toProjectRef ? loadProjectSourcePlugins(toProjectRef) : [];
     if (targetPlugins.some((pl) => pl.id === instanceId && pl.enabled)) {

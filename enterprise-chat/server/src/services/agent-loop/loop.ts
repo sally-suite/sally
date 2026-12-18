@@ -14,10 +14,12 @@ import { getTool, resolveToolsForSession, buildRegistryInstruction, listCatalog 
 import { getDynamicState, loadDynamicState } from './dynamic-state';
 import { markToolUsed } from './tools/siege';
 import { buildUserMemorySummary } from '../../service/memories';
-import { listDirSkills, SKILLS_DIR } from '../../service/skills-dir';
+import { listDirSkills, SKILLS_DIR, PROJECT_SKILLS_DIR_NAME } from '../../service/skills-dir';
 import { refreshMcpTools } from './tools/mcp';
 import { ToolUi } from './types';
 import fsSync from 'node:fs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { createEnterprisePathSandbox, runInAgentContext } from 'agent-loop-sandbox';
 import { waitForFrontendResult, settleFrontendRequest } from './pending';
 import {
@@ -56,6 +58,29 @@ const COMPACT_OLD_CAP = 1000;
 /** How long an unanswered approval request waits before auto-rejecting. */
 const APPROVAL_TIMEOUT_MS = 120_000;
 const VALID_APPROVAL_DECISIONS: ApprovalDecision[] = ['allow-once', 'allow-always', 'allow-run', 'reject'];
+
+/** Project memory file at the project root (team-shared, injected into the prompt). */
+const PROJECT_MEMORY_FILE = 'AGENTS.md';
+/** Cap for the AGENTS.md text injected into the system prompt. */
+const PROJECT_MEMORY_CAP = 6000;
+
+/**
+ * Read the project memory file (`<projectRoot>/AGENTS.md`). Returns '' when
+ * there is no project, the file is missing/empty, or it cannot be read.
+ */
+async function readProjectMemory(projectRoot: string | null): Promise<string> {
+  if (!projectRoot) return '';
+  try {
+    const raw = (await fs.readFile(path.join(projectRoot, PROJECT_MEMORY_FILE), 'utf-8')).trim();
+    if (!raw) return '';
+    const content = raw.length > PROJECT_MEMORY_CAP
+      ? `${raw.slice(0, PROJECT_MEMORY_CAP)}\n[... truncated, ${raw.length - PROJECT_MEMORY_CAP} chars omitted — file_read the whole file if you need the rest]`
+      : raw;
+    return `### Project memory (${PROJECT_MEMORY_FILE})\n${content}`;
+  } catch {
+    return '';
+  }
+}
 
 /** Truncate over-long content with an explicit omission note. */
 export function truncateToolContent(content: string, cap = TOOL_RESULT_CAP): string {
@@ -248,6 +273,21 @@ export class AgentLoop {
     } catch {
       this.skillCatalog = [];
     }
+    // Project context: the run's project root and project-level skills
+    // (<root>/skills); the memory file is read when the prompt is assembled.
+    // Non-fatal — no project just drops the project prompt section.
+    this.projectRoot =
+      body.projectRoot && path.isAbsolute(body.projectRoot) ? path.resolve(body.projectRoot) : null;
+    this.projectSkillsDir = this.projectRoot
+      ? path.join(this.projectRoot, PROJECT_SKILLS_DIR_NAME)
+      : null;
+    try {
+      this.projectSkillCatalog = this.projectSkillsDir
+        ? (await listDirSkills(this.projectSkillsDir)).map((s) => ({ name: s.name, description: s.description }))
+        : [];
+    } catch {
+      this.projectSkillCatalog = [];
+    }
 
     const { definitions: serverDefs } = await (async () => {
       // Non-fatal: MCP bridge refresh may be slow (lazy server start) or fail
@@ -296,7 +336,7 @@ export class AgentLoop {
 
     const messages: LoopMessage[] = [];
     if (body.instruction) {
-      messages.push({ role: 'system', content: this.buildSystemPrompt(body) });
+      messages.push({ role: 'system', content: await this.buildSystemPrompt(body) });
     }
     messages.push(...body.messages);
 
@@ -452,18 +492,30 @@ export class AgentLoop {
   /** Local skill catalog (prefetched per run; refreshed after siege skill ops). */
   private skillCatalog: { name: string; description: string }[] = [];
 
+  /** Project-level skill catalog (`<projectRoot>/skills`), prefetched per run. */
+  private projectSkillCatalog: { name: string; description: string }[] = [];
+
+  /** Project root of the current run (null when none could be resolved). */
+  private projectRoot: string | null = null;
+
+  /** Project skills directory of the current run (null without a project). */
+  private projectSkillsDir: string | null = null;
+
   /**
    * Assemble the system prompt: the client instruction (with the legacy
-   * {{SKILLS_DIR}} template resolved) plus the server-side tool-registry state
+   * {{SKILLS_DIR}} template resolved) plus the project context (project root,
+   * AGENTS.md, project-level skills), the server-side tool-registry state
    * (lazy loading rules, skill catalog) and the recent memory-notes summary —
    * all sourced from the ~/.Sally stores so they stay in sync with what the
    * siege tool operates on.
    */
-  private buildSystemPrompt(body: AgentRunBody): string {
+  private async buildSystemPrompt(body: AgentRunBody): Promise<string> {
     let prompt = (body.instruction ?? '').split('{{SKILLS_DIR}}').join(SKILLS_DIR);
     // Inject the real execution environment (server) OS. The client passes
     // includeSystemInfo: false, so body.instruction carries no OS section.
     prompt += `\n\n${this.buildSystemInfoSection()}`;
+    const projectSection = await this.buildProjectContextSection();
+    if (projectSection) prompt += `\n\n${projectSection}`;
     const registrySection = this.buildRegistrySection();
     if (registrySection) prompt += `\n\n${registrySection}`;
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
@@ -479,6 +531,31 @@ export class AgentLoop {
 Platform: ${platformName} (the server where all shell and file tools run)\n(When executing CLI commands, use OS-appropriate commands: e.g., 'open' on macOS, 'start' on Windows)`;
   }
 
+  /**
+   * Project-context section: the run's project root plus the shared project
+   * memory file (AGENTS.md) content. Skill directories are listed by the
+   * registry section instead, keeping memory and skills in separate sections.
+   */
+  private async buildProjectContextSection(): Promise<string> {
+    if (!this.projectRoot) return '';
+    const projectMemory = await readProjectMemory(this.projectRoot);
+    const memoryFile = path.join(this.projectRoot, PROJECT_MEMORY_FILE);
+    const lines = [
+      '## Project Context',
+      `Project root: ${this.projectRoot}`,
+      `Project memory file: ${memoryFile}`,
+    ];
+    if (projectMemory) {
+      lines.push('', projectMemory);
+    } else {
+      lines.push(
+        '',
+        `${PROJECT_MEMORY_FILE} does not exist yet. Create it with file_edit once you learn durable project facts (see PROJECT MEMORY & SKILL CAPTURE).`
+      );
+    }
+    return lines.join('\n');
+  }
+
   /** Registry-state section (installed/available tools + local skill catalog). */
   private buildRegistrySection(): string {
     const state = getDynamicState(this.sessionId);
@@ -490,6 +567,8 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
       available: available.map((n) => desc(n) ?? { name: n, description: '' }),
       skillCatalog: this.skillCatalog,
       skillsDir: SKILLS_DIR,
+      projectSkillCatalog: this.projectSkillCatalog,
+      projectSkillsDir: this.projectSkillsDir,
     });
   }
 
@@ -503,11 +582,19 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
     } catch {
       /* keep the previous catalog */
     }
+    if (this.projectSkillsDir) {
+      try {
+        this.projectSkillCatalog = (await listDirSkills(this.projectSkillsDir))
+          .map((s) => ({ name: s.name, description: s.description }));
+      } catch {
+        /* keep the previous project catalog */
+      }
+    }
     const state = getDynamicState(this.sessionId);
     const { definitions } = resolveToolsForSession(this.toolPool, state);
     this.toolDefinitions = definitions;
     if (body.instruction && messages.length > 0 && messages[0].role === 'system') {
-      messages[0].content = this.buildSystemPrompt(body);
+      messages[0].content = await this.buildSystemPrompt(body);
     }
   }
 
