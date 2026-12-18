@@ -64,7 +64,6 @@ import TextSelectionToolbar from 'chat-list/components/text-selection-toolbar';
 import EnalbeThinking from '../enable-thinking';
 import ToolMessage from 'chat-list/components/tool-message';
 import ProjectFilesPanel from '../project-files-panel';
-import MCPManagerAction from 'chat-list/components/mcp-manager';
 import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
 
 
@@ -104,9 +103,6 @@ const App = (props: IChatListProps) => {
   const docType = chatActions.docType;
   const platform = chatActions.platform;
   const loadPrompts = chatActions.loadPrompts;
-  const mcpRegistry = chatActions.mcpRegistry;
-  const addUserMCPServer = chatActions.addUserMCPServer;
-  const removeUserMCPServer = chatActions.removeUserMCPServer;
   const stopAgent = chatActions.stopAgent;
   const roomCollab = useDocumentRoomCollab();
 
@@ -567,14 +563,6 @@ const App = (props: IChatListProps) => {
           leftActions={[
             {
               children: <ProjectFilesPanel />
-            },
-            {
-              children: (
-                <MCPManagerAction
-                  showLabel
-                  context={{ mcpRegistry, addUserMCPServer, removeUserMCPServer }}
-                />
-              ),
             },
           ]}
         />

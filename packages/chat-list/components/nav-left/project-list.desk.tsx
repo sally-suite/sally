@@ -43,7 +43,8 @@ export default function ProjectList(props: IProjectListProps) {
     const currentProject = useProjectStore((s) => s.currentProject);
     const projects = useProjectStore((s) => s.projects);
     const projectsLoading = useProjectStore((s) => s.projectsLoading);
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // 切换项目须走 chatActions 包装版（写 localStorage.current_project + backend scope）
+    const setCurrentProject = chatActions.setCurrentProject;
     const loadProjects = chatActions.loadProjects;
 
     useEffect(() => {

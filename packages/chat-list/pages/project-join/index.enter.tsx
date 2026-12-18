@@ -4,6 +4,7 @@ import { Loader2, FolderOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import userApi from '@api/user';
 import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Button } from 'chat-list/components/ui/button';
 import { Label } from 'chat-list/components/ui/label';
 import {
@@ -31,7 +32,8 @@ export default function ProjectJoinPage() {
   const navigate = useNavigate();
   const { t } = useTranslation(['base']);
   const { showAlert } = useAlert();
-  const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+  // 加入共享项目须走 chatActions 包装版（写 localStorage.current_project）
+  const setCurrentProject = chatActions.setCurrentProject;
   const setProjects = useProjectStore((s) => s.setProjects);
 
   const [loading, setLoading] = useState(true);

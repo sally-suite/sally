@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Loader2, Monitor, RefreshCw, Trash2, ChevronDown, ChevronRight } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { revokeRelayDevice, RelayDevice } from 'chat-list/service/relay-scope';
 import { useRelayDeviceProjects } from 'chat-list/hook/useRelayDeviceProjects';
 import { IProject } from 'chat-list/types/api/user';
@@ -15,7 +16,8 @@ import { useTranslation } from 'react-i18next';
 /** My Computer relay devices (docs 6.2/9): online status, local projects, execution target. */
 
 export default function RelayDeviceList() {
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // 切换到桌面中继项目须走 chatActions 包装版（写 localStorage.current_project + relay scope）
+    const setCurrentProject = chatActions.setCurrentProject;
     const currentProject = useProjectStore((s) => s.currentProject);
     const { showAlert } = useAlert();
     const { t } = useTranslation(['base']);

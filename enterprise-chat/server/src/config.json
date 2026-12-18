@@ -14,6 +14,79 @@
             "authWebsite": "https://www.tavily.com/",
             "autoStart": true,
             "enabled": true
+        },
+        {
+            "id": "tencent-docs-mcp",
+            "name": "腾讯文档",
+            "description": "搜索、读取和创建腾讯文档（官方 OpenAPI MCP）",
+            "tag": "Docs",
+            "type": "streamable-http",
+            "url": "https://docs.qq.com/openapi/mcp",
+            "authRequired": true,
+            "authWebsite": "https://docs.qq.com/open/author.shtml",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "github-mcp",
+            "name": "GitHub",
+            "description": "仓库、Issue、PR 操作（官方远程 MCP，PAT 认证）",
+            "tag": "Dev",
+            "type": "streamable-http",
+            "url": "https://api.githubcopilot.com/mcp/",
+            "authRequired": true,
+            "authWebsite": "https://github.com/settings/tokens",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "deepwiki-mcp",
+            "name": "DeepWiki",
+            "description": "开源仓库结构化问答，免认证开箱即用",
+            "tag": "Dev",
+            "type": "streamable-http",
+            "url": "https://mcp.deepwiki.com/mcp",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "context7-mcp",
+            "name": "Context7",
+            "description": "主流框架/库的最新文档查询，免认证开箱即用",
+            "tag": "Dev",
+            "type": "streamable-http",
+            "url": "https://mcp.context7.com/mcp",
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "deepseek-search-mcp",
+            "name": "DeepSeek 搜索",
+            "description": "DeepSeek 自研搜索引擎：网页搜索与网页抓取（需 DeepSeek API Key）",
+            "tag": "Search",
+            "type": "builtin",
+            "authRequired": true,
+            "authWebsite": "https://platform.deepseek.com/",
+            "env": {
+                "DEEPSEEK_API_KEY": ""
+            },
+            "autoStart": true,
+            "enabled": true
+        },
+        {
+            "id": "feishu-docs-mcp",
+            "name": "飞书文档",
+            "description": "飞书官方 MCP（云文档场景）：搜索、阅读、创建、更新文档与评论。凭证支持自建应用 App ID:App Secret 或个人版 MCP URL / token",
+            "tag": "Docs",
+            "type": "builtin",
+            "authRequired": true,
+            "authWebsite": "https://open.feishu.cn/app",
+            "env": {
+                "FEISHU_APP_ID": "",
+                "FEISHU_APP_SECRET": ""
+            },
+            "autoStart": true,
+            "enabled": true
         }
     ]
 }

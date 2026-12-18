@@ -1,6 +1,6 @@
 import React from 'react';
 import useUserState from 'chat-list/hook/useUserState';
-import { X, Plus, Check, PanelLeftClose, ChevronLeft, Wand2 } from 'lucide-react';
+import { X, Plus, Check, PanelLeftClose, ChevronLeft, Wand2, Cable } from 'lucide-react';
 import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { useProjectStore } from 'chat-list/store/chat-core/project-store';
@@ -39,6 +39,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     const navigate = useNavigate();
     const location = useLocation();
     const skillsActive = location.pathname === '/skills';
+    const mcpActive = location.pathname === '/mcp';
     const { user } = useUserState();
     const { t } = useTranslation(['base']);
     const plugin = useAgentStore((s) => s.plugin);
@@ -152,7 +153,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                     </div>
                 </div> */}
 
-                {/* Skills */}
+                {/* Skills & Connectors */}
                 <div className="flex flex-col gap-1 mt-1">
 
                     <button
@@ -173,6 +174,26 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                         )} />
                         <span className="truncate flex-1">{t('base:common.skill', 'Skills')}</span>
                         {skillsActive && <Check size={14} className="text-primary flex-shrink-0" />}
+                    </button>
+
+                    <button
+                        onClick={() => {
+                            navigate('/mcp');
+                            onOpen?.(false);
+                        }}
+                        className={cn(
+                            "flex flex-row items-center gap-3 w-full px-2.5 py-2 rounded-lg text-sm text-left transition-all duration-150 group",
+                            mcpActive
+                                ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground"
+                                : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
+                        )}
+                    >
+                        <Cable size={16} className={cn(
+                            "transition-transform group-hover:scale-105",
+                            mcpActive ? "text-primary" : "text-gray-400 dark:text-muted-foreground"
+                        )} />
+                        <span className="truncate flex-1">{t('base:mcp.label', 'Connectors')}</span>
+                        {mcpActive && <Check size={14} className="text-primary flex-shrink-0" />}
                     </button>
                 </div>
 

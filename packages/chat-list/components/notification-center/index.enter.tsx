@@ -46,7 +46,8 @@ function isActionableOpen(item: NotificationInboxItem): boolean {
 const NotificationCenterEnter: React.FC = () => {
   const { t } = useTranslation(['base']);
   const navigate = useNavigate();
-  const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+  // 切换项目须走 chatActions 包装版（写 localStorage.current_project + relay scope）
+  const setCurrentProject = chatActions.setCurrentProject;
   const projects = useProjectStore((s) => s.projects);
   const setProjects = useProjectStore((s) => s.setProjects);
   const loadProjects = chatActions.loadProjects;

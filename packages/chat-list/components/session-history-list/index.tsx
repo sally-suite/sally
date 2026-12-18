@@ -91,13 +91,17 @@ export default function SessionHistoryList({
                       : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
                   )}
                 >
-                  <MessageSquare
-                    size={13}
-                    className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-muted-foreground"
-                  />
-                  {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后） */}
-                  {isSessionRunning(sess.id) && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse flex-shrink-0 mt-0.5" />
+                  {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后）；运行中时会话图标替换为旋转 Loading */}
+                  {isSessionRunning(sess.id) ? (
+                    <Loader2
+                      size={13}
+                      className="animate-spin text-emerald-500 flex-shrink-0 mt-0.5"
+                    />
+                  ) : (
+                    <MessageSquare
+                      size={13}
+                      className="text-gray-400 flex-shrink-0 mt-0.5 dark:text-muted-foreground"
+                    />
                   )}
                   {sess.pinned ? (
                     <>

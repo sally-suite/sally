@@ -4,6 +4,9 @@
  */
 
 import type { BuiltinMCPService } from './types';
+import { createDeepSeekSearchService } from './deepseek-search/index';
+import { createFeishuDocsService } from './feishu-docs/index';
+import { createPaperSearchService } from './paper-search/index';
 /**
  * Map of service ID -> service instance.
  * Populated at startup.
@@ -15,7 +18,11 @@ const builtinServices = new Map<string, BuiltinMCPService>();
  * Called once on server startup.
  */
 export function initBuiltinServices(): void {
-  const services: BuiltinMCPService[] = [];
+  const services: BuiltinMCPService[] = [
+    createPaperSearchService(),
+    createDeepSeekSearchService(),
+    createFeishuDocsService(),
+  ];
 
   for (const service of services) {
     builtinServices.set(service.id, service);

@@ -7,6 +7,8 @@ import type { BuiltinMCPService } from './types';
 import { createPaperSearchService } from './paper-search/index';
 import { createZoteroService } from './zotero/index';
 import { createEndNoteService } from './endnote/index';
+import { createDeepSeekSearchService } from './deepseek-search/index';
+import { createFeishuDocsService } from './feishu-docs/index';
 
 /**
  * Map of service ID -> service instance.
@@ -23,6 +25,8 @@ export function initBuiltinServices(): void {
     createPaperSearchService(),
     createZoteroService(),
     createEndNoteService(),
+    createDeepSeekSearchService(),
+    createFeishuDocsService(),
   ];
 
   for (const service of services) {

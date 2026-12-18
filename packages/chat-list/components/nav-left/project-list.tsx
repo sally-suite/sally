@@ -1,5 +1,6 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { Folder, Plus, Loader2, Check, Trash2, FolderOpen, FileText } from 'lucide-react';
 import { cn } from 'chat-list/lib/utils';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +30,9 @@ export default function ProjectList(props: IProjectListProps) {
     const filesActive = location.pathname === '/files';
     const { t } = useTranslation(['base']);
     const currentProject = useProjectStore((s) => s.currentProject);
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // 切换项目必须走 chatActions（context 中 useProject 的包装版）：
+    // 会同步 localStorage.current_project 与 backend scope，否则文件服务仍读旧项目
+    const setCurrentProject = chatActions.setCurrentProject;
     const projects = useProjectStore((s) => s.projects);
     const setProjects = useProjectStore((s) => s.setProjects);
     const projectsLoading = useProjectStore((s) => s.projectsLoading);

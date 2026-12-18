@@ -29,7 +29,8 @@ export default function ProjectList(props: IProjectListProps) {
     const [expandedKeys, setExpandedKeys] = useState<Set<string>>(() => new Set());
     const { t } = useTranslation(['base']);
     const currentProject = useProjectStore((s) => s.currentProject);
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // 切换项目须走 chatActions 包装版（写 localStorage.current_project + relay scope）
+    const setCurrentProject = chatActions.setCurrentProject;
     const projects = useProjectStore((s) => s.projects);
     const setProjects = useProjectStore((s) => s.setProjects);
     const projectsLoading = useProjectStore((s) => s.projectsLoading);

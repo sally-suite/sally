@@ -17,6 +17,7 @@ import CreateAgent from 'chat-list/pages/create-agent';
 import ChatLayout from 'chat-list/pages/chat/layout';
 import ChatWorkspace from 'chat-list/pages/chat/chat-workspace';
 import SkillsWorkspace from 'chat-list/pages/chat/skills-workspace';
+import McpWorkspace from 'chat-list/pages/chat/mcp-workspace';
 import ProjectFilesWorkspace from 'chat-list/pages/chat/project-files-workspace';
 import PluginLibraryWorkspace from 'chat-list/pages/chat/plugin-library-workspace';
 import DocumentWorkspacePage from 'chat-list/pages/document-workspace';
@@ -52,6 +53,7 @@ const router = createHashRouter(
             children: [
                 { index: true, element: <ChatWorkspace editorOpenMode="external" /> },
                 { path: 'skills', element: <SkillsWorkspace /> },
+                { path: 'mcp', element: <McpWorkspace /> },
                 { path: 'files', element: <ProjectFilesWorkspace /> },
                 { path: 'source/:instanceId', element: <PluginLibraryWorkspace /> },
                 // Project-scoped routes: `/p/{backend}:{sourceId}:{id}` (legacy

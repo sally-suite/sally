@@ -93,7 +93,8 @@ export default function FileListViewer(props: IFileListViewerProps) {
     const { t } = useTranslation(['base']);
     const currentProject = useProjectStore((s) => s.currentProject);
     const setProjects = useProjectStore((s) => s.setProjects);
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // 传给项目设置对话框：重命名/切换当前项目须走 chatActions 包装版（写 localStorage.current_project）
+    const setCurrentProject = chatActions.setCurrentProject;
     const mergeDataContextItems = useComposerStore((s) => s.mergeDataContextItems);
     const removeDataContextItemByType = useComposerStore((s) => s.removeDataContextItemByType);
     const loadProjects = chatActions.loadProjects;

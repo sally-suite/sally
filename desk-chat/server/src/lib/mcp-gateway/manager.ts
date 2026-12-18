@@ -410,10 +410,14 @@ class MCPServerManager {
       const toolArgs = params?.arguments || {};
       // Pass config.env to builtin services so they can read credentials from config.json,
       // plus the per-call user context (email / projectId) resolved from the HTTP layer.
+      // authHeaders merges config auth (headers/envHeaders) with the credentials the user
+      // saved from the connectors UI (persisted in mcp-auth-headers.json), so builtin
+      // services can use per-user API keys just like streamable-http servers.
       const env = entry?.config?.env;
       const ctx = {
         email: options.userEmail,
         projectId: options.projectId,
+        authHeaders: entry ? this._buildAuthHeaders(entry.config) : {},
       };
       return await service.handleToolCall(toolName, toolArgs, env, ctx);
     }

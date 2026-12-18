@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import { chatHomePath, chatHomePathForProject } from 'chat-list/utils/chat-project-path';
 import { projectRefFromProject } from 'chat-list/project-sources/project-ref';
 import { resolveTargetLibraryPath } from 'chat-list/project-sources/switch-library-path';
@@ -14,7 +15,8 @@ import React from 'react';
  * Enter build: cloud / My Computer tabs above the composer.
  */
 export default function ComposerContextBarEnter() {
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // 切换项目须走 chatActions 包装版（写 localStorage.current_project + relay scope）
+    const setCurrentProject = chatActions.setCurrentProject;
     const currentProject = useProjectStore((s) => s.currentProject);
     const navigate = useNavigate();
     const location = useLocation();

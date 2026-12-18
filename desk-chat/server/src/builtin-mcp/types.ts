@@ -21,6 +21,12 @@ export interface BuiltinMCPContext {
   email?: string;
   /** Current project id, if the caller provides one. */
   projectId?: number;
+  /**
+   * Per-server auth headers resolved from config + the persisted
+   * mcp-auth-headers.json store (what the user typed in the connectors UI).
+   * Lets builtin services use user-supplied credentials (e.g. API keys).
+   */
+  authHeaders?: Record<string, string>;
 }
 
 export interface BuiltinMCPService {

@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useProjectStore } from 'chat-list/store/chat-core/project-store';
+import { chatActions } from 'chat-list/store/chat-adapter';
 import {
     DEFAULT_CHAT_PROJECT_ID,
     decodeProjectRef,
@@ -25,7 +26,8 @@ export default function useProjectUrlSync() {
     const navigate = useNavigate();
     const projects = useProjectStore((s) => s.projects);
     const currentProject = useProjectStore((s) => s.currentProject);
-    const setCurrentProject = useProjectStore((s) => s.setCurrentProject);
+    // URL 同步切换项目须走 chatActions 包装版（写 localStorage.current_project + applyProjectBackendScope）
+    const setCurrentProject = chatActions.setCurrentProject;
 
     // `/p/:ref` or `/`
     const ref: ProjectRef | null = useMemo(() => {

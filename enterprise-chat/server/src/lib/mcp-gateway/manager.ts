@@ -417,10 +417,20 @@ class MCPServerManager {
       const toolArgs = params?.arguments || {};
       // Pass config.env to builtin services so they can read credentials from config.json,
       // plus the per-call user context (email / projectId) resolved from the HTTP layer.
+      // authHeaders resolves the same credential chain as the HTTP transport: org
+      // credentials from mcp_servers config merged with the signed-in user's saved
+      // credentials (mcp_user_credentials), so builtin services can use per-user keys.
       const env = entry?.config?.env;
+      const authHeaders: Record<string, string> = {
+        ...(entry ? this._buildOrgAuthHeaders(entry.config) : {}),
+        ...(entry && options.userEmail && resolveAuthMode(entry.config) === 'user'
+          ? await mcpStore.getUserAuthHeaders(String(options.userEmail), serverId)
+          : {}),
+      };
       const ctx = {
         email: options.userEmail,
         projectId: options.projectId,
+        authHeaders,
       };
       return await service.handleToolCall(toolName, toolArgs, env, ctx);
     }
