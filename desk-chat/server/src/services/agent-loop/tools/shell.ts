@@ -42,6 +42,13 @@ const SANDBOX_DENIAL_SIGNATURES = ['permission denied', 'operation not permitted
 /** Output cap mirroring the Unix exec path's maxBuffer. */
 const WIN32_MAX_OUTPUT = 10 * 1024 * 1024;
 
+/** Echo the actual working directory at the top of every result so the model
+ * can see the default cwd without probing — prevents defensive "cd" prefixes
+ * (each call is a fresh shell, so cd would not persist anyway). */
+function withCwdLine(cwd: string, output: string): string {
+  return `cwd: ${cwd}\n${output}`;
+}
+
 /** Kill the runner's whole process tree — the runner dying alone would leave
  * the restricted powershell running. */
 function killTree(pid: number | undefined): void {
@@ -128,7 +135,7 @@ async function runWin32Confined(
 registerTool({
   definition: {
     name: 'shell',
-    description: `Execute a shell command and return stdout, stderr, and exit code. Commands run in a login shell with the user's environment (PATH, rc files). The default working directory is the project directory when one is selected, otherwise the workspace root (~/.Sally); use cwd to change it.
+    description: `Execute a shell command and return the working directory, stdout, stderr, and exit code. Commands run in a login shell with the user's environment (PATH, rc files). The working directory is always the project directory (the workspace root ~/.Sally only when no project is set) — do NOT prepend "cd" to reach it; pass the cwd parameter only when you need a different directory. Each call runs in a fresh shell, so cd does not persist between calls.
 Use this for file system operations (create/modify/delete files and directories), searching, running scripts, installing packages, git, etc.
 - Blocked: sudo, mkfs, shutdown/reboot, 'rm -rf /'.
 - Default timeout is 30s (hard cap 600s); ESTIMATE how long the command needs and pass an explicit timeout for anything non-trivial: package installs, builds, test suites, large downloads, image/pdf processing typically take 1-10 minutes — set timeout 120000-600000 for those instead of letting them hit the default.
@@ -257,7 +264,7 @@ Use this for file system operations (create/modify/delete files and directories)
       : null;
     if (win32Confined) {
       ctx?.emitSandboxFact?.({ tool: 'shell', backend: 'windows-acl' });
-      return await runWin32Confined(win32Confined, timeout, signal, ctx?.emitSandboxFact);
+      return withCwdLine(cwd, await runWin32Confined(win32Confined, timeout, signal, ctx?.emitSandboxFact));
     }
 
     // Kernel-confine Unix commands with the platform sandbox (Seatbelt on
@@ -301,7 +308,7 @@ Use this for file system operations (create/modify/delete files and directories)
       let output = '';
       if (stdout.trim()) output += `stdout:\n${stdout.trimEnd()}\n`;
       if (stderr.trim()) output += `stderr:\n${stderr.trimEnd()}\n`;
-      return (output || '(no output)').trimEnd() + `\nexit code: 0`;
+      return withCwdLine(cwd, (output || '(no output)').trimEnd() + `\nexit code: 0`);
     } catch (error: any) {
       if (error?.killed || error?.signal === 'SIGTERM') {
         return `Command timed out after ${timeout}ms.`;
@@ -322,7 +329,7 @@ Use this for file system operations (create/modify/delete files and directories)
         ctx?.emitSandboxFact?.({ tool: 'shell', backend: sandboxBackend, denied: true });
         output += `[sandbox: file access denied by confinement — the command cannot write outside its allowed directories]\n`;
       }
-      return (output || `Error: ${String(error?.message ?? error)}`).trimEnd() + `\nexit code: ${code}`;
+      return withCwdLine(cwd, (output || `Error: ${String(error?.message ?? error)}`).trimEnd() + `\nexit code: ${code}`);
     }
   },
 });
