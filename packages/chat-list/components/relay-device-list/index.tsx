@@ -15,7 +15,12 @@ import { useTranslation } from 'react-i18next';
 
 /** My Computer relay devices (docs 6.2/9): online status, local projects, execution target. */
 
-export default function RelayDeviceList() {
+interface RelayDeviceListProps {
+    /** Drawer mode (mobile): called after selecting a project to close the drawer. */
+    onOpen?: (open: boolean) => void;
+}
+
+export default function RelayDeviceList({ onOpen }: RelayDeviceListProps) {
     // 切换到桌面中继项目须走 chatActions 包装版（写 localStorage.current_project + relay scope）
     const setCurrentProject = chatActions.setCurrentProject;
     const currentProject = useProjectStore((s) => s.currentProject);
@@ -85,6 +90,7 @@ export default function RelayDeviceList() {
                 projectRefFromProject(currentProject || undefined),
                 projectRefFromProject(project),
             ));
+        onOpen?.(false);
     };
 
     /** Fallback i18n label when default project name is missing */

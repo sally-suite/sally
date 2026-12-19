@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import LeftNavigation from 'chat-list/components/nav-left';
 import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { ProjectUrlSync } from 'chat-list/hook/useProjectUrlSync';
@@ -21,6 +21,11 @@ interface ChatLayoutProps {
 
 export default function ChatLayout({ children }: ChatLayoutProps) {
     const content = children ?? <Outlet />;
+    const location = useLocation();
+    // /skills and /mcp are pushed as full-screen pages on mobile (they render
+    // their own header + back button), so the Sally top bar is not mounted.
+    // /p/:ref/* variants redirect to the top-level paths, but match anyway.
+    const isFullscreenPage = /^\/(p\/[^/]+\/)?(skills|mcp)(\/|$)/.test(location.pathname);
     const { t } = useTranslation('base');
     const messages = useSessionStore((s) => s.messages);
     // Show "new chat" only when the current session has messages
@@ -77,6 +82,20 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
     );
 
     if (!isDesktop) {
+        // Full-screen pages (skills/mcp): no Sally top bar, no drawers — the
+        // page itself renders the header and its back button.
+        if (isFullscreenPage) {
+            return (
+                <ProjectSourcePluginsProvider>
+                    <div className="flex h-screen w-full flex-col overflow-hidden bg-white dark:bg-card">
+                        <ProjectUrlSync />
+                        <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
+                            {content}
+                        </div>
+                    </div>
+                </ProjectSourcePluginsProvider>
+            );
+        }
         return (
             <ProjectSourcePluginsProvider>
             <div className="flex flex-col h-screen w-full">

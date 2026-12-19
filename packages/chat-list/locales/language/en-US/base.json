@@ -459,6 +459,7 @@
   "mcp.server_tag_optional": "Tag (optional)",
   "mcp.adding": "Adding...",
   "mcp.no_servers_found": "No connector servers found.",
+  "mcp.no_auth_required": "No credentials required for this server.",
   "mcp.select_server_view_tools": "Select a server to view tools.",
   "mcp.custom_header_name": "Custom Header Name",
   "mcp.auth_placeholder": "authorization / x-api-key / apikey",

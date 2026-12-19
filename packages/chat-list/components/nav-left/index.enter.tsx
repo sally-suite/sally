@@ -198,7 +198,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                 </div>
 
                 {/* Relay-controlled desktop devices and their local projects */}
-                <RelayDeviceList />
+                <RelayDeviceList onOpen={onOpen} />
 
                 {/* Project List */}
                 <ProjectList onOpen={onOpen} />

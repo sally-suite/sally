@@ -462,6 +462,7 @@
   "mcp.server_tag_optional": "标签（可选）",
   "mcp.adding": "添加中...",
   "mcp.no_servers_found": "未找到连接器服务。",
+  "mcp.no_auth_required": "此服务无需配置凭证。",
   "mcp.select_server_view_tools": "选择一个服务以查看工具。",
   "mcp.custom_header_name": "自定义 Header 名称",
   "mcp.auth_placeholder": "authorization / x-api-key / apikey",

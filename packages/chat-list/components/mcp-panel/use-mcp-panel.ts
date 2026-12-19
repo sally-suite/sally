@@ -29,8 +29,12 @@ export interface McpNewServerForm {
  * Controller for the left-nav MCP workspace (`/mcp` page). Owns server list,
  * selection, tool loading and per-server credential forms; the sidebar and
  * tools panel render from this single source of state.
+ *
+ * `autoSelect: false` (mobile page) skips the auto-select-first-server effect
+ * so no tools are fetched on open; the mobile page never shows a tool list.
  */
-export function useMcpPanel() {
+export function useMcpPanel(options?: { autoSelect?: boolean }) {
+  const autoSelect = options?.autoSelect !== false;
   const { t, i18n } = useTranslation('base');
 
   const mcpRegistry = chatActions.mcpRegistry;
@@ -221,8 +225,10 @@ export function useMcpPanel() {
   }, [loadToolsByServer]);
 
   // Auto-select the first visible server so the tools panel is not empty on open.
+  // Skipped when autoSelect is false (mobile page: list + credentials only).
   const autoSelectedRef = useRef(false);
   useEffect(() => {
+    if (!autoSelect) return;
     if (autoSelectedRef.current) return;
     if (loadingServers || error) return;
     if (visibleServers.length === 0) return;
@@ -230,7 +236,7 @@ export function useMcpPanel() {
     if (!activeServerId) {
       selectServer(visibleServers[0].id);
     }
-  }, [loadingServers, error, visibleServers, activeServerId, selectServer]);
+  }, [autoSelect, loadingServers, error, visibleServers, activeServerId, selectServer]);
 
   useEffect(() => {
     if (visibleServers.length === 0) {
