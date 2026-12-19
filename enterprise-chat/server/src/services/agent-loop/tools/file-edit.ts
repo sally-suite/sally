@@ -84,7 +84,11 @@ Workflow: file_read first to get the verbatim text, then edit. Prefer this over 
         existed = true;
       } catch { /* not exists — fine */ }
       await fs.writeFile(absolutePath, newText.endsWith('\n') ? newText : newText + '\n', 'utf-8');
-      return existed ? `Overwrote ${displayPath}` : `Created ${displayPath}`;
+      // In-project file → nudge the model to link it so the user can click-preview.
+      const linkHint = !displayPath.startsWith('/')
+        ? ` When mentioning it in your reply, render it as a markdown link [${path.basename(displayPath)}](${displayPath}) so the user can click to open the file preview (use the project-relative path, never an absolute path).`
+        : '';
+      return existed ? `Overwrote ${displayPath}.${linkHint}` : `Created ${displayPath}.${linkHint}`;
     }
 
     // ── Load existing file ────────────────────────────────────────────────

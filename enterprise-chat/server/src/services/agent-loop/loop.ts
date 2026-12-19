@@ -544,6 +544,8 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
       '## Project Context',
       `Project root: ${this.projectRoot}`,
       `Project memory file: ${memoryFile}`,
+      '',
+      'Output convention: when mentioning a project file you created or edited in your reply, render it as a markdown link [file name](project-relative path), e.g. [report.md](outputs/report.md) — the user can click it to open the file preview. Embed images as ![alt](relative path). Never paste bare or absolute paths as plain text.',
     ];
     if (projectMemory) {
       lines.push('', projectMemory);
