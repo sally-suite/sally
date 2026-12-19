@@ -30,16 +30,25 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
     const [isEdit, setIsEdit] = useState(false)
     const [content, setContent] = useState(message.content)
     const textareaRef = React.useRef<HTMLTextAreaElement>(null);
-    const messages = useSessionStore((s) => s.messages);
+    // Subscribe to a boolean, not the whole array: a selector returning
+    // `s.messages` makes every message re-render on each streaming delta,
+    // which re-runs the (expensive) markdown render for the whole history and
+    // starves the fade-in timer.
+    const isLast = useSessionStore((s) => {
+        const last = s.messages[s.messages.length - 1];
+        return !!last && last._id === message._id;
+    });
     const resetList = useSessionStore((s) => s.resetList);
     const viewMode = useSessionStore((s) => s.viewMode);
-    const chatTree = useSessionStore((s) => s.chatTree);
+    // NOTE: do not subscribe to `chatTree` here. Every streaming delta calls
+    // `setChatTree({ ...tree })` (useChatTree.onAssistantMsgUpdate), so a tree
+    // subscription re-renders every mounted message on each token and re-runs
+    // the markdown tree for the whole history. Read it on demand instead.
     const plugin = useAgentStore((s) => s.plugin);
     const { status } = useActiveRunStatus();
     const { t } = useTranslation(['base']);
     const [copyOk, setCopyOk] = React.useState(false);
     const [modalOpen, setModalOpen] = useState(false);
-    const isLast = messages[messages.length - 1]?._id === message._id;
     const isStreaming = status == 'processing' && isLast && message.role === 'assistant';
     const savePrompt = () => {
         setModalOpen(true);
@@ -49,6 +58,7 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
         setIsEdit(true)
     };
     const onSend = () => {
+        const chatTree = useSessionStore.getState().chatTree;
         if (chatTree && chatTree.nodes && chatActions.getNodeIdByMsgId && chatActions.switchBranch) {
             const turnNodeId = chatActions.getNodeIdByMsgId(message._id);
             if (turnNodeId) {
@@ -66,8 +76,9 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                 return;
             }
         }
-        const index = messages.findIndex(p => p._id == message._id);
-        const newMessages = messages.slice(0, index);
+        const list = useSessionStore.getState().messages;
+        const index = list.findIndex(p => p._id == message._id);
+        const newMessages = list.slice(0, index);
         resetList(newMessages);
 
         const mindex = plugin.memory.findIndex(p => p.key == message._id);
@@ -136,8 +147,12 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                 className={cn([
                 "message",
                 message.position,
-                "transition-[transform,opacity] duration-300 ease-out",
-                isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+                // Streaming output is never gated by the mount fade-in: under
+                // a busy main thread the 50ms timer can be starved for seconds,
+                // leaving the bubble at opacity-0 while its height keeps growing
+                // (the "blank bubble until the stream ends" symptom).
+                isStreaming ? "" : "transition-[transform,opacity] duration-300 ease-out",
+                isStreaming ? "" : (isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0")
             ])}>
                 <div className='message-main group'>
                     {
