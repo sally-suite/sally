@@ -740,6 +740,7 @@
   "enterprise.offline_email_notice": "离线 · 提及后将邮件通知",
   "enterprise.loading_older_loading": "加载更早的消息…",
   "enterprise.loading_older": "加载更早的消息",
+  "chat.earlier_messages": "查看更早的消息（{{count}}）",
   "enterprise.loading": "加载中…",
   "enterprise.preview_failed": "文件预览失败",
   "enterprise.expand_chat": "展开聊天侧栏",

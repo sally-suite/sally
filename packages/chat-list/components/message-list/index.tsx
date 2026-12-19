@@ -7,6 +7,7 @@ import { cn } from 'chat-list/lib/utils';
 import { ChevronsDown } from 'lucide-react';
 import { throttle } from 'chat-list/utils/common';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
+import { useTranslation } from 'react-i18next';
 
 interface MessageListProps {
     className?: string;
@@ -24,7 +25,19 @@ interface MessageListProps {
      */
     historyScrollLockRef?: React.MutableRefObject<'idle' | 'restore'>;
     groupProcessView?: boolean;
+    /**
+     * Render windowing (default on): only the tail RENDER_WINDOW items mount
+     * as full DOM; earlier items render as a "show earlier messages" placeholder
+     * that expands progressively when clicked or when the user scrolls near the
+     * top. Turn off when the parent already pages history (document room).
+     */
+    virtualize?: boolean;
 }
+
+/** Items mounted as full DOM at the tail of the list; older items stay collapsed. */
+const RENDER_WINDOW = 60;
+/** Items added to the mounted window each time the top is expanded. */
+const RENDER_WINDOW_STEP = 60;
 
 function getToBottom(el: HTMLElement) {
     return el.scrollHeight - el.scrollTop - el.offsetHeight;
@@ -35,7 +48,8 @@ function isNearBottom(el: HTMLElement, n: number) {
     return getToBottom(el) < offsetHeight * n;
 }
 
-const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef, groupProcessView = true }: MessageListProps) => {
+const MessageList = React.memo<MessageListProps>(({ className = '', messages = [], renderMessageContent = () => null, shouldForceScrollOnMessage, listPrefix, onScrollNearTop, historyScrollLockRef, groupProcessView = true, virtualize = true }: MessageListProps) => {
+    const { t } = useTranslation('base');
     const messagesEndRef = useRef<HTMLDivElement>(null);
     const wrapper = useRef(null);
     const [showBackBottom, setShowBackBottom] = useState(false);
@@ -52,6 +66,61 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         ),
         [messages, groupProcessView],
     );
+
+    // Render windowing: `null` = show only the tail RENDER_WINDOW items;
+    // expanding at the top converts it to an explicit count so earlier
+    // messages mount progressively instead of all at once.
+    const [windowCount, setWindowCount] = useState<number | null>(null);
+    const expandAnchorRef = useRef<{ scrollTop: number; scrollHeight: number } | null>(null);
+    const prevFirstKeyRef = useRef<string | null>(null);
+    const prevLenRef = useRef(0);
+
+    const firstItemKey = renderItems.length
+        ? (renderItems[0].kind === 'process' ? renderItems[0].id : String(renderItems[0].message._id ?? ''))
+        : '';
+
+    const visibleItems = useMemo(() => {
+        if (!virtualize) return renderItems;
+        const count = windowCount ?? RENDER_WINDOW;
+        const start = Math.max(0, renderItems.length - count);
+        return start > 0 ? renderItems.slice(start) : renderItems;
+    }, [renderItems, windowCount, virtualize]);
+    const hiddenCount = renderItems.length - visibleItems.length;
+
+    // Session switch (first item key changes) or message shrink → collapse
+    // back to the tail window so a long prior session cannot leak mounts in.
+    useEffect(() => {
+        if (!virtualize) return;
+        const switched = prevFirstKeyRef.current !== null && prevFirstKeyRef.current !== firstItemKey;
+        const shrank = renderItems.length < prevLenRef.current;
+        prevFirstKeyRef.current = firstItemKey;
+        prevLenRef.current = renderItems.length;
+        if (switched || shrank) {
+            expandAnchorRef.current = null;
+            setWindowCount(null);
+        }
+    }, [firstItemKey, renderItems.length, virtualize]);
+
+    const expandWindow = () => {
+        if (hiddenCount <= 0) return;
+        const el = wrapper.current;
+        if (el) {
+            expandAnchorRef.current = { scrollTop: el.scrollTop, scrollHeight: el.scrollHeight };
+        }
+        setWindowCount((c) => (c ?? RENDER_WINDOW) + RENDER_WINDOW_STEP);
+    };
+
+    // Keep the viewport stable while expanding at the top: compensate the
+    // scroll offset by the height delta (same anchor approach as the
+    // document-room history prepend).
+    useLayoutEffect(() => {
+        const anchor = expandAnchorRef.current;
+        if (!anchor) return;
+        expandAnchorRef.current = null;
+        const el = wrapper.current;
+        if (!el) return;
+        el.scrollTop = anchor.scrollTop + (el.scrollHeight - anchor.scrollHeight);
+    }, [windowCount]);
 
     const lastMessage = messages[messages.length - 1];
     const lastMessageScrollKey = lastMessage
@@ -94,6 +163,10 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         checkShowBottomRef.current(e.target);
 
         const el = e.target as HTMLElement;
+        // Near the top with collapsed items → expand the next window slice.
+        if (hiddenCount > 0 && el.scrollTop < 72) {
+            expandWindow();
+        }
         onScrollNearTop?.(el.scrollTop < 72);
         const isProgrammatic = Date.now() < programmaticScrollUntilRef.current;
         const distanceFromBottom = el.scrollHeight - el.scrollTop - el.offsetHeight;
@@ -188,7 +261,18 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
             }}
         >
             {listPrefix}
-            {renderItems.map((item, index) => {
+            {hiddenCount > 0 && (
+                <div className="flex justify-center py-2">
+                    <button
+                        type="button"
+                        className="rounded-full border border-border bg-background px-3 py-1 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                        onClick={expandWindow}
+                    >
+                        {t('chat.earlier_messages', { count: hiddenCount })}
+                    </button>
+                </div>
+            )}
+            {visibleItems.map((item, index) => {
                 if (item.kind === 'process') {
                     return (
                         <div key={item.id} className="message left transition-[transform,opacity] duration-300 ease-out translate-y-0 opacity-100">

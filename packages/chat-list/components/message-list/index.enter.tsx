@@ -185,6 +185,9 @@ const MessageListEnter: React.FC<Props> = (props) => {
         listPrefix={listPrefix}
         onScrollNearTop={handleScrollNearTop}
         historyScrollLockRef={historyScrollLockRef}
+        // Document room already pages history via document-thread-sync; keep
+        // the full list mountable so the prepend scroll-anchor logic works.
+        virtualize={false}
       />
     </div>
   );

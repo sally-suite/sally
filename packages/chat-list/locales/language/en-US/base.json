@@ -737,6 +737,7 @@
   "enterprise.offline_email_notice": "Offline · will be notified by email on mention",
   "enterprise.loading_older_loading": "Loading earlier messages…",
   "enterprise.loading_older": "Load earlier messages",
+  "chat.earlier_messages": "Show earlier messages ({{count}})",
   "enterprise.loading": "Loading…",
   "enterprise.preview_failed": "Failed to preview file",
   "enterprise.expand_chat": "Expand chat sidebar",

@@ -46,6 +46,14 @@ registerServerCard('markdown_to_word', ({ data }) => (
 /** Server-side agent loop switch (ported from DeepSeek Harness). Opt-in during migration: set localStorage sally-server-agent-loop=on to enable; default is the legacy frontend loop until tool migration completes. */
 // const useServerAgentLoop = () => localStorage.getItem('sally-server-agent-loop') === 'on';
 const useServerAgentLoop = () => true;
+
+/**
+ * Memory compaction threshold for the server loop (symmetric with
+ * server-agent-loop-ui.tsx): above this many entries the older turns are
+ * summarized via summaryHistory so early context is preserved as a digest
+ * instead of being silently dropped by the recent-window slice.
+ */
+const AGENT_LOOP_MEMORY_COMPACT_THRESHOLD = 40;
 // import mark from './mark.txt';
 
 export class Start extends ChatPluginBase implements IChatPlugin {
@@ -301,6 +309,18 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // context (useModel state) first, local store as fallback.
     const model = ctxModel || await getModel();
     const provider = ctxProvider || await getProvider();
+
+    // Long-session memory compaction (symmetric with server-agent-loop-ui.tsx):
+    // mirror the frontend loop's summaryHistory behavior so turns beyond the
+    // recent window become a summary rather than being dropped silently.
+    // Best-effort — on failure keep raw memory and continue with the window.
+    if (!attaching && (this.memory?.length ?? 0) > AGENT_LOOP_MEMORY_COMPACT_THRESHOLD) {
+      try {
+        this.memory = await this.summaryHistory(this.memory, AGENT_LOOP_MEMORY_COMPACT_THRESHOLD);
+      } catch (error) {
+        console.warn('[sally-chat] memory compaction failed', error);
+      }
+    }
 
     // History: prior memory (text turns only) + the current user input.
     const history = (this.memory || [])
