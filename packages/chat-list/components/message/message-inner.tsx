@@ -92,10 +92,14 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
             setCopyOk(false);
         }, 1000);
     };
+    // Mount fade-in only. Must NOT depend on `timestamp`: streaming updates
+    // refresh createdAt (makeMsg defaults to Date.now() when the payload has
+    // none), which would clear and restart this timer on every delta and keep
+    // the bubble at opacity-0 until the stream ends.
     useEffect(() => {
         const timer = setTimeout(() => setIsVisible(true), 50);
         return () => clearTimeout(timer);
-    }, [timestamp]);
+    }, []);
 
     useEffect(() => {
         if (isEdit && textareaRef.current) {

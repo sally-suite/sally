@@ -329,7 +329,12 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
                         </button>
                     </div>
                 )}
-                {visibleItems.map((item, index) => {
+                {visibleItems.map((item, i) => {
+                    // Key fallback uses the ABSOLUTE index in renderItems: the
+                    // slice-local index shifts every time the window slides
+                    // (items appended / collapsed), which would remount
+                    // _id-less messages (e.g. streaming bubbles) mid-stream.
+                    const index = hiddenCount + i;
                     if (item.kind === 'process') {
                         return (
                             <div key={item.id} className="message left transition-[transform,opacity] duration-300 ease-out translate-y-0 opacity-100">
