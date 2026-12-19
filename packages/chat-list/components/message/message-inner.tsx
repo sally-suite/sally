@@ -127,7 +127,9 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
 
     return (
         <>
-            <div className={cn([
+            <div
+                data-message-id={message._id ? String(message._id) : undefined}
+                className={cn([
                 "message",
                 message.position,
                 "transition-[transform,opacity] duration-300 ease-out",

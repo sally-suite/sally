@@ -8,6 +8,7 @@ import { ChevronsDown } from 'lucide-react';
 import { throttle } from 'chat-list/utils/common';
 import { getLocalStore, setLocalStore } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';
+import { UserMessageNav, type UserMessageNavEntry } from './user-message-nav';
 
 interface MessageListProps {
     className?: string;
@@ -110,16 +111,71 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         setWindowCount((c) => (c ?? RENDER_WINDOW) + RENDER_WINDOW_STEP);
     };
 
-    // Keep the viewport stable while expanding at the top: compensate the
-    // scroll offset by the height delta (same anchor approach as the
-    // document-room history prepend).
-    useLayoutEffect(() => {
-        const anchor = expandAnchorRef.current;
-        if (!anchor) return;
-        expandAnchorRef.current = null;
+    // User message navigator: entries derived from the grouped render items
+    // (data layer — covers the whole session even when outside the window).
+    const navEntries = useMemo(() => {
+        const list: UserMessageNavEntry[] = [];
+        renderItems.forEach((item, index) => {
+            if (item.kind !== 'message' || item.message.role !== 'user') return;
+            const id = item.message._id;
+            if (!id) return;
+            const excerpt = String(item.message.content ?? item.message.text ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
+            list.push({ id: String(id), index, excerpt });
+        });
+        return list;
+    }, [renderItems]);
+
+    // Smooth-scroll to a mounted message row and flash-highlight it. The flash
+    // reuses the existing doc-room highlight keyframes; class toggling is pure
+    // DOM so it never triggers a React re-render.
+    const scrollToNavTarget = (entry: UserMessageNavEntry) => {
         const el = wrapper.current;
         if (!el) return;
-        el.scrollTop = anchor.scrollTop + (el.scrollHeight - anchor.scrollHeight);
+        const target = el.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(entry.id)}"]`);
+        if (!target) return;
+        programmaticScrollUntilRef.current = Date.now() + 600;
+        const top = Math.max(0, target.offsetTop - 24);
+        followBottomRef.current = (el.scrollHeight - top - el.offsetHeight) < 50;
+        el.scrollTo({ top, behavior: 'smooth' });
+        target.classList.remove('doc-room-message-flash');
+        void target.offsetWidth;
+        target.classList.add('doc-room-message-flash');
+        window.setTimeout(() => target.classList.remove('doc-room-message-flash'), 1300);
+    };
+
+    // Navigate to a user message even when it sits inside the collapsed window:
+    // expand the window to cover it (+10 items of headroom above the target),
+    // then scroll in the windowCount layout effect below.
+    const pendingNavRef = useRef<UserMessageNavEntry | null>(null);
+    const navigateToEntry = (entry: UserMessageNavEntry) => {
+        const el = wrapper.current;
+        if (!el) return;
+        if (el.querySelector(`[data-message-id="${CSS.escape(entry.id)}"]`)) {
+            scrollToNavTarget(entry);
+            return;
+        }
+        pendingNavRef.current = entry;
+        setWindowCount((c) => Math.max(c ?? RENDER_WINDOW, renderItems.length - entry.index + 10));
+    };
+
+    // Keep the viewport stable while expanding at the top: compensate the
+    // scroll offset by the height delta (same anchor approach as the
+    // document-room history prepend). After an expansion triggered by the
+    // navigator, scroll to the pending target.
+    useLayoutEffect(() => {
+        const anchor = expandAnchorRef.current;
+        if (anchor) {
+            expandAnchorRef.current = null;
+            const el = wrapper.current;
+            if (el) {
+                el.scrollTop = anchor.scrollTop + (el.scrollHeight - anchor.scrollHeight);
+            }
+        }
+        const pending = pendingNavRef.current;
+        if (pending) {
+            pendingNavRef.current = null;
+            scrollToNavTarget(pending);
+        }
     }, [windowCount]);
 
     const lastMessage = messages[messages.length - 1];
@@ -243,63 +299,68 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
     }, []);
 
     return (
-        <div
-            className={cn('message-list pb-28 relative', className)}
-            ref={wrapper}
-            data-selection-toolbar=""
-            onScroll={handleScroll}
-            onWheel={(e) => {
-                if (e.deltaY < 0) {
-                    handleUserScrollUp();
-                }
-            }}
-            onTouchStart={handleUserScrollUp}
-            onKeyDown={(e) => {
-                if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') {
-                    handleUserScrollUp();
-                }
-            }}
-        >
-            {listPrefix}
-            {hiddenCount > 0 && (
-                <div className="flex justify-center py-2">
-                    <button
-                        type="button"
-                        className="rounded-full border border-border bg-background px-3 py-1 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/40"
-                        onClick={expandWindow}
-                    >
-                        {t('chat.earlier_messages', { count: hiddenCount })}
-                    </button>
-                </div>
-            )}
-            {visibleItems.map((item, index) => {
-                if (item.kind === 'process') {
-                    return (
-                        <div key={item.id} className="message left transition-[transform,opacity] duration-300 ease-out translate-y-0 opacity-100">
-                            <div className="message-main">
-                                <AgentProcessBlock messages={item.messages} />
-                            </div>
-                        </div>
-                    );
-                }
-                const message = item.message;
-                return (
-                    <Message
-                        key={message._id || `msg-${index}`}
-                        message={message}
-                        timestamp={message.createdAt + ''}
-                        renderMessageContent={renderMessageContent}
-                    />
-                );
-            })}
-            <div ref={messagesEndRef} />
-            {
-                showBackBottom && (
-                    <div className=' rounded-full border w-8 h-8 z-20 shrink-0  sticky left-1/2 -bottom-24 -translate-x-1/2 flex items-center justify-center bg-white shadow-md cursor-pointer' onClick={showNewMessage}>
-                        <ChevronsDown height={16} width={16} className='text-gray-500' />
+        <div className={cn('relative flex flex-col min-h-0', className)}>
+            <div
+                className="message-list pb-28 relative flex-1 min-h-0 overflow-y-auto"
+                ref={wrapper}
+                data-selection-toolbar=""
+                onScroll={handleScroll}
+                onWheel={(e) => {
+                    if (e.deltaY < 0) {
+                        handleUserScrollUp();
+                    }
+                }}
+                onTouchStart={handleUserScrollUp}
+                onKeyDown={(e) => {
+                    if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Home') {
+                        handleUserScrollUp();
+                    }
+                }}
+            >
+                {listPrefix}
+                {hiddenCount > 0 && (
+                    <div className="flex justify-center py-2">
+                        <button
+                            type="button"
+                            className="rounded-full border border-border bg-background px-3 py-1 text-[11px] text-muted-foreground hover:text-foreground hover:bg-muted/40"
+                            onClick={expandWindow}
+                        >
+                            {t('chat.earlier_messages', { count: hiddenCount })}
+                        </button>
                     </div>
-                )
-            }
+                )}
+                {visibleItems.map((item, index) => {
+                    if (item.kind === 'process') {
+                        return (
+                            <div key={item.id} className="message left transition-[transform,opacity] duration-300 ease-out translate-y-0 opacity-100">
+                                <div className="message-main">
+                                    <AgentProcessBlock messages={item.messages} />
+                                </div>
+                            </div>
+                        );
+                    }
+                    const message = item.message;
+                    return (
+                        <Message
+                            key={message._id || `msg-${index}`}
+                            message={message}
+                            timestamp={message.createdAt + ''}
+                            renderMessageContent={renderMessageContent}
+                        />
+                    );
+                })}
+                <div ref={messagesEndRef} />
+                {
+                    showBackBottom && (
+                        <div className=' rounded-full border w-8 h-8 z-20 shrink-0  sticky left-1/2 -bottom-24 -translate-x-1/2 flex items-center justify-center bg-white shadow-md cursor-pointer' onClick={showNewMessage}>
+                            <ChevronsDown height={16} width={16} className='text-gray-500' />
+                        </div>
+                    )
+                }
+            </div>
+            {virtualize && navEntries.length > 1 && (
+                <UserMessageNav entries={navEntries} onNavigate={navigateToEntry} />
+            )}
         </div>
     );
 });
