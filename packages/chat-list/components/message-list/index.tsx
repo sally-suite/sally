@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Message from '../message';
 import AgentProcessBlock from 'chat-list/components/agent-process-block';
 import { groupMessagesForRender } from 'chat-list/utils/group-messages-for-render';
@@ -58,6 +58,8 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
     const newCountRef = useRef(newCount);
     const followBottomRef = useRef(true);
     const programmaticScrollUntilRef = useRef(0);
+    const [activeNavIdx, setActiveNavIdx] = useState<number | null>(null);
+    const rafActiveRef = useRef<number | null>(null);
 
     const renderItems = useMemo(
         () => (
@@ -124,6 +126,41 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
         });
         return list;
     }, [renderItems]);
+
+    // rAF-throttled: pick the nav entry whose message row spans (or is nearest
+    // to) the scroll container's vertical centre and highlight it on the rail.
+    const updateActiveNavFromScroll = useCallback(() => {
+        if (rafActiveRef.current != null) return;
+        rafActiveRef.current = requestAnimationFrame(() => {
+            rafActiveRef.current = null;
+            const el = wrapper.current;
+            if (!el || navEntries.length === 0) return;
+            const centerAbs = el.scrollTop + el.clientHeight / 2;
+
+            const mounted: { id: string; top: number; bottom: number }[] = [];
+            el.querySelectorAll('[data-message-id]').forEach((node) => {
+                const h = node as HTMLElement;
+                const top = h.offsetTop;
+                mounted.push({ id: h.dataset.messageId!, top, bottom: top + h.offsetHeight });
+            });
+            if (mounted.length === 0) return;
+
+            let best = mounted.find((m) => m.top <= centerAbs && m.bottom >= centerAbs);
+            if (!best) {
+                let minDist = Infinity;
+                for (const m of mounted) {
+                    const d = Math.abs((m.top + m.bottom) / 2 - centerAbs);
+                    if (d < minDist) {
+                        minDist = d;
+                        best = m;
+                    }
+                }
+            }
+
+            const idx = navEntries.findIndex((e) => e.id === best!.id);
+            if (idx >= 0) setActiveNavIdx(idx);
+        });
+    }, [navEntries]);
 
     // Smooth-scroll to a mounted message row and flash-highlight it. The flash
     // reuses the existing doc-room highlight keyframes; class toggling is pure
@@ -217,6 +254,7 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
 
     const handleScroll = (e: React.UIEvent<HTMLDivElement, UIEvent>) => {
         checkShowBottomRef.current(e.target);
+        updateActiveNavFromScroll();
 
         const el = e.target as HTMLElement;
         // Near the top with collapsed items → expand the next window slice.
@@ -287,6 +325,20 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
     useEffect(() => {
         newCountRef.current = newCount;
     }, [newCount]);
+
+    // navEntries change (session switch, history prepend) invalidates the old
+    // active index — reset and recompute once layout settles. The cleanup must
+    // also null rafActiveRef, otherwise a cancelled rAF blocks all later updates.
+    useEffect(() => {
+        setActiveNavIdx(null);
+        updateActiveNavFromScroll();
+        return () => {
+            if (rafActiveRef.current != null) {
+                window.cancelAnimationFrame(rafActiveRef.current);
+                rafActiveRef.current = null;
+            }
+        };
+    }, [updateActiveNavFromScroll]);
 
     useEffect(() => {
         const scrollTop = getLocalStore('scoll-position');
@@ -364,7 +416,7 @@ const MessageList = React.memo<MessageListProps>(({ className = '', messages = [
                 }
             </div>
             {virtualize && navEntries.length > 1 && (
-                <UserMessageNav entries={navEntries} onNavigate={navigateToEntry} />
+                <UserMessageNav entries={navEntries} onNavigate={navigateToEntry} activeIndex={activeNavIdx} />
             )}
         </div>
     );

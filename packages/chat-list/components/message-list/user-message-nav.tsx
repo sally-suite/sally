@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { cn } from 'chat-list/lib/utils';
 
 export interface UserMessageNavEntry {
@@ -13,12 +13,18 @@ export interface UserMessageNavEntry {
 interface UserMessageNavProps {
   entries: UserMessageNavEntry[];
   onNavigate: (entry: UserMessageNavEntry) => void;
+  /**
+   * Scroll-driven index: the user-message whose row is near the viewport
+   * centre. Combined with `hovered` (mouse wins); drives widths/opacity/colour
+   * but *not* tooltips — those only appear on real mouse interaction.
+   */
+  activeIndex?: number | null;
 }
 
 /** Bar width when idle (also the falloff floor). */
 export const NAV_BAR_BASE_WIDTH = 10;
 /** Widest bar = the hovered one. */
-export const NAV_BAR_MAX_WIDTH = 36;
+export const NAV_BAR_MAX_WIDTH = 20;
 /** Gaussian decay radius: neighbours shrink progressively by distance. */
 const NAV_BAR_SIGMA = 1.5;
 
@@ -39,42 +45,89 @@ export function navBarWidth(distance: number): number {
  * the message. Desktop only (`hidden md:flex`) — hover interaction does not
  * translate to touch, and the rail must not fight mobile layout.
  */
-export function UserMessageNav({ entries, onNavigate }: UserMessageNavProps) {
+export function UserMessageNav({ entries, onNavigate, activeIndex = null }: UserMessageNavProps) {
   const [hovered, setHovered] = useState<number | null>(null);
+  const railRef = useRef<HTMLDivElement>(null);
+
+  /**
+   * Map the cursor's Y position inside the rail onto the nearest bar index.
+   * Rail-level tracking (not per-bar onMouseEnter) keeps the gaps between the
+   * 3px bars interactive. The rail uses justify-between, so each bar's logical
+   * slot is exactly 1/entries.length of the rail height — linear mapping works.
+   */
+  const indexFromEvent = useCallback(
+    (e: React.MouseEvent): number | null => {
+      const rail = railRef.current;
+      if (!rail || entries.length === 0) return null;
+      const rect = rail.getBoundingClientRect();
+      const rel = (e.clientY - rect.top) / rect.height; // 0..1
+      return Math.max(0, Math.min(entries.length - 1, Math.round(rel * entries.length - 0.5)));
+    },
+    [entries.length],
+  );
+
+  const handleMove = useCallback(
+    (e: React.MouseEvent) => {
+      const idx = indexFromEvent(e);
+      if (idx != null) setHovered(idx);
+    },
+    [indexFromEvent],
+  );
+
+  const handleClick = useCallback(
+    (e: React.MouseEvent) => {
+      const idx = indexFromEvent(e);
+      if (idx != null) onNavigate(entries[idx]);
+    },
+    [indexFromEvent, entries, onNavigate],
+  );
+
+  // Mouse hover wins over the scroll-driven activeIndex; clamp guards against
+  // stale indices after a session switch.
+  const effectiveHot = useMemo(() => {
+    const raw = hovered ?? activeIndex;
+    if (raw == null || entries.length === 0) return null;
+    return Math.max(0, Math.min(entries.length - 1, raw));
+  }, [hovered, activeIndex, entries.length]);
 
   const widths = useMemo(
-    () => entries.map((_, i) => (hovered == null ? NAV_BAR_BASE_WIDTH : navBarWidth(Math.abs(i - hovered)))),
-    [entries, hovered],
+    () => entries.map((_, i) => (effectiveHot == null ? NAV_BAR_BASE_WIDTH : navBarWidth(Math.abs(i - effectiveHot)))),
+    [entries, effectiveHot],
   );
 
   return (
     <div
-      className="absolute right-1 top-1/2 z-10 hidden max-w-[40%] -translate-y-1/2 items-end pointer-events-none md:flex md:flex-col md:justify-between"
-      style={{ height: `min(60vh, 100%, ${entries.length * 26}px)` }}
+      ref={railRef}
+      className="absolute right-1 top-1/2 z-10 hidden max-w-[40%] -translate-y-1/2 items-end pointer-events-auto md:flex md:flex-col md:justify-between"
+      style={{ height: `min(60vh, 100%, ${entries.length * 10}px)` }}
+      onMouseMove={handleMove}
+      onClick={handleClick}
       onMouseLeave={() => setHovered(null)}
     >
       {entries.map((entry, i) => {
-        const isHot = hovered === i;
+        const isHot = effectiveHot === i;
+        // Tooltip only on real mouse hover — scroll-driven hotness would spam it.
+        const showTooltip = hovered !== null && isHot;
         return (
           <button
             key={entry.id}
             type="button"
             className={cn(
-              'group relative h-5 min-h-0 rounded-full outline-none transition-[width,opacity,background-color] duration-[180ms] ease-out pointer-events-auto',
+              'group relative h-[3px] min-h-0 rounded-full outline-none transition-[width,opacity,background-color] duration-[180ms] ease-out pointer-events-none',
               isHot ? 'bg-gray-500 dark:bg-muted-foreground' : 'bg-gray-300 dark:bg-muted-foreground/40',
             )}
             style={{
               width: widths[i],
-              opacity: hovered == null ? 0.6 : Math.max(0.4, 1 - Math.abs(i - hovered) * 0.2),
+              opacity: effectiveHot == null ? 0.6 : Math.max(0.4, 1 - Math.abs(i - effectiveHot) * 0.2),
             }}
-            onMouseEnter={() => setHovered(i)}
             onFocus={() => setHovered(i)}
-            onClick={() => onNavigate(entry)}
             aria-label={`#${i + 1} ${entry.excerpt}`}
           >
-            <span className="pointer-events-none absolute right-full mr-1.5 hidden max-w-[260px] truncate whitespace-nowrap rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm group-hover:block group-focus-visible:block">
-              {`#${i + 1} · ${entry.excerpt}`}
-            </span>
+            {showTooltip && (
+              <span className="pointer-events-none absolute right-full mr-1.5 max-w-[260px] truncate whitespace-nowrap rounded border border-border bg-background px-1.5 py-0.5 text-[11px] text-muted-foreground shadow-sm">
+                {`#${i + 1} · ${entry.excerpt}`}
+              </span>
+            )}
           </button>
         );
       })}
