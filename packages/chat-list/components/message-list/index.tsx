@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Message from '../message';
 import AgentProcessBlock from 'chat-list/components/agent-process-block';
 import { groupMessagesForRender } from 'chat-list/utils/group-messages-for-render';
