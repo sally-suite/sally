@@ -98,7 +98,7 @@ export function UserMessageNav({ entries, onNavigate, activeIndex = null }: User
   return (
     <div
       ref={railRef}
-      className="absolute right-1 top-1/2 z-10 hidden max-w-[40%] -translate-y-1/2 items-end pointer-events-auto md:flex md:flex-col md:justify-between"
+      className="absolute right-1 top-1/2 z-10 hidden max-w-[40%] -translate-y-1/2 cursor-pointer items-end pointer-events-auto md:flex md:flex-col md:justify-between"
       style={{ height: `min(60vh, 100%, ${entries.length * 10}px)` }}
       onMouseMove={handleMove}
       onClick={handleClick}

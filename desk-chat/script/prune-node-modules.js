@@ -17,25 +17,36 @@ const path = require('path');
 const serverDir = path.join(__dirname, '../server');
 const nodeModulesDir = path.join(serverDir, 'node_modules');
 
+// Target platform of the package being built. Defaults to the build host;
+// can be overridden with an argument or TARGET_PLATFORM env var when
+// cross-building. Only this platform's native binaries are kept.
+const targetPlatform = process.argv[2] || process.env.TARGET_PLATFORM || process.platform;
+
 // These modules are marked as "external" in esbuild config,
 // so they are NOT in the bundle. They need their full dependency
 // tree to remain in node_modules.
-const EXTERNAL_MODULES = [
+const BASE_EXTERNAL_MODULES = [
   'sqlite3',
   '@sequelize/sqlite3',
   'pg',
   'module-alias',
-  // Native canvas (used by pdf-to-image tool). The platform-specific
-  // binary sub-packages must survive pruning so the packaged app can
-  // require them at runtime (both arches needed for universal builds).
+  // Native canvas JS wrapper (used by pdf-to-image tool).
   '@napi-rs/canvas',
-  '@napi-rs/canvas-darwin-arm64',
-  '@napi-rs/canvas-darwin-x64',
-  '@napi-rs/canvas-win32-x64-msvc',
-  '@napi-rs/canvas-linux-x64-gnu',
-  // Windows ACL sandbox runtime (shell-sandbox code is bundled, but the DSH
-  // ACL runner library is resolved at runtime via require.resolve from the
-  // bundle and spawns as a subprocess; koffi carries its .node binary).
+];
+
+// Platform-specific canvas binaries (each is ~30MB). A universal macOS build
+// needs both Darwin slices; every other target only needs its own.
+const CANVAS_PLATFORM_MODULES = {
+  darwin: ['@napi-rs/canvas-darwin-arm64', '@napi-rs/canvas-darwin-x64'],
+  win32: ['@napi-rs/canvas-win32-x64-msvc'],
+  linux: ['@napi-rs/canvas-linux-x64-gnu'],
+};
+
+// Windows-only ACL sandbox runtime (shell-sandbox code is bundled, but the DSH
+// ACL runner library is resolved at runtime via require.resolve from the
+// bundle and spawns as a subprocess; koffi carries its .node binary).
+// shell-sandbox only resolves this chain when process.platform === 'win32'.
+const WINDOWS_ONLY_MODULES = [
   '@deepseek-ai/dsh-sandbox-windows-acl',
   '@deepseek-ai/dsh-subprocess',
   '@deepseek-ai/dsh-error',
@@ -53,6 +64,12 @@ const EXTERNAL_MODULES = [
   // koffi's native binary ships via this optional platform package (npm may
   // not install it under the server tree through the file: dep chain).
   '@koromix/koffi-win32-x64',
+];
+
+const EXTERNAL_MODULES = [
+  ...BASE_EXTERNAL_MODULES,
+  ...(CANVAS_PLATFORM_MODULES[targetPlatform] || []),
+  ...(targetPlatform === 'win32' ? WINDOWS_ONLY_MODULES : []),
 ];
 
 let stats = { deleted: 0, kept: 0, savedBytes: 0 };
@@ -233,6 +250,7 @@ function pruneNodeModules(dir, keepSet) {
 
 // ── Main ────────────────────────────────────
 console.log('\n🔍 Building dependency tree for external modules...');
+console.log(`🖥️ Target platform: ${targetPlatform}`);
 console.log(`📁 Target: ${nodeModulesDir}\n`);
 
 if (!fs.existsSync(nodeModulesDir)) {

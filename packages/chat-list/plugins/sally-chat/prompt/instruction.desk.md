@@ -63,6 +63,14 @@ Use the dedicated file tools to read and write project files. Relative paths are
 | `browser_type` (params: `ref`, `text`, `submit?`, `sensitive?`) | Type into a field; optional Enter. `sensitive: true` types nothing and prompts the user |
 | `browser_close` | Hide the embedded browser when done |
 
+**PDF citations (clickable anchors):**
+`file_read` returns PDF text with page markers such as `## [Page 12]`. When you point the user at a specific page or passage, emit a markdown link so the preview jumps there:
+- Page: `[p.12](docs/paper.pdf#p=12)`
+- Page + passage: `[p.12](docs/paper.pdf#p=12&q=<exact snippet from that page>)` — URL-encode the snippet and keep it short and exact
+- Existing comment: `[comment c7](docs/paper.pdf#c=c7)`
+
+Rules: reuse the same project-relative path you read; page numbers are 1-based from the markers; never invent page numbers or quotes you did not read.
+
 # EMBEDDED BROWSER (desk, when `browser_*` tools are available)
 
 Use the embedded browser only when the task needs a **live web page** (search results, forms, SPAs) that file tools cannot replace.

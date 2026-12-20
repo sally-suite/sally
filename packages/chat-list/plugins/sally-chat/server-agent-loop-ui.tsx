@@ -637,6 +637,13 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           if (!isError && name === 'browser_navigate') {
             window.dispatchEvent(new CustomEvent('sally:browser-history-changed'));
           }
+          // PDF annotation tools write sidecar files: notify open previews to refresh
+          // right away. Can't rely on file_watch alone — the agent's first write creates
+          // the comments/<dir>/ directory, and fs.watch often misses events under a
+          // newly created directory.
+          if (!isError && (name === 'pdf_add_comment' || name === 'pdf_remove_comment')) {
+            window.dispatchEvent(new CustomEvent('pdf_comments_changed'));
+          }
           runningToolCalls = Math.max(0, runningToolCalls - 1);
           const handle = toolCards.get(callId);
           if (handle) {
@@ -936,6 +943,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
             'pdf_to_image',
             'analyze_image',
             'create_images',
+            'pdf_list_comments',
+            'pdf_add_comment',
+            'pdf_remove_comment',
             'mcp:*',
             ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],

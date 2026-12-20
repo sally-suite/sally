@@ -492,7 +492,14 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           break;
         }
         case 'tool.result': {
-          const { callId, content, isError, durationMs } = event.payload;
+          const { callId, content, isError, durationMs, name } = event.payload;
+          // PDF annotation tools write sidecar files: notify open previews to refresh
+          // right away. Can't rely on file_watch alone — the agent's first write creates
+          // the comments/<dir>/ directory, and fs.watch often misses events under a
+          // newly created directory.
+          if (!isError && (name === 'pdf_add_comment' || name === 'pdf_remove_comment')) {
+            window.dispatchEvent(new CustomEvent('pdf_comments_changed'));
+          }
           const handle = toolCards.get(callId);
           if (handle) {
             if (isError) {
@@ -772,6 +779,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'pdf_to_image',
             'analyze_image',
             'create_images',
+            'pdf_list_comments',
+            'pdf_add_comment',
+            'pdf_remove_comment',
             'mcp:*',
             ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],

@@ -28,7 +28,14 @@ import HtmlSandboxPreviewPanel from './html-sandbox-preview-panel';
 import HtmlWorkspacePreviewPanel from './html-workspace-preview-panel';
 import { isHtmlPath, resolveHtmlWorkspacePreview, resolveProjectId } from './resolve-html-workspace';
 import WikiGraphPreview from "./wiki-graph-preview";
-import type { PreviewFile } from "./types";
+import type { PreviewDocAnchor, PreviewFile } from "./types";
+import {
+    clearPendingPreviewAnchor,
+    getPendingPreviewAnchor,
+    normalizeAnchorPath,
+    subscribePreviewAnchor,
+    type PendingPreviewAnchor,
+} from 'chat-list/workspace-preview/preview-anchor';
 import './preview-toolbar-chrome.css';
 
 /** ZIP (docx/xlsx/pptx) local file header: "PK\x03\x04" */
@@ -256,6 +263,33 @@ export function AttachmentPreview({
 
     const previewPathClean = previewMeta?.path?.split('?')[0] || '';
     const isImagePreview = Boolean(previewPathClean && isImageFile(previewPathClean));
+    // PDF annotations: only project PDFs (with a relative path) can write `comments/<path>.json`.
+    const isPdfPreview = Boolean(
+        previewPathClean
+        && previewPathClean.toLowerCase().endsWith('.pdf')
+        && !previewPathClean.startsWith('skills/'),
+    );
+
+    // Doc anchors: jump requests dispatched by file links in messages (`paper.pdf#p=12`),
+    // claimed by the current preview path and passed to the viewer; already-open files
+    // also receive new anchors.
+    const [docAnchor, setDocAnchor] = useState<{ anchor: PreviewDocAnchor; seq: number } | null>(null);
+    useEffect(() => {
+        const path = normalizeAnchorPath(previewPathClean);
+        if (!path) {
+            setDocAnchor(null);
+            return;
+        }
+        const pending = getPendingPreviewAnchor(path);
+        setDocAnchor(pending ? { anchor: pending.anchor, seq: pending.seq } : null);
+        const apply = (value: PendingPreviewAnchor | null) => {
+            if (!value || value.path !== path) return;
+            setDocAnchor({ anchor: value.anchor, seq: value.seq });
+        };
+        return subscribePreviewAnchor(apply);
+    }, [previewPathClean]);
+    // Clear pending anchors on close so reopening the same file from the sidebar doesn't jump again.
+    useEffect(() => () => clearPendingPreviewAnchor(), []);
 
     const handleImagePreset = useCallback((presetKey: string, promptHint: string) => {
         setImagePresetSubmit({ presetKey, promptHint });
@@ -455,6 +489,9 @@ export function AttachmentPreview({
                     locale={filumoLocale as 'zh-CN' | 'en-US'}
                     toolbarActions={previewToolbarActions}
                     imagePreviewHost={isImagePreview}
+                    anchor={docAnchor?.anchor}
+                    anchorSeq={docAnchor?.seq}
+                    docCommentPath={isPdfPreview ? previewPathClean : undefined}
                 />
             </Suspense>
         );
@@ -517,6 +554,7 @@ export function AttachmentPreview({
         handleImageAspectRatioChange,
         handleImageSend,
         imageSendReady,
+        docAnchor,
     ]);
 
     // Content still loading (placeholder set by openPreview): render the panel

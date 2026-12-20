@@ -85,6 +85,7 @@ const fileRead: ITool = {
     name: 'file_read',
     displayName: 'File Read',
     description: `Read the content of a file by its path. Supports text files, Excel (returns markdown table), Word docs, and PDFs.
+PDF text carries \`## [Page N]\` markers — cite a page as \`[p.N](path#p=N)\`.
 Use optional parameters to read specific sections: --lines N (first N lines), --lines S-E (range), --tail N (last N lines).`,
     parameters: {
         type: 'object',

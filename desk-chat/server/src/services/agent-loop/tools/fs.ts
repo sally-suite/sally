@@ -16,9 +16,11 @@ import { convertBufferToMarkdown } from '../../../utils/word-to-markdown';
 import { createImageStore } from '../../../utils/image-store';
 import { decodeTextBuffer } from '../../../utils/text-decode';
 import { getAgentPathSandbox, getAgentRunModel } from 'agent-loop-sandbox';
-// pdf-parse ships no type declarations; typed locally to avoid the debug-mode
-// default-export quirk when required outside a module context.
-const pdfParse: (buffer: Buffer) => Promise<{ text: string }> = require('pdf-parse');
+// pdfjs-dist is ESM-only while this project compiles to CommonJS, so it can
+// only be imported dynamically through a Function wrapper.
+const _esmImport = new Function('specifier', 'return import(specifier)') as (
+  s: string,
+) => Promise<any>;
 
 export const SALLY_ROOT = path.join(os.homedir(), '.Sally');
 
@@ -221,9 +223,66 @@ function bufferToTsv(buffer: Buffer): string {
   return data.map((r: any[]) => r.join('\t')).join('\n');
 }
 
+/** Standard fonts dir bundled with pdfjs-dist; missing it only causes extraction warnings, text results are unaffected. */
+function getPdfStandardFontDataUrl(): string | undefined {
+  try {
+    return `file://${path.join(
+      path.dirname(require.resolve('pdfjs-dist/package.json')),
+      'standard_fonts',
+    )}${path.sep}`;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * PDF → text with page markers (`## [Page N]`) so the model can cite pages
+ * (message anchors like `[p.12](paper.pdf#p=12)` rely on them). Uses pdfjs-dist
+ * directly: pdf-parse's runtime API is incompatible across versions (v1 is a
+ * callable function, v2 the PDFParse class), which can break PDF reads
+ * depending on how it is installed.
+ */
+async function readPdfTextWithPages(buffer: Buffer): Promise<string> {
+  const pdfjsLib = await _esmImport('pdfjs-dist/legacy/build/pdf.mjs');
+  const standardFontDataUrl = getPdfStandardFontDataUrl();
+  const doc = await pdfjsLib.getDocument({
+    data: new Uint8Array(buffer),
+    useSystemFonts: false,
+    ...(standardFontDataUrl ? { standardFontDataUrl } : {}),
+  }).promise;
+  try {
+    const chunks: string[] = [];
+    for (let pageNumber = 1; pageNumber <= doc.numPages; pageNumber += 1) {
+      const page = await doc.getPage(pageNumber);
+      const content = await page.getTextContent();
+      const text = (content.items as any[])
+        .map((item) => `${item.str ?? ''}${item.hasEOL ? '\n' : ''}`)
+        .join('');
+      chunks.push(`## [Page ${pageNumber}]\n${text.trim()}`);
+      page.cleanup?.();
+    }
+    return chunks.join('\n\n');
+  } finally {
+    await doc.destroy?.();
+  }
+}
+
+/** pdf-parse v1 fallback parser (used only when pdfjs extraction fails). */
+function getLegacyPdfParser(): ((input: Buffer) => Promise<{ text: string }>) | null {
+  try {
+    const mod = require('pdf-parse');
+    if (typeof mod === 'function') return mod;
+    if (typeof mod?.default === 'function') return mod.default;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 /**
  * Read any supported file as text: docx via the frontend-ported OOXML→Markdown
- * converter (mammoth fallback), pdf via pdf-parse, xlsx
+ * converter (mammoth fallback), pdf via pdfjs-dist with `## [Page N]` markers,
+ * xlsx
  * via xlsx (markdown table for display or tsv for structural maps), everything
  * else as detected-encoding text (BOM strip, strict UTF-8, then a CJK fallback
  * chain - see utils/text-decode). Line numbers of the returned text are what
@@ -284,8 +343,13 @@ export async function readFileAsText(
     return result.value;
   }
   if (ext === 'pdf' || mimeType === 'application/pdf') {
-    const parsed = await pdfParse(buffer);
-    return parsed.text;
+    try {
+      return await readPdfTextWithPages(buffer);
+    } catch (error: any) {
+      const legacy = getLegacyPdfParser();
+      if (legacy) return (await legacy(buffer)).text;
+      throw error;
+    }
   }
   if (ext === 'xlsx' || ext === 'xls') {
     return excelFormat === 'markdown' ? bufferToMarkdownTable(buffer) : bufferToTsv(buffer);

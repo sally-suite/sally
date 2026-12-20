@@ -1,5 +1,18 @@
 /** File preview component types */
 
+/**
+ * In-document navigation anchor: file links in messages may carry `#p=12` / `#q=...` / `#c=...`;
+ * the preview panel jumps to the matching page and highlights the quote accordingly.
+ */
+export interface PreviewDocAnchor {
+    /** Page number, 1-based (currently used for PDF). */
+    page?: number;
+    /** Text snippet to locate and highlight. */
+    quote?: string;
+    /** Comment id (used by the P1 annotation capability). */
+    commentId?: string;
+}
+
 export interface PreviewFile {
     name: string;
     path: string;

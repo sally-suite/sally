@@ -1,4 +1,5 @@
 import { ILangItem } from "chat-list/types/translate";
+import i18n from 'chat-list/locales/i18n';
 
 export const LANGUAGE_MAP: ILangItem[] = [
   { text: 'Detect Language', value: '' },
@@ -103,4 +104,38 @@ export const TRANSLATE_STYLE = [
 export const getLanguage = (value: string) => {
   const lang = LANGUAGE_MAP.find(item => item.value === value);
   return lang?.text || value;
+};
+
+/** localStorage key for the default translate target of the selection toolbar. */
+const TRANSLATE_TARGET_STORAGE_KEY = 'chat-list-translate-target';
+
+/**
+ * Default target language for selection "Translate": prefer the language the
+ * user last picked in the submenu; fall back to the current UI language when
+ * there is no record (or the UI language has changed). UI language codes
+ * (zh-CN, ja, ...) map directly into LANGUAGE_MAP; en-US maps to en.
+ */
+export const getDefaultTranslateTarget = () => {
+  const uiLang = i18n.resolvedLanguage || 'en-US';
+  try {
+    const saved = JSON.parse(localStorage.getItem(TRANSLATE_TARGET_STORAGE_KEY) || 'null');
+    if (saved?.ui === uiLang && LANGUAGE_MAP.some(item => item.value === saved.target)) {
+      return saved.target;
+    }
+  } catch {
+    // No record or parse failure: follow the current UI language
+  }
+  return LANGUAGE_MAP.find(item => item.value === uiLang)?.value || 'en';
+};
+
+/** Persist the user's chosen translate target together with the UI language; after a UI language switch, fall back to following the UI language. */
+export const setDefaultTranslateTarget = (value: string) => {
+  try {
+    localStorage.setItem(TRANSLATE_TARGET_STORAGE_KEY, JSON.stringify({
+      ui: i18n.resolvedLanguage || 'en-US',
+      target: value,
+    }));
+  } catch {
+    // Storage unavailable (e.g. private mode): ignore, keep this translation working
+  }
 };

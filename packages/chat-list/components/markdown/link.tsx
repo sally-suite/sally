@@ -11,6 +11,7 @@ import {
     normalizeProjectRelativePath,
     openWikiResolvedPage,
     openWorkspaceContent,
+    parseDocHref,
 } from 'chat-list/workspace-preview/workspace-open-target';
 
 export default function Link(props: any = {}) {
@@ -30,7 +31,9 @@ export default function Link(props: any = {}) {
     const isAnchor = decodedHref.startsWith('§') || /^T\d+/.test(decodedHref) || isDocStableAnchor;
     const isCellRef = decodedHref.startsWith('!');
     const isWikiLink = decodedHref.startsWith('wiki/');
-    const projectRelativePath = normalizeProjectRelativePath(decodedHref);
+    // File links may carry doc anchors: `paper.pdf#p=12` opens the preview and jumps to page 12.
+    const { path: linkPath, anchor: linkAnchor } = parseDocHref(decodedHref);
+    const projectRelativePath = normalizeProjectRelativePath(linkPath);
     const baseClass =
         "inline-flex items-center py-0.5 rounded-sm " +
         "text-primary font-medium cursor-pointer transition-all";
@@ -99,8 +102,7 @@ export default function Link(props: any = {}) {
     if (projectRelativePath) {
         const onClick = (e: React.MouseEvent) => {
             e.preventDefault();
-            console.log(projectRelativePath);
-            openWorkspaceContent(projectRelativePath, { store: 'project' });
+            openWorkspaceContent(projectRelativePath, { store: 'project', anchor: linkAnchor });
         };
         return (
             <a href={decodedHref} onClick={onClick} className={baseClass} {...rest}>

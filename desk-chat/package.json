@@ -53,21 +53,30 @@
     "appId": "com.sally.desktop",
     "productName": "Sally",
     "files": [
-      "electron/**/*"
+      "electron/**/*",
+      "!**/node_modules/**/*.map"
     ],
     "extraResources": [
       {
         "from": "server/dist",
         "to": "server/dist",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
         ]
       },
       {
         "from": "server/node_modules",
         "to": "server/node_modules",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
         ]
       },
       {
@@ -78,14 +87,22 @@
         "from": "server/public",
         "to": "server/public",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
         ]
       },
       {
         "from": "server/certificates",
         "to": "server/certificates",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
         ]
       },
       {
@@ -96,14 +113,22 @@
         "from": "assets",
         "to": "assets",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
         ]
       },
       {
         "from": "seed",
         "to": "seed",
         "filter": [
-          "**/*"
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
         ]
       }
     ],

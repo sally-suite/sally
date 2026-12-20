@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import type { PreviewFile } from '../types';
-import { ChevronDown, ChevronUp, ZoomIn, ZoomOut } from 'lucide-react';
+import { ChevronDown, ChevronUp, ZoomIn, ZoomOut, Camera } from 'lucide-react';
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import PdfCommentsLayer from '../pdf-comments-layer';
+import { createPdfTocSource, type PdfTocSource } from '../pdf-toc-source';
+import PdfRegionCapture from 'chat-list/components/screen-shot/region-capture';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
     'pdfjs-dist/legacy/build/pdf.worker.mjs',
@@ -22,6 +25,8 @@ interface PageRefs {
 
 const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
     const scrollRef = useRef<HTMLDivElement>(null);
+    // The PDF annotation layer uses the whole render root as its coordinate container (pages carry data-page-number).
+    const rootRef = useRef<HTMLDivElement>(null);
     const pageRefsMap = useRef<Map<number, PageRefs>>(new Map());
     const textLayerTasksRef = useRef<any[]>([]);
     const [pdfDoc, setPdfDoc] = useState<any>(null);
@@ -32,6 +37,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
     const [scale, setScale] = useState(1.25);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const [showScreenshot, setShowScreenshot] = useState(false);
     const [isDark, setIsDark] = useState(() => {
         if (typeof document !== 'undefined') {
             return document.documentElement.classList.contains('dark');
@@ -110,6 +116,24 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
             },
         }),
         [],
+    );
+
+    // TOC panel data source: lazily load a shared pdfjs document providing the chapter outline
+    // plus offscreen page thumbnails (the built-in render pipeline lazy-renders page canvases
+    // too, so DOM capture can only cover visible pages).
+    const tocSourceRef = useRef<PdfTocSource | null>(null);
+    const getTocSource = useCallback((): PdfTocSource | null => {
+        if (!file.blobUrl) return null;
+        tocSourceRef.current ??= createPdfTocSource(file.blobUrl);
+        return tocSourceRef.current;
+    }, [file.blobUrl]);
+    const getPdfOutline = useCallback(
+        () => getTocSource()?.getOutline() ?? Promise.resolve(null),
+        [getTocSource],
+    );
+    const renderPageThumbnail = useCallback(
+        (page: number) => getTocSource()?.renderPageThumbnail(page) ?? Promise.resolve(null),
+        [getTocSource],
     );
 
     const renderAllPages = useCallback(async () => {
@@ -243,7 +267,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
     }
 
     return (
-        <div className="h-full flex flex-col">
+        <div ref={rootRef} className="h-full flex flex-col" data-pdf-annotation-host="">
             <div
                 className={`flex items-center justify-center gap-3 px-4 py-2 border-b shrink-0 ${
                     isDark
@@ -294,6 +318,16 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                 >
                     <ZoomIn className="w-4 h-4" />
                 </button>
+
+                <div className="w-px h-4 bg-gray-300 dark:bg-muted" />
+
+                <button
+                    onClick={() => setShowScreenshot(true)}
+                    className="p-1 rounded transition-colors hover:bg-gray-200 dark:hover:bg-accent"
+                    title="框选截图"
+                >
+                    <Camera className="w-4 h-4" />
+                </button>
             </div>
 
             <div
@@ -309,6 +343,7 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                         <div
                             key={pageNum}
                             id={`pdf-page-${pageNum}`}
+                            data-page-number={pageNum}
                             className="relative shadow-lg"
                             style={{
                                 backgroundColor: isDark ? '#2d2d2d' : '#fff',
@@ -338,6 +373,17 @@ const PdfRenderer: React.FC<PdfRendererProps> = ({ file }) => {
                     );
                 })}
             </div>
+            {file.path && (
+                <PdfCommentsLayer
+                    filePath={file.path}
+                    containerRef={rootRef}
+                    getPdfOutline={getPdfOutline}
+                    renderPageThumbnail={renderPageThumbnail}
+                />
+            )}
+            {showScreenshot && (
+                <PdfRegionCapture onClose={() => setShowScreenshot(false)} />
+            )}
         </div>
     );
 };

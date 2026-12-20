@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { Download, FileOutput, MessageSquarePlus, MousePointer2, Printer, Search } from 'lucide-react';
+import { Download, FileOutput, MessageSquarePlus, MousePointer2, Printer, Search, Camera } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PreviewToolbarAction } from './preview-toolbar-types';
 import { cn } from 'chat-list/lib/utils';
@@ -37,6 +37,8 @@ export interface FileViewerHeaderTools {
   onExportHtml?: () => void;
   canDownload?: boolean;
   onDownload?: () => void;
+  canScreenshot?: boolean;
+  onScreenshot?: () => void;
 }
 
 function FilumoSallyActionButton({ action }: { action: PreviewToolbarAction }) {
@@ -242,6 +244,22 @@ export default function PreviewFilumoChrome({
                 >
                     <span className="filumo-custom-icon inline-flex items-center justify-center">
                         <Download className="h-3.5 w-3.5" strokeWidth={1.8} />
+                    </span>
+                </button>
+            )}
+            {fv?.onScreenshot && (
+                <button
+                    type="button"
+                    className="filumo-icon-button"
+                    style={NO_DRAG_STYLE}
+                    title={t('base:common.pdf_screenshot', '框选截图')}
+                    aria-label={t('base:common.pdf_screenshot', '框选截图')}
+                    disabled={fv.canScreenshot === false}
+                    onClick={() => fv.onScreenshot?.()}
+                    data-filumo-action="sally-fv-screenshot"
+                >
+                    <span className="filumo-custom-icon inline-flex items-center justify-center">
+                        <Camera className="h-3.5 w-3.5" strokeWidth={1.8} />
                     </span>
                 </button>
             )}
