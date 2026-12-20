@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
+import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { chatActions } from 'chat-list/store/chat-adapter';
 import { MessageSquarePlus, Settings2, Trash2, Loader2 } from 'lucide-react';
 import ProjectPanel from 'chat-list/components/project-panel';
@@ -22,6 +23,7 @@ export default function Header() {
     const loadAgents = chatActions.loadAgents;
     const setPlugin = chatActions.setPlugin;
     const { t } = useTranslation('base');
+    const messages = useSessionStore((s) => s.messages);
     const [removing, setRemoving] = useState(false);
 
     const navigate = useNavigate();

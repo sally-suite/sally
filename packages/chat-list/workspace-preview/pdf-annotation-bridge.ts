@@ -294,7 +294,11 @@ function resolveContext(pageEl: Element, range: Range): { prefix?: string; suffi
  * selections are clipped per page, keeping only the part visible on that page.
  */
 function resolveSelectionAnchorCore(selection: Selection | null): PdfSelectionAnchor | null {
-    if (!selection || selection.isCollapsed || selection.rangeCount === 0) return null;
+    // Don't bail on isCollapsed: Chromium falsely reports it for selections that still
+    // carry text and usable ranges — retargeted document selections, and (observed in
+    // Electron 32 / Chromium 128) even ShadowRoot.getSelection(). A genuinely collapsed
+    // selection fails later at the rects/quote steps.
+    if (!selection || selection.rangeCount === 0) return null;
     const range = selection.getRangeAt(0);
     const startEl = toElement(range.startContainer);
     const pageEl = startEl?.closest?.('[data-page-number]') as HTMLElement | null;
@@ -304,7 +308,14 @@ function resolveSelectionAnchorCore(selection: Selection | null): PdfSelectionAn
     const pageRect = pageEl.getBoundingClientRect();
     if (!Number.isInteger(page) || page < 1 || pageRect.width <= 0 || pageRect.height <= 0) return null;
 
-    const rects = Array.from(range.getClientRects())
+    let clientRects = Array.from(range.getClientRects());
+    if (clientRects.length === 0) {
+        // Some Chromium builds report the selection as collapsed yet keep a valid range:
+        // getClientRects comes back empty while the bounding rect is still usable.
+        const bounding = range.getBoundingClientRect();
+        if (bounding.width > 0 || bounding.height > 0) clientRects = [bounding];
+    }
+    const rects = clientRects
         .map((rect) => {
             const left = Math.max(rect.left, pageRect.left);
             const top = Math.max(rect.top, pageRect.top);

@@ -209,8 +209,9 @@ const HOVER_CARD_WIDTH = 280;
 const HOVER_CARD_ESTIMATED_HEIGHT = 260;
 
 /**
- * Hover card for highlight hover: anchored right of the highlight (flips left
- * when it doesn't fit), top-aligned — it never covers the commented text.
+ * Hover card for highlight hover: anchored right of the selection's union box
+ * (flips left when it doesn't fit), top-aligned — it never covers the
+ * commented text.
  */
 function placeHoverCard(box: CommentBox): { left: number; top: number } {
     const flip = box.left + box.width + 12 + HOVER_CARD_WIDTH > window.innerWidth - 8;
@@ -812,13 +813,25 @@ export default function PdfCommentsLayer({
         return commentById.get(hoverId) ?? null;
     }, [commentById, hoverId]);
 
-    // Anchor on the comment's first highlight rect (topmost of multi-line);
-    // box recomputes keep the card following the highlight while scrolling.
+    // Anchor on the comment's full selection: the box unions all highlight
+    // rects so the card sits right of the rightmost highlighted line, aligned
+    // to the topmost one; box recomputes keep the card following while
+    // scrolling.
     const hoverAnchorBox = useMemo(() => {
         if (!hoverId) return null;
         let anchor: CommentBox | null = null;
         for (const box of boxes) {
-            if (box.id === hoverId && (anchor === null || box.index < anchor.index)) anchor = box;
+            if (box.id !== hoverId) continue;
+            if (!anchor) {
+                anchor = { ...box };
+                continue;
+            }
+            const right = Math.max(anchor.left + anchor.width, box.left + box.width);
+            const bottom = Math.max(anchor.top + anchor.height, box.top + box.height);
+            anchor.left = Math.min(anchor.left, box.left);
+            anchor.top = Math.min(anchor.top, box.top);
+            anchor.width = right - anchor.left;
+            anchor.height = bottom - anchor.top;
         }
         return anchor;
     }, [boxes, hoverId]);

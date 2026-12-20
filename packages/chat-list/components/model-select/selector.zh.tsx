@@ -31,6 +31,7 @@ import {
     getBaseUrl as getProviderBaseUrl,
     getModel,
     getModelConfig,
+    setProvider as setLocalProvider,
 } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';
 import { debounce, formatCurrency, formatNumber, memoize } from 'chat-list/utils';
@@ -218,6 +219,8 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
             setSelectedModel(model.name);
             setModel(model.name);
             setProvider(selectedProvider);
+            // message.ts 无 params.provider 时从 localStorage 读，需同步落盘
+            await setLocalProvider(selectedProvider);
             const id = `${selectedProvider}_${model.name}`;
             await setCurrentModelConfigId(id);
 
@@ -234,6 +237,8 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
             setSelectedModel(model.id);
             setModel(model.id);
             setProvider(selectedProvider);
+            // message.ts 无 params.provider 时从 localStorage 读，需同步落盘
+            await setLocalProvider(selectedProvider);
             const id = `${selectedProvider}_${model.id}`;
             await setCurrentModelConfigId(id);
 

@@ -98,7 +98,7 @@ Use optional parameters to read specific sections: lines (first N lines, e.g. "5
     if (stat.isDirectory()) return `"${relPath}" is a directory. Use file_map to list contents.`;
     const fileName = relPath.split('/').pop() || relPath;
     if (isImageFile(fileName)) {
-      return `**${fileName}** (${formatFileSize(stat.size)})\n\nThis is an image file. Reference it as ![${fileName}](${relPath}) to show it to the user, or insert it into a document as markdown.`;
+      return `**${fileName}** (${formatFileSize(stat.size)})\n\nThis is an image file. Use the analyze_image tool to understand its content; reference it as ![${fileName}](${relPath}) to show the user or insert it into a document as markdown.`;
     }
 
     let text: string;

@@ -14,6 +14,7 @@ import {
     getModelConfig,
     setCurrentModelConfigId,
     setModelConfig,
+    setProvider as setLocalProvider,
 
 } from 'chat-list/local/local';
 import { useTranslation } from 'react-i18next';
@@ -107,6 +108,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
         setSelectedModel(sel);
         setModel(sel.id);
         setProvider(sel.provider);
+        // message.desk.ts 构建请求时从 localStorage 读 provider，必须同步落盘
+        await setLocalProvider(sel.provider);
         const id = modelRefKey(sel);
         await setCurrentModelConfigId(id);
 
@@ -267,6 +270,8 @@ const ModelSelector = ({ className = '' }: { type?: 'chat' | 'vision', className
             setModel(mod.id);
             setSelectedModel(mod);
             setProvider(mod.provider);
+            // 同步落盘，保证刷新后 message.desk.ts 仍能读到 provider
+            await setLocalProvider(mod.provider);
 
             const id = modelRefKey(mod);
             await setCurrentModelConfigId(id);

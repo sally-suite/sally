@@ -1,10 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { X, Download, ArrowUpCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { Download, ArrowUpCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { cn } from 'chat-list/lib/utils';
 import { Button } from 'chat-list/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from 'chat-list/components/ui/dialog';
 import { openUrl } from 'chat-list/utils';
 import { SHEET_CHAT_SITE } from 'chat-list/config/site';
 
@@ -49,8 +56,6 @@ export default function UpdateNotification() {
     const { i18n, t } = useTranslation('base');
     const [updateInfo, setUpdateInfo] = useState<UpdateInfo | null>(null);
     const [visible, setVisible] = useState(false);
-    const [expanded, setExpanded] = useState(false);
-    const [isLeaving, setIsLeaving] = useState(false);
 
     const checkVersion = useCallback(async () => {
         try {
@@ -84,7 +89,6 @@ export default function UpdateNotification() {
                 releaseNotes: json.releaseNotes || '',
             });
             setVisible(true);
-            setIsLeaving(false);
         } catch {
             // Silently ignore network/server errors
         }
@@ -102,28 +106,19 @@ export default function UpdateNotification() {
         return () => window.removeEventListener('focus', onFocus);
     }, [checkVersion]);
 
-    const animateClose = (callback: () => void) => {
-        setIsLeaving(true);
-        setTimeout(() => {
-            callback();
-            setIsLeaving(false);
-        }, 280);
+    // ESC / overlay click / top-right X all count as "remind me later" (24h),
+    // matching the old inline card's X-button behavior.
+    const handleOpenChange = (open: boolean) => {
+        if (open) return;
+        setVisible(false);
+        localStorage.setItem(REMIND_KEY, String(Date.now()));
     };
 
     const handleDismiss = () => {
-        animateClose(() => {
-            setVisible(false);
-            if (updateInfo) {
-                localStorage.setItem(DISMISS_KEY, updateInfo.latestVersion);
-            }
-        });
-    };
-
-    const handleRemindLater = () => {
-        animateClose(() => {
-            setVisible(false);
-            localStorage.setItem(REMIND_KEY, String(Date.now()));
-        });
+        setVisible(false);
+        if (updateInfo) {
+            localStorage.setItem(DISMISS_KEY, updateInfo.latestVersion);
+        }
     };
 
     const handleDownload = async () => {
@@ -132,102 +127,53 @@ export default function UpdateNotification() {
         }
     };
 
-    if (!updateInfo || !visible) return null;
+    if (!updateInfo) return null;
 
     const hasNotes = !!updateInfo.releaseNotes?.trim();
 
     return (
-        <div
-            className={cn(
-                'mx-3 mb-3 rounded-lg border bg-gradient-to-br from-primary/10 to-background shadow-sm overflow-hidden transition-all duration-300 ease-out',
-                'dark:from-primary/20 dark:to-card dark:border-border',
-                isLeaving
-                    ? 'opacity-0 scale-95 translate-y-1'
-                    : 'opacity-100 scale-100 translate-y-0'
-            )}
-        >
-            {/* Header */}
-            <div className="flex items-start gap-2 px-3 pt-3 pb-2">
-                <div className="mt-0.5 shrink-0 w-6 h-6 rounded-full bg-primary/15 flex items-center justify-center">
-                    <ArrowUpCircle size={14} className="text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-foreground leading-tight">
-                            {t('update.new_version_title', 'New version available')}
-                        </span>
-                        <button
-                            onClick={handleRemindLater}
-                            className="shrink-0 p-0.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-                            title={t('update.remind_later', 'Remind me later')}
-                        >
-                            <X size={12} />
-                        </button>
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <Dialog open={visible} onOpenChange={handleOpenChange}>
+            {/* Portal-based dialog: renders to document.body so it is never
+                clipped by the sidebar panel. */}
+            <DialogContent aria-describedby={undefined}>
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2 text-base">
+                        <ArrowUpCircle size={18} className="shrink-0 text-primary" />
+                        {t('update.new_version_title', 'New version available')}
+                    </DialogTitle>
+                    <DialogDescription className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs">
                         <span>
                             {t('update.current_version', 'Current')}: v
                             {updateInfo.currentVersion}
                         </span>
-                        <span className="text-primary font-medium">
+                        <span className="font-medium text-primary">
                             {t('update.latest_version', 'Latest')}: v
                             {updateInfo.latestVersion}
                         </span>
-                    </div>
-                </div>
-            </div>
+                    </DialogDescription>
+                </DialogHeader>
 
-            {/* Expandable release notes */}
-            {hasNotes && (
-                <div className="px-3 pb-1">
-                    <button
-                        onClick={() => setExpanded((p) => !p)}
-                        className="flex items-center gap-1 text-xs text-primary hover:underline transition-colors"
-                    >
-                        {expanded ? (
-                            <>
-                                <ChevronUp size={12} />
-                                {t('update.show_less', 'Show less')}
-                            </>
-                        ) : (
-                            <>
-                                <ChevronDown size={12} />
-                                {t('update.show_more', 'Show more')}
-                            </>
-                        )}
-                    </button>
-                    <div
-                        className={cn(
-                            'overflow-hidden text-xs text-muted-foreground leading-relaxed transition-all duration-300',
-                            expanded ? 'max-h-40 mt-1.5' : 'max-h-0'
-                        )}
-                    >
-                        <pre className="pb-1 text-xs">
-                            {updateInfo.releaseNotes}
-                        </pre>
+                {hasNotes && (
+                    <div className="max-h-48 overflow-y-auto rounded-md bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
+                        {updateInfo.releaseNotes}
                     </div>
-                </div>
-            )}
+                )}
 
-            {/* Actions */}
-            <div className="flex items-center gap-2 px-3 pb-3 pt-1">
-                <Button
-                    size="sm"
-                    onClick={handleDownload}
-                    className="h-7 text-xs flex-1 gap-1"
-                >
-                    <Download size={13} />
-                    {t('update.download', 'Download')}
-                </Button>
-                <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleDismiss}
-                    className="h-7 text-xs px-2 text-muted-foreground hover:text-foreground"
-                >
-                    {t('update.dismiss', 'Dismiss')}
-                </Button>
-            </div>
-        </div>
+                <DialogFooter className="gap-2 sm:gap-2">
+                    <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={handleDismiss}
+                        className="text-muted-foreground hover:text-foreground"
+                    >
+                        {t('update.dismiss', 'Dismiss')}
+                    </Button>
+                    <Button size="sm" onClick={handleDownload} className="gap-1">
+                        <Download size={14} />
+                        {t('update.download', 'Download')}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }
