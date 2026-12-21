@@ -93,7 +93,9 @@ class GptServiceMock implements IGptService {
                 console.log('[llm][auto-continue] merged contentLen=', baseContent.length, ', requesting next chunk');
                 messages = [
                     ...messages,
-                    { role: 'assistant', content: result.content || '' },
+                    // 用去重后的 passContent 而非原始 result.content，避免模型
+                    // 沿重复的尾部继续输出造成二次重复
+                    { role: 'assistant', content: passContent || '' },
                     { role: 'user', content: CONTINUE_PROMPT }
                 ];
             }
@@ -105,9 +107,10 @@ class GptServiceMock implements IGptService {
             }
             throw e;
         }
-        // 统一最终收口：完整内容一次性交给插件 finalize 同一个气泡
+        // 统一最终收口：完整内容一次性交给插件 finalize 同一个气泡。
+        // merged.content 已是 baseContent + 最后一轮内容（wrappedCallback 持续累积），
+        // 不能回写 baseContent——它不含最后一轮（break 前未累加），回写会丢掉末段。
         if (merged && callback) {
-            merged.content = baseContent || merged.content;
             await callback(true, merged, lastStop);
         }
         console.log('[llm][auto-continue] final: contentLen=', (merged?.content || '').length,
@@ -165,7 +168,9 @@ class GptServiceMock implements IGptService {
                         return callback(done, res, abort);
                     }
                     if (!line || line.includes('[DONE]')) {
-                        return callback(done, res, abort);
+                        // SSE 事件间的空行与 [DONE] 不能回调：res.delta.content
+                        // 仍持有上一个 chunk，重发会导致下游把同一段内容重复插入
+                        return;
                     }
                     const json: any = line.replace(/^data:/, '');
                     let data;

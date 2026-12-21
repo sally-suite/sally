@@ -33,7 +33,7 @@
     "build:enter": "npm run build:chat-enter && npm run build:only-enter && npm run build:outlook-enter && npm run build:office-enter && npm run build:wps-doc-enter && npm run build:wps-sheet-enter && npm run build:wps-slide-enter",
     "build:enter-plugins": "npm run build:outlook-enter && npm run build:office-enter && npm run build:wps-doc-enter && npm run build:wps-sheet-enter && npm run build:wps-slide-enter",
     "push:code": "git add . && git commit -m release && git push",
-    "build:desk": "npm run build:office-desk && npm run build:wps-doc-desk && npm run build:wps-sheet-desk && npm run build:wps-slide-desk && npm run build:outlook-desk && npm run build:chat-desk && npm run build:only-desk",
+    "build:desk": "npm run build:office-desk && npm run build:wps-doc-desk && npm run build:wps-sheet-desk && npm run build:wps-slide-desk && npm run build:chat-desk && npm run build:only-desk",
     "build:desk-dist": "npm run build:desk && cd desk-chat && npm run dist:mac",
     "build:desk-pack": "npm run build:desk && cd desk-chat && npm run pack:mac",
     "deploy:enter-docker": "bash enterprise-chat/scripts/deploy-docker-hot.sh",

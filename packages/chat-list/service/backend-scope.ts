@@ -26,13 +26,21 @@ export interface BackendScope {
 declare const __MOBILE_API_BASE__: string | undefined;
 const IS_MOBILE_BUILD = typeof __MOBILE_API_BASE__ !== 'undefined';
 
+// Desktop OnlyOffice loads the installed plugin via file:// — there is no
+// same-origin backend, so relative requests must resolve against the
+// SERVER_URL injected at download time (site.desk.ts → window.SERVER_URL).
+// Pages served over http(s) (desk server / enterprise) keep same-origin ''.
+const IS_FILE_PAGE =
+  typeof window !== 'undefined' && window.location.protocol === 'file:';
+
 const LOCAL_SCOPE: BackendScope = {
   kind: 'local',
   // '' = same-origin local desk server; mobile WebView has no same-origin backend,
   // so use the active enterprise server absolute URL (resolved in site.mobile.ts from Profile).
   // kind must stay 'local': 'remote' triggers the request layer's desk /session review path,
   // which does not exist on mobile.
-  baseUrl: IS_MOBILE_BUILD ? SHEET_CHAT_SITE : '',
+  // file:// (OnlyOffice desktop plugin) has no same-origin either → SERVER_URL.
+  baseUrl: IS_MOBILE_BUILD || IS_FILE_PAGE ? SHEET_CHAT_SITE : '',
   getToken: getToken,
 };
 
