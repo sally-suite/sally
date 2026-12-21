@@ -26,6 +26,17 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
     // their own header + back button), so the Sally top bar is not mounted.
     // /p/:ref/* variants redirect to the top-level paths, but match anyway.
     const isFullscreenPage = /^\/(p\/[^/]+\/)?(skills|mcp)(\/|$)/.test(location.pathname);
+    // 分支切换转场：进入全屏页（技能/连接器）自右滑入（push），返回普通页自左滑入（pop）。
+    // class 一经设置就保留在当前分支的内容容器上：分支切换时容器重新挂载/类名新增会重放
+    // 动画，分支内导航（如 /skills ↔ /mcp、聊天内跳转）类名不变则不重放。
+    // 方向通过渲染期比较 + ref 缓存计算，StrictMode 双渲染与后续重渲染结果一致。
+    const prevFullscreenRef = useRef(isFullscreenPage);
+    const transitionRef = useRef<'push' | 'pop' | null>(null);
+    if (prevFullscreenRef.current !== isFullscreenPage) {
+        transitionRef.current = isFullscreenPage ? 'push' : 'pop';
+        prevFullscreenRef.current = isFullscreenPage;
+    }
+    const pageTransition = transitionRef.current;
     const { t } = useTranslation('base');
     const messages = useSessionStore((s) => s.messages);
     // Show "new chat" only when the current session has messages
@@ -89,7 +100,12 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                 <ProjectSourcePluginsProvider>
                     <div className="flex h-screen w-full flex-col overflow-hidden bg-white dark:bg-card">
                         <ProjectUrlSync />
-                        <div className="flex min-h-0 flex-1 flex-row overflow-hidden">
+                        <div
+                            className={cn(
+                                'flex min-h-0 flex-1 flex-row overflow-hidden',
+                                pageTransition === 'push' && 'mc-page-push',
+                            )}
+                        >
                             {content}
                         </div>
                     </div>
@@ -165,7 +181,12 @@ export default function ChatLayout({ children }: ChatLayoutProps) {
                         />
                     </div>
                     {/* Mobile: full-bleed content without WorkspaceContentFrame card */}
-                    <div className="flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-white dark:bg-card">
+                    <div
+                        className={cn(
+                            'flex-1 flex min-h-0 min-w-0 flex-row overflow-hidden bg-white dark:bg-card',
+                            pageTransition === 'pop' && 'mc-page-pop',
+                        )}
+                    >
                         {content}
                     </div>
                 </div>

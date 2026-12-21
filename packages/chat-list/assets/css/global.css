@@ -227,6 +227,41 @@ html.mobile-scale {
   animation: mc-mobile-sheet-out 200ms ease;
 }
 
+/* 移动端工作区页面切换转场（layout.mobile.tsx）：
+   进入技能/连接器等全屏页为 push（自右滑入），返回聊天为 pop（自左滑入） */
+@keyframes mc-page-push-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mc-page-pop-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.mc-page-push {
+  animation: mc-page-push-in 260ms cubic-bezier(0.32, 0.72, 0.35, 1);
+}
+
+.mc-page-pop {
+  animation: mc-page-pop-in 260ms cubic-bezier(0.32, 0.72, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-page-push,
+  .mc-page-pop {
+    animation: none;
+  }
+}
+
 /* open-file-viewer: Sally custom toolbar actions — icon only */
 .ofv-toolbar button[data-ofv-toolbar-action^='sally-'] .ofv-toolbar-label {
   display: none;
