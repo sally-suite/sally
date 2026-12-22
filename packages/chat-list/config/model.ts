@@ -97,27 +97,7 @@ export const IsSupportSystemRoleModel = (model = '') => {
 
 
 export const IsSupportToolCallModel = (model = '', provider = '') => {
-    const name = model.toLowerCase();
-    if (name == 'gpt-5') {
-        return false;
-    }
-    if (name.includes('gpt')
-        || name.includes('kimi')
-        || name.includes('deepseek')
-        || name.includes('minimax')
-        || name.includes('glm')
-        || name.includes('qwen')
-        || name.includes('mimo')
-    ) {
-        return true;
-    }
-    if (!provider || provider == 'sally' || provider == 'deepseek') {
-        if (name == 'deepseek-chat') {
-            return true;
-        }
-    }
-
-    return false;
+    return true;
 }
 
 export interface IProvider {

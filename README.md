@@ -67,7 +67,7 @@ SALLY comes in two editions. **This repository is the self-hosted edition.**
 | Per-seat subscriptions add up, and you get vendor lock-in | **Open source, free, no seat fees**; bring your own models (on-prem Ollama / Qwen or any OpenAI-compatible endpoint), no usage billing |
 | Intranet / air-gapped environments can't reach external AI services | Runs fully offline: the offline bundle (image tars + install scripts) is built for servers with no internet |
 | Generic agents can't touch real company documents or internal systems | Agent edits real docx · xlsx · pptx in bulk; custom agents + Skills + MCP into ERP / CRM |
-| Drafts fly around as email attachments, versions get messy | **OnlyOffice co-editing**: one live document, humans and AI writing side by side, **range locks** for parallel @AI |
+| Drafts fly around as email attachments, versions get messy | **OnlyOffice co-editing**: one live document, humans and AI writing side by side, `@AI` edits syncing live |
 | People won't switch away from desktop Office / WPS | **Sidebar add-ins** inside the apps they already use — nothing new to learn |
 
 ## 🖥️ One Agent Core, Every Surface
@@ -108,7 +108,6 @@ This is what sets SALLY apart from a typical AI add-in — **people and agents a
 
 - **Everyone on the same page**: real-time multi-user editing through OnlyOffice — no copies, no manual merges;
 - **AI as a virtual collaborator**: `@AI` in the document's dedicated chat — the agent's edits **sync to everyone live**;
-- **Parallel edits without conflicts**: server-side **range locks** arbitrate (paragraphs in Word, cell ranges in Excel, slides in PPT). Non-overlapping @AI requests run in parallel; overlapping ones queue automatically;
 - **AI never clobbers human edits**: while anyone is online, offline bulk rewrites are blocked;
 - **Every document has its own thread**: chat, edit, and direct the AI in one place; messages sync across devices, so reviews are traceable;
 - **Safe sharing**: share links open a read-only preview; guests must **request access** and get owner approval to edit — and only see that document's thread. Access can be revoked anytime;
@@ -233,7 +232,7 @@ flowchart TB
     end
 
     subgraph Backend["Open-source backends (this repo)"]
-        B2["enterprise-chat (Fastify + PostgreSQL)<br/>agent loop · range leases · document threads<br/>/admin console · audit · shell sandbox"]
+        B2["enterprise-chat (Fastify + PostgreSQL)<br/>agent loop · document threads<br/>/admin console · audit · shell sandbox"]
         B3["desk-chat local server (Fastify + SQLite)<br/>desktop local mode, switchable to cloud"]
     end
 
@@ -255,7 +254,7 @@ Key design decisions:
 
 - **The docType quartet**: every document type maps to `apps/<docType>` (rendering entry) + `plugins/<docType>` (agent) + `tools/<docType>` (tools) + `_share/api/<docType>.ts` (host contract implementation) — add all four and you have a new platform;
 - **Contract-driven**: the core depends only on the `types/api/*` interfaces; each platform injects its implementation via Webpack aliases, so the core has zero platform branches;
-- **Server-side arbitration**: presence state, range leases, and document-thread broadcasts all live on the enterprise server; clients only report and consume.
+- **Server-side arbitration**: presence state and document-thread broadcasts live on the enterprise server; clients only report and consume.
 
 ## 📁 Repository Layout
 
@@ -339,7 +338,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # update dist/bundle.js on
 
 **Scale & production readiness**
 
-- [ ] Move the collaboration path to Redis: presence, document SSE fan-out, range leases, and OnlyOffice file tokens (the agent-loop Redis run bus already ships; with `REDIS_URL` unset everything degrades gracefully to single-instance) — completing full horizontal scaling
+- [ ] Move the collaboration path to Redis: presence, document SSE fan-out, and OnlyOffice file tokens (the agent-loop Redis run bus already ships; with `REDIS_URL` unset everything degrades gracefully to single-instance) — completing full horizontal scaling
 - [ ] Usage & cost governance: cost reports, quotas, and overage alerts on top of the existing `usage_logs` (per user / model / agent / tokens / latency)
 
 **Trustworthy document assets**
@@ -348,6 +347,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # update dist/bundle.js on
 
 **Collaboration & enterprise integration**
 
+- [ ] Collaborative range locks: conflict arbitration for humans and AI editing in parallel (paragraphs in Word, cell ranges in Excel, slides in PPT) — non-overlapping ranges proceed in parallel, overlapping ones queue
 - [ ] Chat-ops notification channels: Slack / DingTalk / WeCom / Feishu webhooks (in-app inbox and email already ship; the dispatcher's pluggable channel architecture means new channels need zero schema changes)
 - [ ] SSO / directory integration: OIDC / OAuth2 / LDAP against your corporate identity provider
 

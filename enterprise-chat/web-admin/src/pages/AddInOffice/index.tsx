@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import React, { useState, useEffect } from 'react';
 import officeManifest from './office-manifest.txt?raw';
-import { Apple, Monitor } from 'lucide-react';
-import officeMacosScript from './scripts/office-macos.sh.txt?raw';
-import officeWindowsScript from './scripts/office-windows.ps1.txt?raw';
+import { Apple, Monitor, Copy, Check } from 'lucide-react';
 import { getConfig } from '@/api/admin';
+import { copyText } from '@/utils/clipboard';
 
 // Fallback display name for the manifest {site_name} placeholder.
 // Must match routes/site.ts DEFAULTS on the server.
@@ -17,6 +16,32 @@ const DEFAULT_SITE_NAME = 'Sally Suite';
 
 const manifest = {
   office: officeManifest,
+};
+
+// One-click copy block for the install one-liners.
+const CopyableCommand = ({ code }: { code: string }) => {
+  const [copied, setCopied] = useState(false);
+  const handleCopy = () => {
+    copyText(code)
+      .then(() => setCopied(true))
+      .catch(() => setCopied(false));
+    setTimeout(() => setCopied(false), 2000);
+  };
+  return (
+    <div className="relative group">
+      <pre className="p-3 pr-12 bg-blue-100 border border-blue-200 rounded-lg overflow-x-auto text-sm font-mono whitespace-pre-wrap break-all">
+        <code>{code}</code>
+      </pre>
+      <Button
+        variant="outline"
+        size="icon"
+        className="absolute top-2 right-2 h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity bg-background/80 backdrop-blur-sm"
+        onClick={handleCopy}
+      >
+        {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+      </Button>
+    </div>
+  );
 };
 
 /**
@@ -34,7 +59,7 @@ function normalizeHttpsDomain(raw: string): string | null {
 }
 
 export default function Manifest() {
-  const { t } = useTranslation('addins');
+  const { t, i18n } = useTranslation('addins');
   const [type, setType] = useState<'office'>('office');
   const [hostname, setHostname] = useState('');
   const [preview, setPreview] = useState('');
@@ -114,41 +139,35 @@ export default function Manifest() {
 
   const addinName = (siteName || '').trim() || DEFAULT_SITE_NAME;
 
-  const downloadOfficeScript = (platform: 'macos' | 'windows') => {
-    const input = serverHost.trim().replace(/\/+$/, '');
-    const host =
-      input.replace(/^https?:\/\//i, '').replace(/:\d+$/, '') || window.location.hostname;
+  // One-liner install commands: the server generates the parameterized script,
+  // so the user only needs to copy a single command into their terminal.
+  const input = serverHost.trim().replace(/\/+$/, '');
+  const host =
+    input.replace(/^https?:\/\//i, '').replace(/:\d+$/, '') || window.location.hostname;
 
-    // The manifest download channel may use HTTP — only the add-in runtime
-    // addresses embedded in the manifest must be HTTPS.
-    const manifestUrl = /^https:\/\//i.test(input)
-      ? `${input}/api/manifest/office-addin.xml`
-      : `http://${host}:${httpPort}/api/manifest/office-addin.xml`;
+  // Download channel may use HTTP — only the add-in runtime addresses must be HTTPS.
+  const scriptBaseUrl = /^https:\/\//i.test(input)
+    ? `${input}/api/office-addin/install-script`
+    : `http://${host}:${httpPort}/api/office-addin/install-script`;
 
-    // Runtime base is always https: use the entered https domain as-is, or
-    // upgrade a bare host to https (default port 443).
-    const httpsBase = /^https:\/\//i.test(input) ? input : `https://${host}`;
+  const manifestUrl = /^https:\/\//i.test(input)
+    ? `${input}/api/manifest/office-addin.xml`
+    : `http://${host}:${httpPort}/api/manifest/office-addin.xml`;
 
-    const template = platform === 'macos' ? officeMacosScript : officeWindowsScript;
+  const httpsBase = /^https:\/\//i.test(input) ? input : `https://${host}`;
 
-    const content = template
-      .replace(/__ADDIN_NAME__/g, addinName)
-      .replace(/__MANIFEST_URL__/g, manifestUrl)
-      .replace(/__HTTPS_BASE__/g, httpsBase);
+  // The script output language follows the admin UI language.
+  const lang = i18n.language?.toLowerCase().startsWith('zh') ? 'zh' : 'en';
 
-    const filename =
-      platform === 'macos' ? 'install-office-macos.sh' : 'install-office-windows.ps1';
+  const scriptQuery = new URLSearchParams({
+    lang,
+    name: addinName,
+    manifest: manifestUrl,
+    base: httpsBase,
+  }).toString();
 
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-  };
+  const macCommand = `curl -fsSL '${scriptBaseUrl}/macos.sh?${scriptQuery}' | sudo bash`;
+  const winCommand = `irm '${scriptBaseUrl}/windows.ps1?${scriptQuery}' | iex`;
 
   return (
     <div className="flex flex-col w-full">
@@ -157,7 +176,7 @@ export default function Manifest() {
           <h1 className="text-2xl font-bold">{t('office.title')}</h1>
         </div>
 
-        {/* Download Script Section */}
+        {/* One-click Install Section */}
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-6 mb-6">
           <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} {t('office.dlSection')}</h2>
           <p className="text-blue-600 text-sm mb-4">
@@ -176,35 +195,21 @@ export default function Manifest() {
               {t('defaultHint')}
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <Button
-              onClick={() => downloadOfficeScript('macos')}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              <Apple className="mr-2 h-4 w-4" />
-              {t('office.dlMac')}
-            </Button>
-            <Button
-              onClick={() => downloadOfficeScript('windows')}
-              className="bg-blue-600 hover:bg-blue-700 text-white"
-            >
-              <Monitor className="mr-2 h-4 w-4" />
-              {t('office.dlWin')}
-            </Button>
-          </div>
-          <div className="mt-4 text-sm text-blue-600 space-y-1">
-            <p>
-              • {t('office.macTip')}{' '}
-              <code className="font-mono bg-blue-100 px-1.5 py-0.5 rounded">
-                sudo bash install-office-macos.sh
-              </code>
-            </p>
-            <p>
-              • {t('office.winTip')}{' '}
-              <code className="font-mono bg-blue-100 px-1.5 py-0.5 rounded">
-                .\install-office-windows.ps1
-              </code>
-            </p>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-blue-800">
+                <Apple className="h-4 w-4" />
+                {t('office.macTip')}
+              </div>
+              <CopyableCommand code={macCommand} />
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 text-sm font-medium text-blue-800">
+                <Monitor className="h-4 w-4" />
+                {t('office.winTip')}
+              </div>
+              <CopyableCommand code={winCommand} />
+            </div>
           </div>
         </div>
 

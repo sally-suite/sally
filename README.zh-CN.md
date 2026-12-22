@@ -67,7 +67,7 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 | 按席位订阅费用高，还被供应商锁定 | **开源免费、零席位费**；模型配置自有（内网 Ollama / Qwen 等 OpenAI 兼容接口），无按量计费 |
 | 内网 / 离线环境用不了外部 AI 服务 | 不联网也能完整运行：离线交付包（镜像 tar + 脚本）专为无外网服务器设计 |
 | 通用 Agent 摸不到企业真实文档和内部系统 | Agent 直接批量改真实 docx·xlsx·pptx，自定义 Agent + 技能 + MCP 接入 ERP / CRM |
-| 多人改稿靠邮件传附件，版本混乱 | **OnlyOffice 协同页**同改一份文档，人机双写、范围锁并行 @AI |
+| 多人改稿靠邮件传附件，版本混乱 | **OnlyOffice 协同页**同改一份文档，人机双写、@AI 改动实时同步 |
 | 员工不愿离开桌面 Office / WPS | **侧边栏插件**嵌入现有软件，零学习成本 |
 
 ## 🖥️ 多端全覆盖：一套 Agent 内核
@@ -108,7 +108,6 @@ SALLY 提供两种使用形态，**本仓库开源的是私有部署版**：
 
 - **多人同屏**：基于 OnlyOffice 实时协同，多人编辑同一份在线文档，无需拷贝合并；
 - **AI 虚拟协作者**：在文档专属会话里 `@AI` 下指令，改动实时同步给所有人；
-- **并行改稿不冲突**：服务端用**范围锁**仲裁（Word 按段落、Excel 按单元格区域、PPT 按页）。改不重叠的范围可并行，重叠自动排队；
 - **AI 不会覆盖人工改动**：只要有编辑者在线，Agent 的离线批量改写会被阻止；
 - **每份文档自带会话**：边聊边改边指挥 AI，消息多端同步，评审过程有据可查；
 - **安全分享**：外链打开是只读预览；访客**申请、所有者批准**后才能编辑，且只能看到该文档的会话，权限可随时收回；
@@ -241,7 +240,7 @@ flowchart TB
     end
 
     subgraph Backend["开源后端（本仓库）"]
-        B2["enterprise-chat（Fastify + PostgreSQL）<br/>agent-loop · 协同锁 · 文档会话<br/>管理后台 /admin · 审计 · Shell 沙箱"]
+        B2["enterprise-chat（Fastify + PostgreSQL）<br/>agent-loop · 文档会话<br/>管理后台 /admin · 审计 · Shell 沙箱"]
         B3["desk-chat 内置本地服务（Fastify + SQLite）<br/>桌面客户端本地模式，可切换云端"]
     end
 
@@ -263,7 +262,7 @@ flowchart TB
 
 - **docType 四件套约定**：每个文档类型对应 `apps/<docType>`（渲染入口）+ `plugins/<docType>`（Agent）+ `tools/<docType>`（工具）+ `_share/api/<docType>.ts`（平台契约实现），新增平台四者配套即可；
 - **接口契约驱动**：核心包只依赖 `types/api/*` 接口，各平台通过 Webpack alias 注入自己的实现，核心代码零平台分支；
-- **协同服务端仲裁**：presence 状态机、范围锁、文档会话广播都在企业服务端，客户端只上报与消费。
+- **协同服务端仲裁**：presence 状态机、文档会话广播都在企业服务端，客户端只上报与消费。
 
 ## 📁 仓库结构
 
@@ -347,7 +346,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 **规模扩展与生产就绪**
 
-- [ ] 协同链路 Redis 化：presence / 文档 SSE / 范围锁 / OnlyOffice file token 迁移至 Redis（agent-loop 的 Redis Run Bus 已落地，`REDIS_URL` 为空时自动降级单实例）——补齐后支持完整多实例水平扩展
+- [ ] 协同链路 Redis 化：presence / 文档 SSE / OnlyOffice file token 迁移至 Redis（agent-loop 的 Redis Run Bus 已落地，`REDIS_URL` 为空时自动降级单实例）——补齐后支持完整多实例水平扩展
 - [ ] 用量与成本治理：基于已有 `usage_logs`（用户 / 模型 / Agent / token / 延迟）提供成本报表、配额管理与超额告警
 
 **文档资产可信**
@@ -356,6 +355,7 @@ DEPLOY_SERVER_ONLY=1 npm run deploy:enter-docker      # 仅更新 server/dist �
 
 **协作与企业集成**
 
+- [ ] 协同范围锁：人和 AI 并行改稿的冲突仲裁（Word 按段落、Excel 按单元格区域、PPT 按页），不重叠范围并行、重叠自动排队
 - [ ] IM 通知渠道：钉钉 / 企业微信 / 飞书 / Slack webhook（站内信与邮件渠道已上线，通知分发器已预留插件式渠道架构，新增渠道零 schema 改动）
 - [ ] SSO / 目录集成：OIDC / OAuth2 / LDAP，对接企业统一账号体系
 

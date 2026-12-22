@@ -30,18 +30,21 @@ class GptServiceMock implements IGptService {
         return result;
     };
     chat: (chatBody: IChatBody, callback?: (done: boolean, result: IChatResult, stop: () => void) => void) => Promise<IChatResult> = async (chatBody: IChatBody, callback) => {
-        // finish_reason === 'length' 时自动续传剩余内容。
-        // 守卫：仅纯文本截断续传(tool_calls 的 arguments 断裂无法可靠拼接，
-        // 保持返回 length，由上层解析失败后自愈)；最多续传 2 次；
-        // auto_continue_on_length === false 时关闭。
+        // Auto-continue remaining content when finish_reason === 'length'.
+        // Guard: only for plain-text truncation continuation (broken tool_calls
+        // arguments cannot be reliably stitched, so keep returning 'length'
+        // and let the upper layer self-heal after a parse failure); at most
+        // 2 continuation rounds; disabled when auto_continue_on_length === false.
         const MAX_CONTINUE = 2;
         const CONTINUE_PROMPT = 'Continue exactly from where the previous output stopped. Do not repeat any content already produced.';
         if (chatBody.auto_continue_on_length === false) {
             return await this.doChat(chatBody, callback);
         }
-        // merged view：所有 pass 的回调都写入同一个累积结果，中间 pass 的
-        // done 被抑制(否则插件每轮 finalize 气泡会产生新消息)，循环结束后
-        // 由包装层统一发一次 done 收口，前端表现为同一个气泡持续追加。
+        // Merged view: all pass callbacks write into the same accumulated
+        // result, and intermediate done signals are suppressed (otherwise the
+        // plugin would finalize the bubble and produce a new message on each
+        // pass). After the loop, the wrapper emits a single final done so the
+        // frontend sees one bubble that keeps appending.
         let merged: any = null;
         let baseContent = '';
         let messages = chatBody.messages || [];
@@ -62,7 +65,8 @@ class GptServiceMock implements IGptService {
             if (res.images) merged.images = res.images;
             if (res.tool_calls && res.tool_calls.length) merged.tool_calls = res.tool_calls;
             if (res.finish_reason !== undefined) merged.finish_reason = res.finish_reason;
-            // 抑制中间 done：插件收到 done 会 finalize 当前气泡并重置
+            // Suppress intermediate done: the plugin finalizes and resets the
+            // current bubble as soon as it receives done
             return callback && callback(done && false, merged, stop);
         };
         let result: any;
@@ -80,7 +84,8 @@ class GptServiceMock implements IGptService {
                 }
                 if (i === MAX_CONTINUE) break;
                 let passContent = result.content || '';
-                // 简单重叠去重：续传片段开头若与已有内容末尾重复则裁掉
+                // Simple overlap dedup: trim the continuation if its start
+                // duplicates the tail of the existing content
                 const tail = baseContent.slice(-300);
                 for (let k = Math.min(passContent.length, tail.length); k > 0; k--) {
                     if (tail.endsWith(passContent.slice(0, k))) {
@@ -93,23 +98,27 @@ class GptServiceMock implements IGptService {
                 console.log('[llm][auto-continue] merged contentLen=', baseContent.length, ', requesting next chunk');
                 messages = [
                     ...messages,
-                    // 用去重后的 passContent 而非原始 result.content，避免模型
-                    // 沿重复的尾部继续输出造成二次重复
+                    // Use the deduped passContent instead of the raw
+                    // result.content, so the model does not continue from a
+                    // duplicated tail and repeat itself
                     { role: 'assistant', content: passContent || '' },
                     { role: 'user', content: CONTINUE_PROMPT }
                 ];
             }
         } catch (e) {
-            // 兜底：异常时也要让插件 finalize 气泡，避免卡在 processing
+            // Fallback: still let the plugin finalize the bubble on error so
+            // it does not stay stuck in processing
             console.error('[llm][auto-continue] error during continuation:', e);
             if (merged && callback) {
                 await callback(true, merged, lastStop);
             }
             throw e;
         }
-        // 统一最终收口：完整内容一次性交给插件 finalize 同一个气泡。
-        // merged.content 已是 baseContent + 最后一轮内容（wrappedCallback 持续累积），
-        // 不能回写 baseContent——它不含最后一轮（break 前未累加），回写会丢掉末段。
+        // Final flush: hand the complete content to the plugin in one shot so
+        // it finalizes the same bubble. merged.content is already baseContent
+        // + the last pass (accumulated continuously by wrappedCallback); do
+        // not write baseContent back into it — it lacks the last pass (not
+        // appended before break) and doing so would drop the final segment.
         if (merged && callback) {
             await callback(true, merged, lastStop);
         }
@@ -160,16 +169,20 @@ class GptServiceMock implements IGptService {
                     ...rest
                 }, proxyConfig, async (done, line, abort) => {
                     if (done) {
-                        // 流结束后若仍有未拼装成功的残留行，说明最后一段数据
-                        // （通常携带 finish_reason 和 tool_calls 收尾）被静默丢弃了
+                        // If an unparsed residual line remains after the
+                        // stream ends, the final chunk (usually carrying
+                        // finish_reason and the tool_calls tail) was silently
+                        // dropped
                         if (lastLine) {
                             console.warn('[llm] dropped unparseable tail line:', lastLine.slice(0, 200));
                         }
                         return callback(done, res, abort);
                     }
                     if (!line || line.includes('[DONE]')) {
-                        // SSE 事件间的空行与 [DONE] 不能回调：res.delta.content
-                        // 仍持有上一个 chunk，重发会导致下游把同一段内容重复插入
+                        // Never emit callbacks for blank lines between SSE
+                        // events or [DONE]: res.delta.content still holds the
+                        // previous chunk, and re-emitting it would make
+                        // downstream insert the same content twice
                         return;
                     }
                     const json: any = line.replace(/^data:/, '');
@@ -184,8 +197,9 @@ class GptServiceMock implements IGptService {
                     // lines.push(json)
                     if (data.choices && data.choices.length > 0) {
                         const choice = data.choices[0]
-                        // 记录结束原因（length=截断 / tool_calls / stop），
-                        // 用于诊断 tool_call arguments 被截断等问题
+                        // Record the finish reason (length=truncated /
+                        // tool_calls / stop) to help diagnose issues such as
+                        // truncated tool_call arguments
                         if (choice.finish_reason) {
                             console.log('[llm] finish_reason:', choice.finish_reason, 'model:', data.model);
                             res.finish_reason = choice.finish_reason;

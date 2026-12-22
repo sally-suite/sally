@@ -125,6 +125,8 @@ export function normalizeProjectRelativePath(href: string): string | null {
     if (!path || path.startsWith('#') || path.startsWith('//')) return null;
     if (URL_SCHEME_RE.test(path)) return null;
     if (path.startsWith('wiki/')) return null;
+    // Doc-internal anchors, not file paths: `@stable-id`, `§ref`, `T1-R2-C3`, `!Sheet!A1`.
+    if (/^@[\w-]+$/.test(path) || path.startsWith('§') || path.startsWith('!') || /^T\d+/.test(path)) return null;
     if (path.startsWith('file/')) path = path.slice('file/'.length);
     path = path.replace(/^\/+/, '').replace(/^\.\//, '');
     if (!path || path.includes('..')) return null;

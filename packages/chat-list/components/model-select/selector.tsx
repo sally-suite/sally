@@ -112,7 +112,6 @@ const ModelSelector = ({ type = 'chat', className = '', defaultModel = '' }: { t
                 mlist = await api.getProviderModels({ provider: 'sally' });
                 modelListCache = mlist;
             }
-            // let mlist = (type == 'chat' ? MODEL_LIST : VISION_MODEL_LIST);
             if (plugin.models && plugin.models.length > 0) {
                 mlist = mlist.filter((p: any) => plugin.models.includes(p.id));
             } else {

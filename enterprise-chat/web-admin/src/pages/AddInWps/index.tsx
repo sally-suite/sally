@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Copy, Check, Apple, Monitor } from 'lucide-react';
+import { Copy, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import macCmdTemplate from './mac-cmd.txt?raw';
 import winCmdTemplate from './win-cmd.txt?raw';
 import { getConfig } from '@/api/admin';
+import { copyText } from '@/utils/clipboard';
 
 // Fallback display name used when the admin has not configured site_name yet.
 // Must match routes/site.ts DEFAULTS on the server.
@@ -16,8 +17,9 @@ const DEFAULT_SITE_NAME = 'Sally Suite';
 const CopyableCode = ({ code }: { code: string }) => {
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
-    navigator.clipboard.writeText(code);
-    setCopied(true);
+    copyText(code)
+      .then(() => setCopied(true))
+      .catch(() => setCopied(false));
     setTimeout(() => setCopied(false), 2000);
   };
   return (
@@ -57,82 +59,8 @@ function Wps2020Tab({
   const winRunHint = t('wps.winRunHint');
   const restartWpsTip = t('wps.restartTip', { plugin_name: pluginName });
 
-  const downloadScript = (platform: 'macos' | 'windows') => {
-    const code = platform === 'macos' ? macCommand : winCommand;
-    const filename =
-      platform === 'macos' ? 'install-wps-macos.sh' : 'install-wps-windows.bat';
-    const header =
-      platform === 'macos' ? '#!/bin/bash\nset -e\n\n' : '@echo off\nchcp 65001 > nul\n\n';
-    const footer =
-      platform === 'macos' ? `\n\necho "${t('wps.doneMsg')}"\n` : '\npause\n';
-
-    const content = header + code + footer;
-
-    const blob = new Blob([content], { type: 'text/plain' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-  };
-
   return (
     <div className="flex flex-col space-y-8">
-      {/* Download Script Section */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-        <h2 className="text-xl font-semibold text-blue-800 mb-2">{'\u{1F680}'} {t('wps.dlSection')}</h2>
-        <p className="text-blue-600 text-sm mb-4">
-          {t('wps.dlDesc')}
-        </p>
-        <div className="space-y-2 mb-4">
-          <Label htmlFor="wps-server-host">{t('serverHost')}</Label>
-          <Input
-            id="wps-server-host"
-            placeholder={t('wps.serverHostPh')}
-            value={hostname}
-            onChange={(e) => onHostnameChange(e.target.value)}
-            className="max-w-md"
-          />
-          <p className="text-xs text-blue-500">
-            {t('wps.writeHint')}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            onClick={() => downloadScript('macos')}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            <Apple className="mr-2 h-4 w-4" />
-            {t('wps.dlMac')}
-          </Button>
-          <Button
-            onClick={() => downloadScript('windows')}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-          >
-            <Monitor className="mr-2 h-4 w-4" />
-            {t('wps.dlWin')}
-          </Button>
-        </div>
-        <div className="mt-4 text-sm text-blue-600 space-y-1">
-          <p>
-            • {t('wps.macTip')}{' '}
-            <code className="font-mono bg-blue-100 px-1.5 py-0.5 rounded">
-              bash install-wps-macos.sh
-            </code>
-          </p>
-          <p>
-            • {t('wps.winTip')}{' '}
-            <code className="font-mono bg-blue-100 px-1.5 py-0.5 rounded">
-              install-wps-windows.bat
-            </code>{' '}
-            {t('wps.winTipTail')}
-          </p>
-        </div>
-      </div>
-
       <Card className="shadow-sm">
         <CardHeader>
           <CardTitle className="text-xl">{t('wps.onlineTitle')}</CardTitle>

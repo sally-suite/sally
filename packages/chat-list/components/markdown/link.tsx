@@ -16,6 +16,7 @@ import {
 
 export default function Link(props: any = {}) {
     const { href, children, ...rest } = props;
+    
     const docType = chatActions.docType;
     const removeDataContextItemByType = chatActions.removeDataContextItemByType;
     const currentProject = chatActions.currentProject;
@@ -98,7 +99,6 @@ export default function Link(props: any = {}) {
             </a>
         );
     }
-
     if (projectRelativePath) {
         const onClick = (e: React.MouseEvent) => {
             e.preventDefault();
@@ -110,7 +110,7 @@ export default function Link(props: any = {}) {
             </a>
         );
     }
-
+   
     if (isAnchor || isCellRef) {
         const onClick = async (e: React.MouseEvent) => {
             e.stopPropagation();

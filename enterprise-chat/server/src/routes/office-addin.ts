@@ -449,6 +449,91 @@ function getHttpPort(): string {
   return process.env.PORT || '5893';
 }
 
+/**
+ * Resolve the https runtime base for embed-in-manifest/script addresses.
+ * Priority: DOMAIN_NAME env (https) → request Host upgraded to https → https://localhost
+ */
+function resolveHttpsBase(request: { headers: { host?: string } }): string {
+  const domainName = (process.env.DOMAIN_NAME || '').trim().replace(/\/+$/, '');
+  if (domainName.toLowerCase().startsWith('https://')) {
+    return domainName;
+  }
+  const hostHeader = (request.headers.host || '').split(',')[0].trim();
+  const host = hostHeader.replace(/:\d+$/, '') || 'localhost';
+  return `https://${host}`;
+}
+
+/** Read an addin-scripts template the same way the manifest route probes candidates */
+function readAddinScriptTemplate(fileName: string): string {
+  const candidates = [
+    path.resolve(__dirname, '../public/addin-scripts', fileName),
+    path.resolve(__dirname, '../../public/addin-scripts', fileName),
+    path.resolve(process.cwd(), 'public/addin-scripts', fileName),
+  ];
+  const templatePath = candidates.find((p) => existsSync(p)) ?? candidates[0];
+  return readFileSync(templatePath, 'utf-8');
+}
+
+/**
+ * Strip characters that could break out of the quoted shell/PowerShell strings
+ * the sanitized value is embedded into.
+ */
+function sanitizeScriptParam(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/["'`$\\\r\n]/g, '').trim();
+}
+
+/** Accept only well-formed http(s) URLs for script-embedded addresses. */
+function sanitizeScriptUrl(raw: unknown): string {
+  const v = sanitizeScriptParam(raw);
+  return /^https?:\/\//i.test(v) ? v : '';
+}
+
+/**
+ * Pick the script language: explicit ?lang= first, then the request's
+ * Accept-Language header; defaults to English.
+ */
+function resolveScriptLang(request: any): 'zh' | 'en' {
+  const q = sanitizeScriptParam((request.query || {}).lang).toLowerCase();
+  if (q.startsWith('zh')) return 'zh';
+  if (q.startsWith('en')) return 'en';
+  const accept = String(request.headers['accept-language'] || '').toLowerCase();
+  return accept
+    .split(',')
+    .some((part) => part.trim().startsWith('zh'))
+    ? 'zh'
+    : 'en';
+}
+
+/**
+ * Resolve name/manifest/base for the install-script routes:
+ * query params first, then server-derived defaults from the request host.
+ */
+async function resolveInstallScriptParams(request: any): Promise<{
+  addinName: string;
+  manifestUrl: string;
+  httpsBase: string;
+}> {
+  const query = (request.query || {}) as Record<string, string>;
+
+  let addinName = sanitizeScriptParam(query.name);
+  if (!addinName) {
+    try {
+      const row = await Config.findOne({ where: { name: 'site_name' } });
+      addinName = row?.value?.trim() || 'SallySuite';
+    } catch {
+      addinName = 'SallySuite';
+    }
+  }
+
+  const hostHeader = (request.headers.host || '').split(',')[0].trim() || 'localhost';
+  const manifestUrl =
+    sanitizeScriptUrl(query.manifest) || `http://${hostHeader}/api/manifest/office-addin.xml`;
+  const httpsBase = sanitizeScriptUrl(query.base) || resolveHttpsBase(request);
+
+  return { addinName, manifestUrl, httpsBase };
+}
+
 // ─────────────────────────────────────────────
 // Routes
 // ─────────────────────────────────────────────
@@ -457,19 +542,8 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
   // GET /manifest/office-addin.xml — serve manifest with {hostname} replaced
   fastify.get('/manifest/office-addin.xml', async (request, reply) => {
     // Office add-ins REQUIRE https, so the manifest must always embed https
-    // runtime URLs (the download channel itself may stay http). Priority:
-    //   1. DOMAIN_NAME env when it is an https URL (enterprise-configured domain)
-    //   2. the request Host header (hostname only) upgraded to https
-    //   3. fallback to https://localhost
-    const domainName = (process.env.DOMAIN_NAME || '').trim().replace(/\/+$/, '');
-    let hostname: string;
-    if (domainName.toLowerCase().startsWith('https://')) {
-      hostname = domainName;
-    } else {
-      const hostHeader = (request.headers.host || '').split(',')[0].trim();
-      const host = hostHeader.replace(/:\d+$/, '') || 'localhost';
-      hostname = `https://${host}`;
-    }
+    // runtime URLs (the download channel itself may stay http).
+    const hostname = resolveHttpsBase(request);
 
     // `__dirname` differs between dev (src/routes), the esbuild bundle
     // (dist/bundle.js) and a tsc build (dist/routes), so probe candidates
@@ -498,6 +572,30 @@ export async function officeAddinRoutes(fastify: FastifyInstance) {
     content = content.replace(/\{site_name\}/g, siteName);
 
     reply.type('application/xml').send(content);
+  });
+
+  // GET /api/office-addin/install-script/macos.sh — generated one-liner install script.
+  // Query params (?lang=&name=&manifest=&base=) override defaults derived from
+  // the request; a shell one-liner (curl | sudo bash) fetches this without any auth.
+  fastify.get('/office-addin/install-script/macos.sh', async (request, reply) => {
+    const { addinName, manifestUrl, httpsBase } = await resolveInstallScriptParams(request);
+    const lang = resolveScriptLang(request);
+    const content = readAddinScriptTemplate(`install-office-macos.${lang}.sh`)
+      .replace(/__ADDIN_NAME__/g, addinName)
+      .replace(/__MANIFEST_URL__/g, manifestUrl)
+      .replace(/__HTTPS_BASE__/g, httpsBase);
+    reply.type('text/x-shellscript; charset=utf-8').send(content);
+  });
+
+  // GET /api/office-addin/install-script/windows.ps1 — same, for irm | iex
+  fastify.get('/office-addin/install-script/windows.ps1', async (request, reply) => {
+    const { addinName, manifestUrl, httpsBase } = await resolveInstallScriptParams(request);
+    const lang = resolveScriptLang(request);
+    const content = readAddinScriptTemplate(`install-office-windows.${lang}.ps1`)
+      .replace(/__ADDIN_NAME__/g, addinName)
+      .replace(/__MANIFEST_URL__/g, manifestUrl)
+      .replace(/__HTTPS_BASE__/g, httpsBase);
+    reply.type('text/plain; charset=utf-8').send(content);
   });
 
   // POST /api/office-addin/install

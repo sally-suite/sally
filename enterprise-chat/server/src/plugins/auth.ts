@@ -42,6 +42,10 @@ const PUBLIC_API_PREFIXES = [
   // OnlyOffice Document Server fetches files and posts callbacks without user JWT.
   '/api/onlyoffice/file/',
   '/api/onlyoffice/callback',
+  // Office add-in manifest is fetched by install scripts / Office itself without a JWT.
+  '/api/manifest/',
+  // Generated one-liner install scripts (curl | sudo bash / irm | iex) have no JWT.
+  '/api/office-addin/install-script',
   // Relay 目录打包预览（docs 8.3 / 14.2 A#7）：子资源由浏览器发起，凭证只能落在
   // URL 路径里（?token= 不参与相对解析），故此处放行、由路由自行校验路径中的 JWT。
   '/api/relay/bp/',

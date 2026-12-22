@@ -179,6 +179,7 @@ export default React.memo(function Markdown(props: IMarkdownProps) {
                 if (isImageLink(url)) {
                   return <Image src={url} />;
                 }
+                console.log('link props', props);
                 return <Link target='_blank' {...props}></Link>;
               },
               img: ({ node, ...props }: any) => {

@@ -2,9 +2,8 @@
 # Office Web Add-in 安装脚本 - Windows
 # 功能：下载并注册 manifest 到 Office 受信任目录
 #
-# 用法（需管理员权限）：
-#   .\install-addin-windows.ps1
-#   .\install-addin-windows.ps1 -AddinName "我的插件"
+# 一键执行（需管理员权限的 PowerShell）：
+#   irm '<脚本地址>' | iex
 # ============================================================
 
 param(

@@ -1,14 +1,16 @@
 /**
- * 接口url
- * login ---- 业务调用的具体的请求方法名
- * GET ---- 传递给axios的method
- * /auth/login  ----- 接口url
- * method和url中间强制空格一个，在http中会统一解析
+ * API url
+ * login ---- the method name invoked by business code
+ * GET ---- the method passed to axios
+ * /auth/login  ----- the API url
+ * Exactly one space is required between method and url; it is parsed
+ * uniformly at HTTP time
  *
- * 支持在url中定义动态参数，然后在业务中根据实际场景给请求方法传递参数，赋值给动态参数
+ * Dynamic params can be defined in the url, then business code passes
+ * arguments to the request method to fill them in as needed
  * eg  /auth/:userId/login
- *     userId为动态参数
- *     参数赋值： login({userId: 1})
+ *     userId is a dynamic param
+ *     call: login({userId: 1})
  */
 const api = {
   login: 'POST /auth/login', //token

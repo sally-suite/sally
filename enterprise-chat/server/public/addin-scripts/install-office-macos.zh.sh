@@ -3,9 +3,8 @@
 # Office Web Add-in 安装脚本 - macOS
 # 功能：下载并注册 manifest 到 Office 受信任目录
 #
-# 用法（需要 sudo）：
-#   sudo bash install-addin-macos.sh
-#   sudo bash install-addin-macos.sh "MyAddinName"
+# 一键执行（需要 sudo）：
+#   curl -fsSL '<脚本地址>' | sudo bash
 # ============================================================
 
 set -euo pipefail
@@ -24,6 +23,12 @@ fail()   { echo -e "${RED}[失败] $*${NC}"; exit 1; }
 # ── 权限检查 ──────────────────────────────────────────────────────────────────
 if [ "$EUID" -ne 0 ]; then
     fail "请使用 sudo 运行此脚本:\n  sudo bash $0"
+fi
+
+# ── 解析真实用户的 HOME（sudo 下 $HOME 指向 /var/root，需还原）────────────────
+REAL_HOME="$HOME"
+if [ -n "${SUDO_USER:-}" ]; then
+    REAL_HOME=$(eval echo "~${SUDO_USER}")
 fi
 
 echo ""
@@ -57,15 +62,15 @@ INSTALLED_COUNT=0
 
 # macOS Office 各 app 的 wef 目录
 declare -a APP_DIRS=(
-    "$HOME/Library/Containers/com.microsoft.Word/Data/Documents/wef"
-    "$HOME/Library/Containers/com.microsoft.Excel/Data/Documents/wef"
-    "$HOME/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef"
-    "$HOME/Library/Containers/com.microsoft.Outlook/Data/Documents/wef"
+    "$REAL_HOME/Library/Containers/com.microsoft.Word/Data/Documents/wef"
+    "$REAL_HOME/Library/Containers/com.microsoft.Excel/Data/Documents/wef"
+    "$REAL_HOME/Library/Containers/com.microsoft.Powerpoint/Data/Documents/wef"
+    "$REAL_HOME/Library/Containers/com.microsoft.Outlook/Data/Documents/wef"
 )
 
 # 兼容 Office 2016 旧路径
-LEGACY_DIR="$HOME/Library/Group Containers/UBF8T346G9.Office/User Content/Web Add-Ins"
-if [ -d "$HOME/Library/Group Containers/UBF8T346G9.Office" ]; then
+LEGACY_DIR="$REAL_HOME/Library/Group Containers/UBF8T346G9.Office/User Content/Web Add-Ins"
+if [ -d "$REAL_HOME/Library/Group Containers/UBF8T346G9.Office" ]; then
     APP_DIRS+=("$LEGACY_DIR")
 fi
 

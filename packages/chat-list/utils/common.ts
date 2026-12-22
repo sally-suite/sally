@@ -891,7 +891,6 @@ export function openUrl(url: string) {
     }
     try {
         const hasWordOfficeHost = !!(window as any)?.chrome?.webview?.hostObjects?.sync?.word as any;
-        console.log('hasWordOfficeHost', hasWordOfficeHost);
         if (hasWordOfficeHost) {
             const host = (window as any).chrome?.webview?.hostObjects?.sync?.word;
             host.openUrl(url);
