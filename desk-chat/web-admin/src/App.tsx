@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { applySavedPrimaryColor } from './lib/theme';
+import { applySavedPrimaryColor, initThemeMode } from './lib/theme';
 import AdminLayout from './layouts/AdminLayout';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -15,11 +15,13 @@ const Tools = lazy(() => import('./pages/Tools'));
 const AddInOffice = lazy(() => import('./pages/AddInOffice'));
 const AddInWps = lazy(() => import('./pages/AddInWps'));
 const AddInOnlyOffice = lazy(() => import('./pages/AddInOnlyOffice'));
+const AgentSettings = lazy(() => import('./pages/AgentSettings'));
 
 export default function App() {
   const { t } = useTranslation('common');
-  // 应用管理后台配置的主题色。
+  // 初始化主题模式（与聊天端共享 localStorage），再应用管理后台配置的品牌色。
   useEffect(() => {
+    initThemeMode();
     applySavedPrimaryColor();
   }, []);
   return (
@@ -43,6 +45,7 @@ export default function App() {
           <Route path="/add-in-office" element={<AddInOffice />} />
           <Route path="/add-in-wps" element={<AddInWps />} />
           <Route path="/add-in-onlyoffice" element={<AddInOnlyOffice />} />
+          <Route path="/agent-settings" element={<AgentSettings />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

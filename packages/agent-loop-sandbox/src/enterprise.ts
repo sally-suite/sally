@@ -70,12 +70,24 @@ export function resolveStrictProjectPath(
   return resolved;
 }
 
+/** Normalized extra roots for the sandbox interface (absolute, resolved, deduped). */
+function extraRootsOf(options?: StrictProjectPathOptions): string[] {
+  const seen = new Set<string>();
+  for (const r of options?.extraRoots ?? []) {
+    if (typeof r === 'string' && path.isAbsolute(r)) seen.add(path.resolve(r));
+  }
+  return [...seen];
+}
+
 export function createEnterprisePathSandbox(projectRoot: string, options?: StrictProjectPathOptions): PathSandbox {
   const root = path.resolve(projectRoot);
   return {
     workspaceRoot: root,
     getProjectRoot: () => root,
     getShellCwd: () => root,
+    // Enterprise's writable roots are exactly the configured extraRoots
+    // (project confinement + shared stores like SKILLS_DIR).
+    getExtraWritableRoots: () => extraRootsOf(options),
     resolvePath(requestPath: string, _callOptions?: ResolvePathOptions): string {
       // Enterprise semantics confine ALL paths to the project root plus the
       // configured extraRoots — every allowed location is read/write (writes

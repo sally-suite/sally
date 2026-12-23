@@ -17,6 +17,8 @@ export interface PathSandbox {
   readonly workspaceRoot: string;
   getProjectRoot(): string | null;
   getShellCwd(): string;
+  /** Extra writable roots configured for this run (desk: config.json extraWritableDirs; enterprise: extraRoots). */
+  getExtraWritableRoots(): string[];
   /** Resolve a user/model-supplied path to an absolute filesystem path. */
   resolvePath(requestPath: string, options?: ResolvePathOptions): string;
 }

@@ -1,9 +1,10 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { useEffect, useState, type CSSProperties } from 'react';
-import { ArrowLeft, ChevronDown } from 'lucide-react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { ArrowLeft, ChevronDown, Monitor, Moon, Sun } from 'lucide-react';
 import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { getStoredThemeMode, nextThemeMode, setThemeMode, type ThemeMode } from '@/lib/theme';
 import { navItems, isNavGroup } from './nav';
 import { SUPPORTED_LANGS } from '@/locales/i18n';
 
@@ -26,6 +27,25 @@ const appRegion = (region: 'drag' | 'no-drag') => ({ WebkitAppRegion: region }) 
 export default function AdminLayout() {
   const { t, i18n } = useTranslation(['layout', 'nav']);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ plugins: true });
+  // 主题模式与聊天端共用同一个 localStorage key（vite-ui-theme）
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(getStoredThemeMode);
+
+  const cycleTheme = () => {
+    const next = nextThemeMode(themeMode);
+    setThemeMode(next);
+    setThemeModeState(next);
+  };
+
+  const themeIcon: Record<ThemeMode, ReactNode> = {
+    light: <Sun className="h-4 w-4" />,
+    dark: <Moon className="h-4 w-4" />,
+    system: <Monitor className="h-4 w-4" />,
+  };
+  const themeLabelKey: Record<ThemeMode, string> = {
+    light: 'layout:themeLight',
+    dark: 'layout:themeDark',
+    system: 'layout:themeSystem',
+  };
 
   const toggleGroup = (id: string) =>
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -123,7 +143,15 @@ export default function AdminLayout() {
             <ArrowLeft className="h-4 w-4" />
             {t('layout:backToChat')}
           </button>
-          <div style={appRegion('no-drag')}>
+          <div className="flex items-center gap-2" style={appRegion('no-drag')}>
+            <button
+              type="button"
+              onClick={cycleTheme}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              title={`${t('layout:theme')} · ${t(themeLabelKey[themeMode])}`}
+            >
+              {themeIcon[themeMode]}
+            </button>
             <Select value={i18n.language} onValueChange={(lng) => i18n.changeLanguage(lng)}>
               <SelectTrigger className="h-8 w-[130px] gap-1 text-sm">
                 <Languages className="h-4 w-4 shrink-0" />

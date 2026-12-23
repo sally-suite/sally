@@ -43,6 +43,15 @@ export function getProjectRoot(): string | null {
   }
 }
 
+/** Extra writable roots for the current run (config.json extraWritableDirs); [] outside a run. */
+export function getExtraWritableRoots(): string[] {
+  try {
+    return getAgentPathSandbox().getExtraWritableRoots();
+  } catch {
+    return [];
+  }
+}
+
 /** Default working directory for shell commands: project dir when set, else the workspace root. */
 export function getShellCwd(): string {
   try {

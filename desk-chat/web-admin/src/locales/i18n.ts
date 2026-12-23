@@ -5,7 +5,9 @@ import { resources } from './language';
 
 export const SUPPORTED_LANGS = ['zh-CN', 'en-US'] as const;
 export const DEFAULT_LANG = 'zh-CN';
-const LANG_STORAGE_KEY = 'web-admin-lang';
+// 与聊天端（packages/chat-list/locales/i18n.ts）共用同一个 localStorage key，
+// 保证 Electron 主窗口内 / ↔ /admin 整页跳转时语言不跳变。
+const LANG_STORAGE_KEY = 'lang';
 
 i18n
   .use(LanguageDetector)

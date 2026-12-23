@@ -84,3 +84,57 @@ export const PRESET_PRIMARY_COLORS = [
   '#f59e0b',
   '#ef4444',
 ];
+
+// ---------------------------------------------------------------------------
+// 主题模式（light / dark / system）。与聊天端 ThemeProvider 共用同一个
+// localStorage key（vite-ui-theme），保证 Electron 主窗口内整页跳转到 /admin
+// 时明暗状态不跳变。
+// ---------------------------------------------------------------------------
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export const THEME_STORAGE_KEY = 'vite-ui-theme';
+
+function isThemeMode(value: string | null): value is ThemeMode {
+  return value === 'light' || value === 'dark' || value === 'system';
+}
+
+export function getStoredThemeMode(): ThemeMode {
+  const value = typeof window !== 'undefined' ? localStorage.getItem(THEME_STORAGE_KEY) : null;
+  return isThemeMode(value) ? value : 'system';
+}
+
+/** Apply the resolved mode as a `dark` / `light` class on <html>. */
+export function applyThemeMode(mode: ThemeMode) {
+  const root = document.documentElement;
+  const prefersDark =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = mode === 'dark' || (mode === 'system' && prefersDark);
+  root.classList.toggle('dark', dark);
+  root.classList.toggle('light', !dark);
+}
+
+export function setThemeMode(mode: ThemeMode) {
+  localStorage.setItem(THEME_STORAGE_KEY, mode);
+  applyThemeMode(mode);
+}
+
+const THEME_ORDER: ThemeMode[] = ['light', 'dark', 'system'];
+
+export function nextThemeMode(mode: ThemeMode): ThemeMode {
+  return THEME_ORDER[(THEME_ORDER.indexOf(mode) + 1) % THEME_ORDER.length];
+}
+
+let systemListenerBound = false;
+
+/** Bootstrap on app mount: resolve stored mode and follow OS changes. */
+export function initThemeMode() {
+  applyThemeMode(getStoredThemeMode());
+  if (systemListenerBound || typeof window === 'undefined') return;
+  systemListenerBound = true;
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    applyThemeMode(getStoredThemeMode());
+  });
+}

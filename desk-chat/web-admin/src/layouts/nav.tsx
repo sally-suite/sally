@@ -1,5 +1,5 @@
 import React from 'react';
-import { LayoutDashboard, BarChart3, Cpu, Image, Plug, Sparkles, Wrench, ScrollText, Puzzle, FileSpreadsheet, FileText, FileCode } from 'lucide-react';
+import { LayoutDashboard, BarChart3, Cpu, Image, Plug, Sparkles, Wrench, ScrollText, Puzzle, FileSpreadsheet, FileText, FileCode, Settings2 } from 'lucide-react';
 
 
 export interface NavItem {
@@ -45,5 +45,6 @@ export const navItems: NavEntry[] = [
       { id: 'add-in-onlyoffice', labelKey: 'add-in-onlyoffice', icon: <FileCode className="h-4 w-4" />, path: '/add-in-onlyoffice' },
     ],
   },
+  { id: 'agent-settings', labelKey: 'agent-settings', icon: <Settings2 className="h-4 w-4" />, path: '/agent-settings' },
 ];
 

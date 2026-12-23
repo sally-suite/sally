@@ -35,6 +35,7 @@ import {
 import { streamLlm } from './llm';
 import { appendTraceEvent, peekLastTurn } from './trace';
 import { recordUsage } from '../../service/usage';
+import { readExtraWritableDirs } from '../../service/local-config';
 import { recordErrorLog } from '../../service/error-log';
 // Side-effect import: registers the built-in tools into the registry.
 import './tools';
@@ -347,6 +348,9 @@ export class AgentLoop {
       paths: createDeskPathSandbox({
         workspaceRoot: SALLY_ROOT,
         projectRoot: body.projectRoot ?? null,
+        // User-configured extra writable roots (~/.Sally/config.json), read
+        // per run so config edits take effect on the next run.
+        extraWritableRoots: await readExtraWritableDirs(),
         existsSync: (p) => fsSync.existsSync(p),
       }),
       model: { provider: body.provider, model },

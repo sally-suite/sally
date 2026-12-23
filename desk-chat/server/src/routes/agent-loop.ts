@@ -14,6 +14,7 @@ import { settleFrontendRequest } from '../services/agent-loop/pending';
 import { listRuns, readTrace } from '../services/agent-loop/trace';
 import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
 import type { AgentEvent, AgentRespondBody, AgentRunBody } from '../services/agent-loop/types';
+import { resolveDefaultMaxSteps } from '../service/local-config';
 import { resolveProjectRoot } from '../utils/project-root';
 
 export async function agentLoopRoutes(fastify: FastifyInstance) {
@@ -38,6 +39,13 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
       } catch (err: any) {
         console.warn(`[agent-loop] project root resolution failed for project ${body.projectId}: ${err?.message ?? err}`);
       }
+    }
+
+    // Default step budget when the client omits maxSteps: resolved per run
+    // from ~/.Sally/config.json (user-editable) > env > built-in default.
+    // Resolving here (not in the loop) keeps the start log below accurate.
+    if (body.maxSteps == null) {
+      body.maxSteps = await resolveDefaultMaxSteps(DEFAULT_MAX_STEPS);
     }
 
     // 每用户并发 run 上限（默认不限制，见 getMaxRunsPerUser）。同一会话的

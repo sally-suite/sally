@@ -304,9 +304,7 @@ export interface AgentRespondBody {
   kind?: 'tool-result' | 'approval';
 }
 
-/** Built-in default; AGENT_LOOP_MAX_STEPS overrides it (desktop escape hatch —
- * the client is trusted and there is no admin console to configure this). */
-export const DEFAULT_MAX_STEPS = (() => {
-  const raw = Number(process.env.AGENT_LOOP_MAX_STEPS);
-  return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 50;
-})();
+/** Built-in floor for the per-run step cap. The effective default when the
+ * client omits maxSteps is resolved per run (service/local-config.ts):
+ * ~/.Sally/config.json > AGENT_LOOP_MAX_STEPS env > this constant. */
+export const DEFAULT_MAX_STEPS = 50;

@@ -14,7 +14,7 @@ import fs from 'fs/promises';
 import os from 'os';
 import path from 'path';
 import { registerTool } from '../registry';
-import { getShellCwd, validatePathSafe, getProjectRoot, SALLY_ROOT } from './fs';
+import { getShellCwd, validatePathSafe, getProjectRoot, getExtraWritableRoots, SALLY_ROOT } from './fs';
 import { analyzeCommand, isRunApproved, rememberablePrefixes } from '../permissions';
 import { decodeBufferOutput, getEncodingEnv, PWSH_UTF8_PRELUDE } from '../../../utils/shell-encoding';
 import { confineCommand, ensureSandboxProbed, isSandboxAvailable, buildWin32AclSpawn, type Win32AclSpawn } from 'shell-sandbox';
@@ -250,14 +250,17 @@ Use this for file system operations (create/modify/delete files and directories)
       `${[...RC_SOURCES].filter(Boolean).map((f) => `[ -f ${f} ] && . ${f} 2>/dev/null;`).join(' ')} ${command}`;
 
     // Windows: kernel-confine via the DSH ACL runner — writes fenced to the
-    // writable roots (project directory + ~/.Sally workspace, the same union
-    // the JS-layer path fence enforces for file tools) + private temp. Null
-    // (package missing, SHELL_WIN_ACL=off, no existing root) → honest
-    // fallback to the plain path.
+    // writable roots (project directory + ~/.Sally workspace + user-configured
+    // extra dirs, the same union the JS-layer path fence enforces for file
+    // tools) + private temp. Null (package missing, SHELL_WIN_ACL=off, no
+    // existing root) → honest fallback to the plain path.
+    const extraRoots = getExtraWritableRoots();
     const win32Confined = isWindows
       ? buildWin32AclSpawn({
           command: loginCommand,
-          workspaces: [getProjectRoot(), SALLY_ROOT],
+          workspaces: [...new Set([getProjectRoot(), SALLY_ROOT, ...extraRoots])].filter(
+            (p): p is string => Boolean(p),
+          ),
           cwd,
           baseEnv: getEncodingEnv(),
         })
@@ -280,7 +283,9 @@ Use this for file system operations (create/modify/delete files and directories)
     if (!isWindows) {
       await ensureSandboxProbed();
       const confinement = confineCommand(loginCommand, {
-        writablePaths: [os.homedir(), '/tmp', '/opt/homebrew', '/usr/local', getProjectRoot()],
+        writablePaths: [
+          ...new Set([os.homedir(), '/tmp', '/opt/homebrew', '/usr/local', getProjectRoot(), ...extraRoots]),
+        ].filter((p): p is string => Boolean(p)),
       });
       if (confinement) {
         execCommand = confinement.command;

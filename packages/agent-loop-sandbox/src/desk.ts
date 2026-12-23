@@ -12,6 +12,8 @@ function isWithinRoot(resolved: string, root: string): boolean {
 export interface DeskPathSandboxOptions {
   workspaceRoot: string;
   projectRoot: string | null;
+  /** Extra writable roots (desk: user-configured ~/.Sally/config.json agent.extraWritableDirs). */
+  extraWritableRoots?: string[];
   /** Used to prefer project-relative paths when the file exists in the project. */
   existsSync?: (absolutePath: string) => boolean;
 }
@@ -20,24 +22,28 @@ export interface DeskPathSandboxOptions {
  * Desktop agent-loop path semantics: relative paths prefer the run's project
  * directory when set and the path exists there; otherwise ~/.Sally workspace.
  * WRITE FENCE: write-class resolutions (relative or absolute) must land within
- * the workspace root or the run's project directory — the project usually
- * lives outside the workspace, so the writable boundary is the union of the
- * two. Reads stay unrestricted (single-user desktop threat model; the kernel
- * ACL backend does not fence reads either — enforcement is honest).
- * Absolute read paths are resolved on the real filesystem (legacy desk
- * behavior).
+ * the workspace root, the run's project directory, or a user-configured extra
+ * writable root — the union of the three. Reads stay unrestricted (single-user
+ * desktop threat model; the kernel ACL backend does not fence reads either —
+ * enforcement is honest). Absolute read paths are resolved on the real
+ * filesystem (legacy desk behavior).
  */
 export function createDeskPathSandbox(opts: DeskPathSandboxOptions): PathSandbox {
   const { workspaceRoot, projectRoot, existsSync = () => false } = opts;
   const project = projectRoot && path.isAbsolute(projectRoot) ? path.resolve(projectRoot) : null;
+  const extras = (opts.extraWritableRoots ?? [])
+    .filter((r) => typeof r === 'string' && path.isAbsolute(r))
+    .map((r) => path.resolve(r));
   const isWritableRoot = (resolved: string): boolean =>
     isWithinRoot(resolved, path.resolve(workspaceRoot)) ||
-    (project !== null && isWithinRoot(resolved, project));
+    (project !== null && isWithinRoot(resolved, project)) ||
+    extras.some((root) => isWithinRoot(resolved, root));
 
   return {
     workspaceRoot,
     getProjectRoot: () => project,
     getShellCwd: () => project ?? workspaceRoot,
+    getExtraWritableRoots: () => extras,
     resolvePath(requestPath: string, options?: ResolvePathOptions): string {
       if (path.isAbsolute(requestPath)) {
         const resolved = path.resolve(requestPath);

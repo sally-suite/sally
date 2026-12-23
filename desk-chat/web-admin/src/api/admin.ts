@@ -228,3 +228,34 @@ export function fetchErrorLogOptions() {
   return request<ErrorLogOptions>('/api/admin/error-logs/options', { method: 'POST', body: {} });
 }
 
+// ── Agent settings（~/.Sally/config.json 的 UI 编辑器）─────────────
+export interface AgentSettings {
+  /** agent.maxSteps as stored in config.json; null when unset. */
+  maxSteps: number | null;
+  /** Effective default after the resolution chain (file > env > built-in). */
+  effectiveDefault: number;
+  /** Where effectiveDefault comes from. */
+  source: 'config' | 'env' | 'default';
+  /** Absolute path of the local config file on this machine. */
+  filePath: string;
+  /** Extra writable sandbox roots (agent.extraWritableDirs). */
+  extraWritableDirs: string[];
+}
+
+export function fetchAgentSettings() {
+  return request<AgentSettings>('/api/admin/agent-settings');
+}
+
+/** List subdirectories of a local path (home when omitted) for the dir picker. */
+export function browseDirs(path?: string) {
+  const query = path ? `?path=${encodeURIComponent(path)}` : '';
+  return request<{ current: string; parent: string | null; dirs: string[] }>(
+    `/api/admin/agent-settings/browse${query}`,
+  );
+}
+
+/** Partial update: only the fields present in the payload are written. */
+export function saveAgentSettings(patch: { maxSteps?: number | null; extraWritableDirs?: string[] }) {
+  return request<AgentSettings>('/api/admin/agent-settings', { method: 'POST', body: patch });
+}
+
