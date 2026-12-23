@@ -58,6 +58,8 @@ const COMPACT_KEEP_RECENT = 3;
 const COMPACT_OLD_CAP = 1000;
 /** How long an unanswered approval request waits before auto-rejecting. */
 const APPROVAL_TIMEOUT_MS = 120_000;
+/** When this many tool-call rounds remain, start appending tail budget reminders. */
+const STEP_BUDGET_WARN_AT = 5;
 const VALID_APPROVAL_DECISIONS: ApprovalDecision[] = ['allow-once', 'allow-always', 'allow-run', 'reject'];
 
 /** Project memory file at the project root (team-shared, injected into the prompt). */
@@ -233,6 +235,8 @@ export class AgentLoop {
   async run(body: AgentRunBody, signal: AbortSignal): Promise<void> {
     this.runBody = body;
     const maxSteps = body.maxSteps ?? DEFAULT_MAX_STEPS;
+    this.stepBudget = maxSteps;
+    this.lastBudgetWarnRemaining = 0;
     const model = body.model || DEFAULT_MODEL;
     // Per-run user context, handed to server tools (builtin MCP services use
     // it to resolve per-user configuration). userEmail is injected by the route.
@@ -362,6 +366,21 @@ export class AgentLoop {
           break;
         }
 
+        // Low-budget reminder: appended at the messages tail (never by
+        // rewriting the system prompt) so the cached prompt prefix survives.
+        const remaining = maxSteps - step;
+        if (remaining > 0 && remaining <= STEP_BUDGET_WARN_AT && remaining !== this.lastBudgetWarnRemaining) {
+          this.lastBudgetWarnRemaining = remaining;
+          const guidance = remaining <= 2
+            ? 'These are the final rounds. If the task cannot be fully completed, wrap up NOW: ' +
+              'finish the most valuable part and clearly summarize what was done and what remains.'
+            : 'Plan the remaining work to fit: batch independent tool calls into single rounds and avoid unnecessary steps.';
+          messages.push({
+            role: 'user',
+            content: `[Step budget] ${remaining} of ${maxSteps} rounds remaining. ${guidance}`,
+          });
+        }
+
         // Squeeze old tool outputs before the model call so a long run
         // cannot blow up the context window (trace keeps the full text).
         compactToolResults(messages);
@@ -480,6 +499,12 @@ export class AgentLoop {
   /** Project root of the current run (null when none could be resolved). */
   private projectRoot: string | null = null;
 
+  /** Total step budget of the current run (0 = unknown, omitted from the prompt). */
+  private stepBudget = 0;
+
+  /** Remaining count at which the last tail budget reminder was appended. */
+  private lastBudgetWarnRemaining = 0;
+
   /** Project skills directory of the current run (null without a project). */
   private projectSkillsDir: string | null = null;
 
@@ -498,6 +523,14 @@ export class AgentLoop {
     const registrySection = this.buildRegistrySection();
     if (registrySection) prompt += `\n\n${registrySection}`;
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
+    if (this.stepBudget > 0) {
+      prompt +=
+        `\n\n## Step Budget\n` +
+        `You have at most ${this.stepBudget} tool-call rounds (steps) for this task. ` +
+        'Be efficient: batch independent tool calls into a single round, avoid redundant reads, ' +
+        'and plan so the task finishes within the budget. When few rounds remain you will get ' +
+        'reminders in the conversation — treat them as a hard limit and wrap up in time.';
+    }
     return prompt;
   }
 

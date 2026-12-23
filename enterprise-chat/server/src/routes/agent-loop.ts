@@ -18,6 +18,26 @@ import { DEFAULT_MAX_STEPS } from '../services/agent-loop/types';
 import type { AgentEvent, AgentRespondBody, AgentRunBody } from '../services/agent-loop/types';
 import { resolveProjectRootForUser } from '../utils/sandbox';
 import { buildCorsHeaders } from '../utils/cors';
+import Config from '../models/config';
+
+/** Admin config key for the per-run step cap. */
+const AGENT_MAX_STEPS_CONFIG_KEY = 'agent_max_steps';
+
+/**
+ * Admin-configured per-run step cap (web-admin Config page, stored as a plain
+ * numeric string). Read straight from the Config model — one cheap query per
+ * run start — so admin changes take effect immediately (the admin config route
+ * writes via the raw model and does not invalidate the service-level cache).
+ */
+async function getAgentMaxStepsCap(): Promise<number> {
+  try {
+    const row = await Config.findOne({ where: { name: AGENT_MAX_STEPS_CONFIG_KEY } });
+    const n = Number(row?.value);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : DEFAULT_MAX_STEPS;
+  } catch {
+    return DEFAULT_MAX_STEPS;
+  }
+}
 
 export async function agentLoopRoutes(fastify: FastifyInstance) {
   // POST /api/agent-loop/run — SSE stream of the run's events
@@ -57,6 +77,17 @@ export async function agentLoopRoutes(fastify: FastifyInstance) {
         message: err?.message ?? 'Failed to resolve project directory',
       });
     }
+
+    // Governance: the per-run step cap is admin-configured server-side. A
+    // client-requested lower budget is honored; a higher one (or an absent /
+    // invalid value) is clamped to the cap. The budget prompt and the max-steps
+    // wrap-up both derive from the resolved value inside the loop.
+    const cap = await getAgentMaxStepsCap();
+    const requestedSteps = Number(body.maxSteps);
+    body.maxSteps = Math.min(
+      Number.isFinite(requestedSteps) && requestedSteps > 0 ? Math.floor(requestedSteps) : cap,
+      cap,
+    );
 
     // 每用户并发 run 上限（默认不限制，见 getMaxRunsPerUser）。同一会话的
     // 重复发送不受限——新 run 会取代本会话的旧 run。

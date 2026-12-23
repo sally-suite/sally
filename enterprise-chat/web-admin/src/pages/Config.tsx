@@ -51,6 +51,8 @@ const configSchema = z.object({
   allow_model_config: z.boolean().default(true),
   contact_email: z.string().default(''),
   contact_url: z.string().default(''),
+  // Per-run agent step cap; '' → server applies its built-in default.
+  agent_max_steps: z.string().regex(/^\d*$/, 'Invalid number').default(''),
   // Brand primary color (#RRGGBB); '' → keep the built-in default theme.
   primary_color: z
     .string()
@@ -59,6 +61,15 @@ const configSchema = z.object({
 });
 
 type ConfigValues = z.infer<typeof configSchema>;
+
+/** In-page section divider spanning both grid columns. */
+function SectionHeading({ label, first = false }: { label: string; first?: boolean }) {
+  return (
+    <div className={cn('lg:col-span-2', first ? '' : 'mt-2 border-t pt-4')}>
+      <h3 className="text-sm font-semibold text-foreground">{label}</h3>
+    </div>
+  );
+}
 
 export default function Config() {
   const { t } = useTranslation('config');
@@ -78,6 +89,7 @@ export default function Config() {
       allow_model_config: true,
       contact_email: '',
       contact_url: '',
+      agent_max_steps: '',
       primary_color: '',
     },
   });
@@ -85,7 +97,7 @@ export default function Config() {
   useEffect(() => {
     (async () => {
       try {
-        const [site, domain, regist, logo, dark, langs, modelSelect, modelConfig, contactEmail, contactUrl, primaryColor] = await Promise.all([
+        const [site, domain, regist, logo, dark, langs, modelSelect, modelConfig, contactEmail, contactUrl, primaryColor, agentMaxSteps] = await Promise.all([
           getConfig('site_name'),
           getConfig('domain_name'),
           getConfig('enable_regist'),
@@ -97,6 +109,7 @@ export default function Config() {
           getConfig('contact_email'),
           getConfig('contact_url'),
           getConfig('primary_color'),
+          getConfig('agent_max_steps'),
         ]);
         form.reset({
           site_name: site?.value || '',
@@ -114,6 +127,7 @@ export default function Config() {
           primary_color: /^#[0-9a-fA-F]{6}$/.test((primaryColor?.value || '').trim())
             ? (primaryColor?.value || '').trim()
             : '',
+          agent_max_steps: (agentMaxSteps?.value || '').trim(),
         });
       } catch (e: any) {
         toast.error(e.message);
@@ -151,6 +165,7 @@ export default function Config() {
       await saveConfig('allow_model_config', values.allow_model_config ? 'true' : 'false');
       await saveConfig('contact_email', values.contact_email.trim() || ' ');
       await saveConfig('contact_url', values.contact_url.trim() || ' ');
+      await saveConfig('agent_max_steps', values.agent_max_steps.trim() || ' ');
       await saveConfig('primary_color', values.primary_color.trim() || ' ');
       toast.success(t('saved'));
     } catch (e: any) {
@@ -170,6 +185,7 @@ export default function Config() {
           ) : (
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <SectionHeading label={t('sectionSite')} first />
                 <FormField
                   control={form.control}
                   name="site_name"
@@ -337,6 +353,7 @@ export default function Config() {
                     </FormItem>
                   )}
                 />
+                <SectionHeading label={t('sectionUsers')} />
                 <FormField
                   control={form.control}
                   name="supported_languages"
@@ -432,6 +449,26 @@ export default function Config() {
                       </div>
                       <FormControl>
                         <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <SectionHeading label={t('sectionAgent')} />
+                <FormField
+                  control={form.control}
+                  name="agent_max_steps"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('agentMaxSteps')}</FormLabel>
+                      <p className="text-sm text-muted-foreground">{t('agentMaxStepsDesc')}</p>
+                      <FormControl>
+                        <Input
+                          type="number"
+                          min={1}
+                          placeholder={t('agentMaxStepsPh')}
+                          value={field.value}
+                          onChange={(e) => field.onChange(e.target.value)}
+                        />
                       </FormControl>
                     </FormItem>
                   )}

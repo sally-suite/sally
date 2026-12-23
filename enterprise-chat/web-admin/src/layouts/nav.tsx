@@ -44,7 +44,6 @@ export const navItems: NavEntry[] = [
   { id: 'sessions', labelKey: 'sessions', icon: <History className="h-4 w-4" />, path: '/sessions' },
   { id: 'audit-logs', labelKey: 'audit-logs', icon: <ScrollText className="h-4 w-4" />, path: '/audit-logs' },
   { id: 'error-logs', labelKey: 'error-logs', icon: <AlertTriangle className="h-4 w-4" />, path: '/error-logs' },
-  { id: 'config', labelKey: 'config', icon: <Settings className="h-4 w-4" />, path: '/config' },
   { id: 'email-config', labelKey: 'email-config', icon: <Mail className="h-4 w-4" />, path: '/email-config' },
   { id: 'onlyoffice-config', labelKey: 'onlyoffice-config', icon: <PlugZap className="h-4 w-4" />, path: '/onlyoffice-config' },
   {
@@ -58,4 +57,5 @@ export const navItems: NavEntry[] = [
       { id: 'add-in-onlyoffice', labelKey: 'add-in-onlyoffice', icon: <FileCode className="h-4 w-4" />, path: '/add-in-onlyoffice' },
     ],
   },
+  { id: 'config', labelKey: 'config', icon: <Settings className="h-4 w-4" />, path: '/config' },
 ];
