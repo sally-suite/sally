@@ -24,7 +24,7 @@ import ChatFooter from 'chat-list/components/chat-footer';
 import { cn } from 'chat-list/lib/utils';
 import TreeView from 'chat-list/components/tree-view';
 
-import Loading from '../loading-logo';
+import Loading from '../loading';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { pageView } from 'chat-list/service/log';
 import { isTextSelectionDocType } from 'chat-list/utils/oo-document-kind';

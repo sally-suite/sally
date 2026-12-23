@@ -10,7 +10,7 @@ import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { useSessionStore } from 'chat-list/store/chat-core/session-store';
 import { chatActions } from 'chat-list/store/chat-adapter';
 import { IAgent } from 'chat-list/types/agent';
-import Loading from 'chat-list/components/loading-logo';
+import Loading from 'chat-list/components/loading';
 
 /** Create or edit a custom agent (/create-agent, /setting/:id). */
 export default function CreateAgent() {

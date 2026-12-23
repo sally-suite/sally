@@ -5,13 +5,8 @@ import { chatActions } from 'chat-list/store/chat-adapter';
 
 import { buildChatMessage, debounce } from 'chat-list/utils';
 
-import Loading from '../loading-logo';
-import Spin from '../loading';
 import styles from './index.module.css';
-import IconButton from 'chat-list/components/icon';
-import { translate } from 'chat-list/service/translate';
-import { Languages, TextCursorInput, X } from 'lucide-react';
-import LanguageList from 'chat-list/components/language-list';
+import { TextCursorInput, X } from 'lucide-react';
 import useLocalStore from 'chat-list/hook/useLocalStore';
 
 interface IChatListProps {

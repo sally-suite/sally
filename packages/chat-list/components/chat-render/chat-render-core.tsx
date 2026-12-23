@@ -24,7 +24,7 @@ import TreeView from 'chat-list/components/tree-view';
 import ViewToggle from 'chat-list/components/view-toggle';
 import SessionUsage from 'chat-list/components/session-usage';
 
-import Loading from '../loading-logo';
+import Loading from '../loading';
 import ErrorBoundary from 'chat-list/components/error-boundary';
 import { pageView } from 'chat-list/service/log';
 import { RenderContext } from 'chat-list/components/document-context';
