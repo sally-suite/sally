@@ -1,0 +1,1 @@
+Moves emails to a specified folder in batch. Requires a list of email IDs and the destination folder ID.

@@ -1,0 +1,32 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "module": "ESNext",
+    "lib": ["ESNext", "DOM"],
+    "jsx": "react-jsx", 
+    "moduleResolution": "node",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "baseUrl": "./",
+    "paths": {
+      "@api/*": ["./src/_share/api/*", "../packages/chat-list/api/*"],
+      "@/*": ["./src/*"],
+      "chat-list": ["../packages/chat-list"]
+    },
+    "types": ["wps-jsapi-declare", "vite/client"],  
+    "typeRoots": ["node_modules/@types"],
+    "allowJs": true,  
+    "sourceMap": true,
+    "outDir": "./dist",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true
+  },
+  "include": [
+    "src/**/*", 
+    "../packages/chat-list/**/*",
+    "types/**/*"
+  ],
+  "exclude": ["node_modules"]
+}

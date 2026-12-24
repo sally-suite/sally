@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* 设计 token 与聊天端（packages/chat-list/assets/css/global.css）逐字对齐，
+   保证 Electron 主窗口内 / ↔ /admin 整页跳转时观感一致。 */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 142.1 76.2% 36.3%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 142.1 76.2% 36.3%;
+    --radius: 12px;
+    --chart-1: 222.2 47.4% 11.2%;
+    --chart-2: 221.2 83.2% 53.3%;
+    --chart-3: 262.1 83.3% 57.8%;
+    --chart-4: 32.1 94.6% 43.7%;
+    --chart-5: 174 60% 41%;
+  }
+
+  /* 暖石色系暗色主题，取自聊天端 global.css 的 .dark 块 */
+  .dark {
+    --background: 28 12% 5.5%;
+    --foreground: 40 12% 96%;
+    --card: 30 9% 11%;
+    --card-foreground: 40 12% 96%;
+    --popover: 30 9% 9%;
+    --popover-foreground: 40 12% 96%;
+    --primary: 142.1 70.6% 45.3%;
+    --primary-foreground: 144.9 80.4% 10%;
+    --secondary: 28 7% 16%;
+    --secondary-foreground: 40 12% 96%;
+    --muted: 28 6% 16%;
+    --muted-foreground: 32 6% 58%;
+    --accent: 30 8% 19%;
+    --accent-foreground: 40 12% 96%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 85.7% 97.3%;
+    --border: 28 7% 19%;
+    --input: 28 7% 19%;
+    --ring: 142.4 71.8% 29.2%;
+    /* 图表系列色提亮，保证暗色下可读 */
+    --chart-1: 142.1 70.6% 45.3%;
+    --chart-2: 210 90% 66%;
+    --chart-3: 262.1 83.3% 72%;
+    --chart-4: 32.1 94.6% 62%;
+    --chart-5: 174 60% 48%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* Admin-configured brand primary color (see src/lib/theme.ts). The --brand-*
+   variables are set inline on <html>; the .theme-primary class maps them onto
+   the shadcn color tokens. Higher specificity than the :root block above. */
+.theme-primary {
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-foreground);
+  --ring: var(--brand-ring);
+}
+
+.dark.theme-primary {
+  --primary: var(--brand-primary-dark);
+  --ring: var(--brand-ring-dark);
+}

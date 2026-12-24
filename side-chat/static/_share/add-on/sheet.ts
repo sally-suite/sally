@@ -1,0 +1,545 @@
+import { DataValidationColConfig, ITableOption } from "chat-list/types/api/sheet";
+import { columnNum2letter, letter2columnNum, transposeArray } from './utils'
+
+import { DOMAIN_NAME } from './constants'
+export const getEmail = async (): Promise<string> => {
+    return '';
+}
+
+export const getRange = (sheet: Excel.Worksheet, row: number, col: number, rowNum: number, colNum: number): Excel.Range => {
+    const addr = columnNum2letter(col) + row + ':' + columnNum2letter(col + colNum - 1) + (row + rowNum - 1);
+    const range = sheet.getRange(addr);
+    return range;
+}
+
+export const formatTable = async (options: ITableOption) => {
+    return await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const addr = await getRangeA1Notation();
+        const range = sheet.getRange(addr);
+        range.load(['rowIndex', 'columnIndex', 'rowCount', 'columnCount'])
+        await context.sync();
+        const row = range.rowIndex + 1;
+        const col = range.columnIndex + 1;
+        const rowNum = range.rowCount
+        const colNum = range.columnCount;
+        await formatTableByRange(row, col, rowNum, colNum, options)
+    })
+}
+
+export const formatTableByRange = async (row: number, col: number, rowNum: number, colNum: number, options?: ITableOption) => {
+    const {
+        headerRowColor = '#80cf9c',
+        headerFontColor = '#000000',
+        firstRowColor = '#ffffff',
+        secondRowColor = '#eaf8f0',
+        footerRowColor = '#bbe7cc',
+        borderColor = '#EDEDED',
+        rowFontColor = '#000000',
+        theme = 'LIGHT_GREY',
+    } = (options || {});
+    await Excel.run(async (context) => {
+        let sheets = context.workbook.worksheets;
+        let sheet: Excel.Worksheet = sheets.getActiveWorksheet();//worksheet.getItem(name);
+        // let range = sheet.getUsedRange();
+        // range.address
+        // 获取要格式化的数据范围
+        var dataRange = getRange(sheet, row, col, rowNum, colNum); // 替换为你的数据范围
+        dataRange.format.borders.load('items')
+        await context.sync();
+        dataRange.format.borders.items.forEach((item) => {
+            item.weight = 'Thin';
+            item.color = borderColor;
+        })
+        // dataRange.format.borders.getItem("EdgeTop").weight = 'Thick';
+        // dataRange.format.borders.getItem("EdgeTop").color = borderColor; // 顶部边框颜色
+        // dataRange.format.borders.getItem("EdgeBottom").color = borderColor; // 底部边框颜色
+        // dataRange.format.borders.getItem("EdgeLeft").color = borderColor; // 左侧边框颜色
+        // dataRange.format.borders.getItem("EdgeRight").color = borderColor; // 右侧边框颜色
+
+        // 获取表头范围
+        var headerRange = getRange(sheet, row, col, 1, colNum); // 替换为你的表头范围
+        headerRange.format.fill.color = headerRowColor;
+        headerRange.format.font.color = headerFontColor;
+        headerRange.format.font.bold = true;
+        headerRange.format.horizontalAlignment = 'Center';
+        for (let i = 2; i <= rowNum; i++) {
+            let range = getRange(sheet, i, col, 1, colNum);
+            if (i % 2 == 0) {
+                range.format.fill.color = secondRowColor; // 偶数行背景色
+            } else {
+                range.format.fill.color = firstRowColor; // 偶数行背景色
+
+            }
+
+        }
+        await context.sync();
+    });
+}
+
+export const initSheet = async (name: string, titles?: string[], options: ITableOption | {} = {}): Promise<void> => {
+    await Excel.run(async (context) => {
+        let sheets = context.workbook.worksheets;
+        if (!name) {
+            sheets.add().activate();
+            await context.sync();
+            return;
+        }
+        // let tarSheet: Excel.Worksheet = worksheet.getActiveWorksheet();//worksheet.getItem(name);
+        var tarSheet = sheets.getItemOrNullObject(name);
+
+        // 加载Sheet对象以检查是否存在
+        tarSheet.load("name");
+        await context.sync();
+        if (tarSheet.isNullObject) {
+            // Sheet不存在，创建新的Sheet
+            tarSheet = sheets.add(name);
+            await context.sync();
+        }
+        tarSheet.activate();
+        if (titles && titles.length > 0) {
+            const col = columnNum2letter(titles.length)
+            const targetRange = tarSheet.getRange(`A1:${col}1`);
+            targetRange.values = [titles]
+        }
+        await context.sync();
+        debugger;
+        await formatTableByRange(1, 1, 5, titles.length, options as any);
+    });
+}
+
+export const setDataValidationAfterRow = async (row: number, colConfigs: DataValidationColConfig[], urls: string[]) => {
+    await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const range = sheet.getUsedRange();
+        // range.load("rowIndex");
+        const lastRowRange = range.getLastRow();
+        lastRowRange.load("rowIndex");
+        await context.sync();
+        const lastRow = lastRowRange.rowIndex;
+        const rownNum = lastRow - row <= 0 ? 5 : lastRow - row;
+        colConfigs.forEach(async ({ col, type, options }) => {
+            let cell = getRange(sheet, row + 1, col + 1, lastRow - row + 1, 1)
+            if (type == 'string') {
+                cell.numberFormat = [["@"]];
+                if (options.length > 0) {
+                    cell.dataValidation.rule = {
+                        list: {
+                            inCellDropDown: true,
+                            source: options.join(',')
+                        }
+                    }
+                }
+
+            } else if (type == 'boolean') {
+                cell.dataValidation.rule = {
+                    list: {
+                        inCellDropDown: true,
+                        source: 'Yes,No'
+                    }
+                }
+            }
+        });
+        await context.sync();
+    })
+}
+
+export const getValues = async (limit?: number): Promise<string> => {
+    return await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const addr = await getRangeA1Notation();
+        const range = sheet.getRange(addr);
+        range.load('values');
+        await context.sync();
+        if (!limit) {
+            return JSON.stringify(range.values);
+        }
+        return JSON.stringify(range.values.slice(0, limit));
+    });
+}
+
+export const setValues = async (values: string[][]) => {
+    return await Excel.run(async (context) => {
+        try {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+            let range = context.workbook.getSelectedRange();
+            range.load(['rowCount', 'rowIndex', 'columnCount', 'columnIndex'])
+            await context.sync();
+            if (range.rowCount > 1 || range.columnCount > 1) {
+                if (range.rowCount === values.length && range.columnCount === values[0].length) {
+                    range.values = values;
+                } else {
+                    const startRow = range.rowIndex + 1;
+                    const startColumn = range.columnIndex + 1;
+                    const numRows = values.length;
+                    const numColumns = values[0].length;
+                    const dataRange = getRange(sheet,
+                        startRow,
+                        startColumn,
+                        numRows,
+                        numColumns);
+                    dataRange.values = values;
+                }
+
+            } else {
+                const startRow = 1;
+                const startColumn = 1;
+                const numRows = values.length;
+                const numColumns = values[0].length;
+                const dataRange = getRange(sheet,
+                    startRow,
+                    startColumn,
+                    numRows,
+                    numColumns
+                );
+                if (numRows > 0 && numColumns > 0) {
+                    dataRange.values = values;
+                }
+            }
+            await context.sync();
+        } catch (err) {
+            console.log(err);
+        }
+    });
+}
+
+export const getRangeA1Notation = async () => {
+    return await Excel.run(async (context) => {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        let range = context.workbook.getSelectedRange();
+
+        range.load(['rowCount', 'columnCount', 'address'])
+        await context.sync();
+        if (range.rowCount > 1 || range.columnCount > 1) {
+            return range.address.split('!')[1];
+        }
+        range = sheet.getUsedRange();
+        range.load('address')
+        await context.sync();
+        return range.address.split('!')[1];
+    });
+}
+
+export const getActiveRange = async (context?: Excel.RequestContext) => {
+    let ctx = context;
+    if (!ctx) {
+        ctx = await Excel.run(async (context) => context);
+    }
+    const sheet = ctx.workbook.worksheets.getActiveWorksheet();
+    let range = ctx.workbook.getSelectedRange();
+
+    range.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address'])
+    await ctx.sync();
+    if (range.rowCount > 1 || range.columnCount > 1) {
+        return range;
+    }
+    range = sheet.getUsedRange();
+    range.load(['rowCount', 'rowIndex', 'columnIndex', 'columnCount', 'address'])
+    await ctx.sync();
+    return range;
+}
+
+export const setFormula = async (formula: string) => {
+    return await Excel.run(async function (context) {
+        var selectedRange = context.workbook.getSelectedRange();
+        selectedRange.formulas = [[`=${formula}`]];
+        await context.sync();
+    })
+}
+
+export const getRowColNum = async (): Promise<{ rowNum: number; colNum: number; }> => {
+    return Excel.run(async function (context) {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const range = sheet.getUsedRange(true);
+        range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
+        await context.sync();
+        if (range.rowCount > 1 || range.columnCount > 1) {
+            return {
+                rowNum: range.rowCount,
+                colNum: range.columnCount
+            }
+        }
+        return {
+            rowNum: 1, colNum: 1
+        }
+    })
+}
+
+
+export const transposeTable = () => {
+    return Excel.run(async function (context) {
+        const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const range = sheet.getUsedRange(true);
+        range.load(['values']);
+        await context.sync();
+        const data = range.values;
+        const transposedData = transposeArray(data);
+        range.clear();
+        const newRange = getRange(sheet, 1, 1, transposedData.length, transposedData[0].length);
+        newRange.values = transposedData;
+        await context.sync();
+    });
+
+}
+
+export const insertImage = (dataUrl: string, width?: number, height?: number) => {
+    return Excel.run(async function (context) {
+        // const sheet = context.workbook.worksheets.getActiveWorksheet();
+        const startIndex = dataUrl.indexOf("base64,");
+        const myBase64 = dataUrl.substr(startIndex + 7);
+        const range = context.workbook.getSelectedRange();
+        range.load(['top', 'left'])
+        await context.sync();
+        var image = range.worksheet.shapes.addImage(myBase64);
+        image.left = range.left;
+        image.top = range.top;
+        image.width = width || 600;
+        image.height = height || 400;
+        await context.sync();
+    });
+}
+
+export const showModalDialog = async (file: string, title: string, width?: number, height?: number, callback?: (arg: any) => void): Promise<void> => {
+    let dialog: Office.Dialog = null;
+    async function processMessage(arg: any) {
+        // console.log(arg.message)
+        // console.log(callback);
+        // console.log(arg.message)
+        const event = JSON.parse(arg.message);
+        await callback?.(event);
+        if (event.type == 'close') {
+            dialog.close();
+        }
+    }
+    Office.context.ui.displayDialogAsync(
+        `${DOMAIN_NAME}/${file}.html`,
+        { height: 70, width: 80, displayInIframe: true },
+        function (result) {
+            debugger;
+            dialog = result.value;
+            dialog.addEventHandler(Office.EventType.DialogMessageReceived, processMessage);
+        }
+    );
+}
+
+
+export const AddChart = async (type: string, title: string, xAxisTitle: string, yAxisTitle: string, yAxisTitles: string[]) => {
+    const chartMap: { [x: string]: Excel.ChartType } = {
+        // Timeline: Excel.ChartType.,
+        Area: Excel.ChartType.area,
+        Bar: Excel.ChartType.barClustered,
+        Bubble: Excel.ChartType.bubble,
+        // Candlestick: Excel.ChartType.can,
+        Column: Excel.ChartType.columnClustered,
+        // Combo: Excel.ChartType.combo,
+        // Gauge: Excel.ChartType.gauge,
+        Geo: Excel.ChartType.regionMap,
+        Histogram: Excel.ChartType.histogram,
+        Radar: Excel.ChartType.radar,
+        Line: Excel.ChartType.line,
+        // Org: Excel.ChartType.org,
+        Pie: Excel.ChartType.pie,
+        Scatter: Excel.ChartType.xyscatter,
+        // Sparkline: Excel.ChartType.sparkline,
+        // SteppedArea: Excel.ChartType.st,
+        // Table: Excel.ChartType.table,
+        Treemap: Excel.ChartType.treemap,
+        Waterfall: Excel.ChartType.waterfall,
+    };
+
+    return await Excel.run(async (context) => {
+        let sheet = context.workbook.worksheets.getActiveWorksheet()
+        let activeRange = await getActiveRange(context);
+        activeRange.load("values");
+        await context.sync();
+
+        let values = activeRange.values[0];
+        const row = activeRange.rowIndex + 1;
+        const col = activeRange.columnIndex + 1;
+        const numRows = activeRange.rowCount;
+        const numCols = activeRange.columnCount;
+        const titles: any = [xAxisTitle];
+        // const ytitles=
+        const titleCols: { col: number, title: string }[] = titles.concat(yAxisTitles).map((tit: string) => {
+            return {
+                title: tit,
+                col: values.indexOf(tit) + col
+            }
+        });
+
+        const ranges = titleCols.map(({ col, title }) => {
+            return {
+                title,
+                range: getRange(sheet, row + 1, col, numRows - 1, 1)
+            }
+        });
+
+        let rg = sheet.getUsedRange();
+        let chart = sheet.charts.add(
+            chartMap[type] || 'Line',
+            rg,
+            Excel.ChartSeriesBy.auto);
+
+        chart.axes.categoryAxis.setCategoryNames(ranges[0].range)
+        chart.title.text = title;
+        chart.legend.position = Excel.ChartLegendPosition.right;
+        chart.legend.format.fill.setSolidColor("white");
+        // chart.dataLabels.format.font.size = 15;
+        // chart.dataLabels.format.font.color = "black";
+        chart.left = 200;
+        chart.top = 100;
+
+        while (true) {
+            chart.series.load(['count', 'items', 'name']);
+            try {
+                await context.sync();
+            } catch (err) {
+                break;
+            }
+            let s = chart.series.items.find(p => !yAxisTitles.includes(p.name));
+            if (s) {
+                s.delete();
+            } else {
+                break;
+            }
+        }
+        await context.sync();
+        const base64 = await chart.getImage(400, 600, 'FitAndCenter')
+        await context.sync();
+        return `data:image/jpeg;base64,${base64.value}`;
+    });
+}
+
+export const insertText = async (text: string) => {
+    const context = await Excel.run(async (context) => context);
+    const range = context.workbook.getSelectedRange();
+    range.values = [[text]];
+    await context.sync();
+}
+
+
+export const insertTable = async (values: string[][], options: ITableOption) => {
+    await setValues(values);
+    await formatTable(options)
+}
+
+
+export const insertRows = async (row: number, col: number, dataArray: string[][]) => {
+    const newRowNum = dataArray.length;
+    if (!newRowNum) {
+        return;
+    }
+    const context = await Excel.run(async (context) => context);
+    const sheet = context.workbook.worksheets.getActiveWorksheet();
+    // const range = sheet.getUsedRange(true);
+    // range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
+    // await context.sync();
+    const startRow = row;
+    const startColumn = col;
+    const numRows = dataArray.length;
+    const numColumns = dataArray[0].length;
+    const dataRange = getRange(sheet,
+        startRow,
+        startColumn,
+        numRows,
+        numColumns
+    );
+    dataRange.values = dataArray;
+    await context.sync();
+}
+
+/**
+ * Append rows to sheet
+ * @param {Array} dataArray data[][]
+ * @returns
+ */
+export const appendRows = async (dataArray: string[][] = []) => {
+    const newRowNum = dataArray.length;
+    if (!newRowNum) {
+        return;
+    }
+    const context = await Excel.run(async (context) => context);
+    const sheet = context.workbook.worksheets.getActiveWorksheet();
+    const range = sheet.getUsedRange(true);
+    range.load(['rowIndex', 'rowCount', 'columnIndex', 'columnCount', 'address'])
+    await context.sync();
+    const lastRow = range.rowCount + 1;
+    const startCol = range.columnIndex + 1;
+    await insertRows(lastRow, startCol, dataArray);
+}
+
+export async function highlightRowsWithColor(rowsToHighlight: number[] = [], highlightColor = '#f6b26b') {
+    try {
+        await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+
+            // 清除之前的高亮
+            // sheet.getRange().format.fill.clear();
+            const usedRange = sheet.getUsedRange(true);
+            // usedRange.format.fill.clear();
+            usedRange.load(['columnCount'])
+            await context.sync();
+            // 遍历每一行，如果行号在 rowsToHighlight 中，则高亮该行
+            rowsToHighlight.forEach(async (row) => {
+                debugger;
+                const range = sheet.getRangeByIndexes(row - 1, 0, 1, usedRange.columnCount);
+                range.format.fill.color = highlightColor;
+            });
+            await context.sync();
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+export async function clearHighlightRows() {
+    try {
+        await Excel.run(async (context) => {
+            const sheet = context.workbook.worksheets.getActiveWorksheet();
+            // 清除之前的高亮
+            sheet.getRange().format.fill.clear();
+            await context.sync();
+        });
+    } catch (error) {
+        console.error(error);
+    }
+}
+
+
+// 处理选择更改事件
+async function handleSelectionChanged(): Promise<string[][]> {
+    const context = await Excel.run(async (context) => context);
+
+    // 获取选择范围
+    var selectedRange = context.workbook.getSelectedRange();
+
+    // 加载范围中的值
+    selectedRange.load("values");
+
+    // 执行操作
+    await context.sync();
+    // 获取选择的文本
+    var selectedText = selectedRange.values;
+
+    // 处理选择事件，可以输出到控制台或执行其他操作
+    return selectedText;
+}
+export const registSelectEvent = async (callback: (text: string[][]) => void): Promise<void> => {
+    const context = await Excel.run(async (context) => context);
+
+    // 获取工作表
+    var sheet = context.workbook.worksheets.getActiveWorksheet();
+
+    // 注册选择更改事件
+    sheet.onSelectionChanged.add(async () => {
+        const text = await handleSelectionChanged()
+        callback(text)
+    });
+
+    // 执行操作
+    return context.sync();
+}
+
+export function runScript(code: string) {
+    eval(`(${code})()`);
+}

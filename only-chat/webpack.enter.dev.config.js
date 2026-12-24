@@ -1,0 +1,284 @@
+/* eslint-disable no-undef */
+
+const devCerts = require("office-addin-dev-certs");
+const CopyWebpackPlugin = require("copy-webpack-plugin");
+const package = require("./package.json");
+const HtmlWebpackPlugin = require("html-webpack-plugin");
+const minimist = require("minimist");
+const BundleAnalyzerPlugin = require("webpack-bundle-analyzer").BundleAnalyzerPlugin;
+
+const webpack = require("webpack");
+const path = require("path");
+const { babelPresetsJs, babelPresetsTs, babelLoaderExclude } = require("./script/babel-preset-modern");
+
+const argv = minimist(process.argv.slice(2));
+const name = argv.name;
+
+const urlDev = "http://localhost:3001/";
+const urlProd = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
+
+async function getHttpsOptions() {
+  const httpsOptions = await devCerts.getHttpsServerOptions();
+  return { ca: httpsOptions.ca, key: httpsOptions.key, cert: httpsOptions.cert };
+}
+
+function getCssLoaders() {
+  return ["style-loader", "css-loader", "postcss-loader"];
+}
+const isProd = process.env.NODE_ENV === "production";
+
+const ExtConfig = {
+  "sheet-chat": [".excel.tsx", ".excel.ts", ".sheet.tsx", ".sheet.ts", ".office.ts", ".office.tsx"],
+  "doc-chat": [".word.tsx", ".word.ts", ".doc.tsx", ".doc.ts", ".office.ts", ".office.tsx"],
+  "slide-chat": [".ppt.tsx", ".ppt.ts", ".slide.tsx", ".slide.ts", ".office.ts", ".office.tsx"],
+};
+
+const SupportConfig = {
+  "sheet-chat": "cell",
+  "doc-chat": "word",
+  "slide-chat": "slide",
+};
+
+const SubPages = {
+  "sheet-chat": [],
+  "doc-chat": [],
+  "slide-chat": [],
+};
+
+const subPages = SubPages[name] || [];
+
+const mockExts = isProd ? [] : [".mock.ts", ".mock.tsx"];
+const ExtArray = ExtConfig[name] || [];
+
+const entry = {
+  [name]: ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/index.tsx`],
+};
+
+subPages.forEach((subPage) => {
+  entry[subPage] = ["core-js/stable", "regenerator-runtime/runtime", `./src/${name}/${subPage}.tsx`];
+});
+
+module.exports = async (env, options) => {
+  console.log(options);
+  const dev = options.mode === "development";
+  const config = {
+    devtool: "source-map",
+    mode: "development",
+    entry,
+    output: {
+      path: path.resolve(__dirname, `dist/${name}`),
+      filename: "[name].js",
+      publicPath: dev ? urlDev : urlProd,
+      chunkFilename: "[name].[contenthash].js",
+      assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
+      clean: true,
+    },
+    externals: {
+      react: "React",
+      "react-dom": "ReactDOM",
+      echarts: "echarts",
+      pdfjsLib: "pdfjsLib",
+      Tesseract: "Tesseract",
+      lunr: "lunr",
+      xlsx: "XLSX",
+    },
+    resolve: {
+      mainFields: ["main", "module"],
+      extensions: [
+          ...mockExts,
+        '.enter.tsx', 
+        '.enter.ts',
+        ".only.tsx",
+        ".only.ts",
+        ...ExtArray,
+        // ".excel.tsx",
+        // ".excel.ts",
+        // ".word.tsx",
+        // ".word.ts",
+        // ".ppt.ts",
+        // ".ppt.tsx",
+        ".tsx",
+        ".ts",
+        ".js",
+        ".md",
+      ],
+      fallback: {
+        os: require.resolve("os-browserify/browser"),
+        buffer: false,
+        child_process: false,
+        path: false,
+        assert: false,
+        crypto: false,
+        url: false,
+        http: false,
+        https: false,
+        querystring: false,
+        stream: false,
+        fs: false,
+        zlib: false,
+        tty: false,
+        util: false,
+        net: false,
+        log4js: false,
+        "graceful-fs": false,
+        constants: false,
+        events: false,
+        cluster: false,
+        gapi: false,
+        system: false,
+        webserver: false,
+      },
+      alias: {
+        "@api": [path.resolve(__dirname, "src/_share/api"), path.resolve(__dirname, "../packages/chat-list/api")],
+        // '@share': path.resolve(__dirname, 'static/_share'),
+        // 'chat-list': path.resolve(__dirname, '../packages/chat-list'),
+        "@codemirror/state": "chat-list/node_modules/@codemirror/state",
+      },
+    },
+    module: {
+      rules: [
+        {
+          test: /\.m?js$/,
+          exclude: babelLoaderExclude,
+          use: {
+            loader: "babel-loader",
+            options: {
+              presets: babelPresetsJs,
+              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+            },
+          },
+        },
+        {
+          test: /\.tsx?$/,
+          exclude: babelLoaderExclude,
+          use: {
+            loader: "babel-loader",
+            options: {
+              presets: babelPresetsTs,
+              plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+            },
+          },
+        },
+        {
+          test: /\.css$/,
+          use: getCssLoaders(1),
+        },
+        {
+          test: /\.less$/,
+          use: [
+            // postcss-loader + less-loader 两个 loader，所以 importLoaders 应该设置为 2
+            ...getCssLoaders(2),
+            {
+              loader: "less-loader",
+              options: {
+                sourceMap: true,
+              },
+            },
+          ],
+        },
+        // {
+        //   test: /\.html$/,
+        //   exclude: /node_modules/,
+        //   use: "html-loader",
+        // },
+        {
+          test: /\.(png|jpg|jpeg|gif|ico)$/,
+          type: "asset/resource",
+          generator: {
+            filename: "resources/icons/[name][ext][query]", // 相对 dist/${name}，随插件一起打包
+          },
+        },
+        {
+          test: /\.svg$/,
+          exclude: /node_modules/,
+          use: [
+            {
+              loader: "svg-sprite-loader",
+              options: {
+                symbolId: (filePath) => {
+                  return `icon-${path.basename(filePath, ".svg")}`;
+                },
+              },
+            },
+            "svg-transform-loader",
+            "svgo-loader",
+          ],
+        },
+        {
+          test: /\.(md|html|txt|text|xsl)$/,
+          loader: "raw-loader",
+          options: {},
+        },
+      ],
+    },
+    plugins: [
+      new webpack.NormalModuleReplacementPlugin(/^node:/, (resource) => {
+        resource.request = resource.request.replace(/^node:/, "");
+      }),
+      new CopyWebpackPlugin({
+        patterns: [
+          {
+            from: "resources",
+            to: `${name}/resources`,
+          },
+          {
+            from: "config.json",
+            to: `${name}/[name][ext]`,
+            transform(content) {
+              let config = content.toString();
+              config = config.replace("{support}", SupportConfig[name] || "");
+              return config;
+            },
+          },
+        ],
+      }),
+      ...[
+        { pageName: name, subPage: null },
+        ...subPages.map((subPage) => ({ pageName: subPage, subPage })),
+      ].map(({ pageName, subPage }) => {
+        return new HtmlWebpackPlugin({
+          filename: subPage ? `${name}/${subPage}.html` : `${name}/index.html`,
+          template: `src/${name}/index.html`,
+          chunks: [pageName],
+          hash: true,
+          inject: "body"
+        });
+      }),
+      // new BundleAnalyzerPlugin(),
+    ],
+    devServer: {
+      static: {
+        directory: path.join(__dirname, `dist`),
+      },
+      hot: true,
+      headers: {
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Origin": "*", // 改为具体域名
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS, PUT, DELETE",
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Private-Network": "true", // 关键：允许私有网络访问
+      },
+      // server: {
+      //   type: "https",
+      //   options: env.WEBPACK_BUILD || options.https !== undefined ? options.https : await getHttpsOptions(),
+      // },
+      port: process.env.npm_package_config_dev_server_port || 3001,
+      proxy: {
+        "/auth": {
+          target: "http://127.0.0.1:3000/", // 目标服务器地址
+          // pathRewrite: { "^/api": "" }, // 重写路径，将请求中的 '/api' 替换为空字符串
+          changeOrigin: true, // 是否改变源地址
+          secure: false, // 是否接受 https 请求，如果后端是 https，需要配置为 true
+        },
+        "/api": {
+          target: "http://127.0.0.1:3000/", // 目标服务器地址
+          // pathRewrite: { "^/api": "" }, // 重写路径，将请求中的 '/api' 替换为空字符串
+          changeOrigin: true, // 是否改变源地址
+          secure: false, // 是否接受 https 请求，如果后端是 https，需要配置为 true
+        },
+      },
+    },
+  };
+
+  return config;
+};

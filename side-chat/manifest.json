@@ -1,0 +1,42 @@
+{
+    "manifest_version": 3,
+    "name": "Sally",
+    "version": "1.96",
+    "description": "Sally is an agent-based Copilot that can help you writing, and building your own Agents, and more!",
+    "icons": {
+        "16": "resources/light/logo-16.png",
+        "32": "resources/light/logo-32.png",
+        "48": "resources/light/logo-48.png",
+        "128": "resources/light/logo-128.png"
+    },
+    "background": {
+        "service_worker": "background-script/main.js"
+    },
+    "side_panel": {
+        "default_path": "side-chat/index.html"
+    },
+    "content_scripts": [
+        {
+            "js": [
+                "resources/js/echarts.min.js",
+                "content-script/main.js"
+            ],
+            "matches": [
+                "*://*/*"
+            ]
+        }
+    ],
+    "host_permissions": [
+        "http://*/*",
+        "https://*/*",
+        "file://*/*"
+    ],
+    "permissions": [
+        "sidePanel",
+        "clipboardRead",
+        "contextMenus",
+        "storage",
+        "tabs",
+        "declarativeNetRequest"
+    ]
+}

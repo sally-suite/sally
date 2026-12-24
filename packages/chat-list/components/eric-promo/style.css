@@ -1,0 +1,199 @@
+/* 父级容器样式 */
+.version-expired-notice {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 16px 12px;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #333;
+  background-color: #fff;
+}
+
+.version-expired-notice p {
+  margin: 0 0 16px 0;
+}
+
+.version-expired-notice b {
+  font-weight: 600;
+  color: #000;
+}
+
+.version-expired-notice ul {
+  padding-left: 14px;
+  list-style: none;
+}
+
+.version-expired-notice ul li {
+  margin-bottom: 12px;
+  padding-left: 8px;
+  position: relative;
+}
+
+.version-expired-notice ul li::before {
+  content: '•';
+  position: absolute;
+  left: -12px;
+  color: #666;
+}
+
+.version-expired-notice a {
+  color: #16a34a;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.version-expired-notice a:hover {
+  color: #15803d;
+  text-decoration: underline;
+}
+
+/* 特别的按钮样式 */
+.version-expired-notice .upgrade-button {
+  position: relative;
+  display: inline-block;
+  padding: 12px 42px 12px 44px;
+  width: 200px;
+  margin: 8px 0;
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  color: #fff;
+  font-weight: 600;
+  font-size: 16px;
+  border-radius: 20px;
+  text-decoration: none;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.2);
+  text-align: center;
+}
+
+.version-expired-notice .button-group {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 按钮右侧箭头 */
+.version-expired-notice .upgrade-button::after {
+  content: '→';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* 按钮光泽效果 */
+.version-expired-notice .upgrade-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
+  transition: left 0.5s ease;
+}
+
+.version-expired-notice .upgrade-button:hover {
+  /* background: linear-gradient(135deg, #15803d 0%, #166534 100%); */
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(22, 163, 74, 0.4);
+  color: #fff;
+  text-decoration: none;
+}
+
+.version-expired-notice .upgrade-button:hover::after {
+  transform: translateY(-50%) translateX(4px);
+}
+
+.version-expired-notice .upgrade-button:hover::before {
+  left: 100%;
+}
+
+.version-expired-notice .upgrade-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+}
+
+/* 次要按钮样式 - 已购买 */
+.version-expired-notice .purchased-button {
+  position: relative;
+  display: inline-block;
+  padding: 10px 22px 10px 22px;
+  width: 200px;
+  background: transparent;
+  color: #16a34a;
+  font-weight: 400;
+  font-size: 14px;
+  border: 1px solid #16a34a;
+  border-radius: 20px;
+  text-decoration: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.1);
+  margin-bottom: 8px;
+}
+
+.version-expired-notice .purchased-button::before {
+  content: '✓';
+  margin-right: 6px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+.version-expired-notice .purchased-button:hover {
+  background: rgba(22, 163, 74, 0.08);
+  color: #15803d;
+  border-color: #15803d;
+  transform: translateY(-2px);
+  /* box-shadow: 0 6px 20px rgba(22, 163, 74, 0.25); */
+  text-decoration: none;
+}
+
+.version-expired-notice .purchased-button:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(22, 163, 74, 0.2);
+}
+
+/* 响应式设计 */
+@media (max-width: 640px) {
+  .version-expired-notice {
+    padding: 0;
+    font-size: 14px;
+  }
+
+  .version-expired-notice .upgrade-button,
+  .version-expired-notice .purchased-button {
+    display: block;
+    text-align: center;
+    padding: 10px 0px 10px 0px;
+    width: 80%;
+    margin: 0 auto 8px auto;
+  }
+
+  .version-expired-notice .upgrade-button::after {
+    position: static;
+    margin-left: 8px;
+    transform: none;
+  }
+
+  .version-expired-notice .upgrade-button:hover::after {
+    transform: translateX(4px);
+  }
+  .version-expired-notice p {
+    margin: 0 0 8px 0;
+  }
+  .version-expired-notice ul li {
+    margin-bottom: 6px;
+    padding-left: 4px;
+    position: relative;
+  }
+}

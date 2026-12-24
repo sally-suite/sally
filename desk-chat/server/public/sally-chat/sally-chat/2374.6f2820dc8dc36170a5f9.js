@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunksally_chat=self.webpackChunksally_chat||[]).push([[2374],{52374(e,c,a){a.d(c,{createArchitectureServices:()=>s.M});var s=a(17904);a(10211)}}]);

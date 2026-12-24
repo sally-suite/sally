@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
+  xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="TaskPaneApp">
+  <Id>0353bf84-caec-4960-b55e-f53b1918da44</Id>
+  <Version>1.0.0.0</Version>
+  <ProviderName>Shenzhen Shitu Management Consulting Co., Ltd</ProviderName>
+  <DefaultLocale>en-US</DefaultLocale>
+  <DisplayName DefaultValue="Sally AI Formula"/>
+  <Description DefaultValue="Sally AI Formula is AI Formula for Excel"/>
+  <IconUrl DefaultValue="{hostname}/excel-formula/assets/logo-32.png"/>
+  <HighResolutionIconUrl DefaultValue="{hostname}/excel-formula/assets/logo-64.png"/>
+  <SupportUrl DefaultValue="https://www.sally.bot/#contact"/>
+  <AppDomains>
+    <AppDomain>https://www.sally.bot</AppDomain>
+  </AppDomains>
+  <Hosts>
+    <Host Name="Workbook"/>
+  </Hosts>
+  <Requirements>
+    <Sets DefaultMinVersion="1.1">
+      <Set Name="CustomFunctionsRuntime" MinVersion="1.1"/>
+    </Sets>
+  </Requirements>
+  <DefaultSettings>
+    <SourceLocation DefaultValue="{hostname}/excel-formula/taskpane.html"/>
+  </DefaultSettings>
+  <Permissions>ReadWriteDocument</Permissions>
+  <VersionOverrides xmlns="http://schemas.microsoft.com/office/taskpaneappversionoverrides" xsi:type="VersionOverridesV1_0">
+    <Hosts>
+      <Host xsi:type="Workbook">
+        <AllFormFactors>
+          <ExtensionPoint xsi:type="CustomFunctions">
+            <Script>
+              <SourceLocation resid="Functions.Script.Url"/>
+            </Script>
+            <Page>
+              <SourceLocation resid="Functions.Page.Url"/>
+            </Page>
+            <Metadata>
+              <SourceLocation resid="Functions.Metadata.Url"/>
+            </Metadata>
+            <Namespace resid="Functions.Namespace"/>
+          </ExtensionPoint>
+        </AllFormFactors>
+        <DesktopFormFactor>
+          <GetStarted>
+            <Title resid="GetStarted.Title"/>
+            <Description resid="GetStarted.Description"/>
+            <LearnMoreUrl resid="GetStarted.LearnMoreUrl"/>
+          </GetStarted>
+          <FunctionFile resid="Commands.Url"/>
+          <ExtensionPoint xsi:type="PrimaryCommandSurface">
+            <OfficeTab id="TabHome">
+              <Group id="CommandsGroup">
+                <Label resid="CommandsGroup.Label"/>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16x16"/>
+                  <bt:Image size="32" resid="Icon.32x32"/>
+                  <bt:Image size="80" resid="Icon.80x80"/>
+                </Icon>
+                <Control xsi:type="Button" id="TaskpaneButton">
+                  <Label resid="TaskpaneButton.Label"/>
+                  <Supertip>
+                    <Title resid="TaskpaneButton.Label"/>
+                    <Description resid="TaskpaneButton.Tooltip"/>
+                  </Supertip>
+                  <Icon>
+                    <bt:Image size="16" resid="Icon.16x16"/>
+                    <bt:Image size="32" resid="Icon.32x32"/>
+                    <bt:Image size="80" resid="Icon.80x80"/>
+                  </Icon>
+                  <Action xsi:type="ShowTaskpane">
+                    <TaskpaneId>ButtonId1</TaskpaneId>
+                    <SourceLocation resid="Taskpane.Url"/>
+                  </Action>
+                </Control>
+              </Group>
+            </OfficeTab>
+          </ExtensionPoint>
+        </DesktopFormFactor>
+      </Host>
+    </Hosts>
+    <Resources>
+      <bt:Images>
+        <bt:Image id="Icon.16x16" DefaultValue="{hostname}/excel-formula/assets/logo-16.png"/>
+        <bt:Image id="Icon.32x32" DefaultValue="{hostname}/excel-formula/assets/logo-32.png"/>
+        <bt:Image id="Icon.80x80" DefaultValue="{hostname}/excel-formula/assets/logo-80.png"/>
+      </bt:Images>
+      <bt:Urls>
+        <bt:Url id="Functions.Script.Url" DefaultValue="{hostname}/excel-formula/functions.js"/>
+        <bt:Url id="Functions.Metadata.Url" DefaultValue="{hostname}/excel-formula/functions.json"/>
+        <bt:Url id="Functions.Page.Url" DefaultValue="{hostname}/excel-formula/functions.html"/>
+        <bt:Url id="GetStarted.LearnMoreUrl" DefaultValue="https://www.sally.bot"/>
+        <bt:Url id="Commands.Url" DefaultValue="{hostname}/excel-formula/commands.html"/>
+        <bt:Url id="Taskpane.Url" DefaultValue="{hostname}/excel-formula/taskpane.html"/>
+      </bt:Urls>
+      <bt:ShortStrings>
+        <bt:String id="Functions.Namespace" DefaultValue="SL"/>
+        <bt:String id="GetStarted.Title" DefaultValue="Welcome to Sally AI Formula">
+          <bt:Override Locale="zh-CN" Value="欢迎使用 Sally AI 公式助手"/>
+          <bt:Override Locale="ja-JP" Value="Sally AI 数式へようこそ"/>
+          <bt:Override Locale="fr-FR" Value="Bienvenue dans Sally AI Formula"/>
+          <bt:Override Locale="es-ES" Value="Bienvenido a Sally AI Formula"/>
+          <bt:Override Locale="de-DE" Value="Willkommen bei Sally AI Formula"/>
+          <bt:Override Locale="ar-SA" Value="مرحبًا بك في Sally AI Formula"/>
+          <bt:Override Locale="ko-KR" Value="Sally AI 수식에 오신 것을 환영합니다"/>
+          <bt:Override Locale="vi-VN" Value="Chào mừng đến với Sally AI Formula"/>
+        </bt:String>
+        <bt:String id="CommandsGroup.Label" DefaultValue="Commands Group">
+          <bt:Override Locale="zh-CN" Value="命令组"/>
+          <bt:Override Locale="ja-JP" Value="コマンドグループ"/>
+          <bt:Override Locale="fr-FR" Value="Groupe de commandes"/>
+          <bt:Override Locale="es-ES" Value="Grupo de comandos"/>
+          <bt:Override Locale="de-DE" Value="Befehlsgruppe"/>
+          <bt:Override Locale="ar-SA" Value="مجموعة الأوامر"/>
+          <bt:Override Locale="ko-KR" Value="명령 그룹"/>
+          <bt:Override Locale="vi-VN" Value="Nhóm lệnh"/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Label" DefaultValue="AI Formula">
+          <bt:Override Locale="zh-CN" Value="AI 公式助手"/>
+          <bt:Override Locale="ja-JP" Value="AI 数式"/>
+          <bt:Override Locale="fr-FR" Value="Formule IA"/>
+          <bt:Override Locale="es-ES" Value="Fórmula IA"/>
+          <bt:Override Locale="de-DE" Value="KI-Formel"/>
+          <bt:Override Locale="ar-SA" Value="صيغة الذكاء الاصطناعي"/>
+          <bt:Override Locale="ko-KR" Value="AI 수식"/>
+          <bt:Override Locale="vi-VN" Value="Công thức AI"/>
+        </bt:String>
+      </bt:ShortStrings>
+
+      <bt:LongStrings>
+        <bt:String id="GetStarted.Description" DefaultValue="Sally AI Formula help you to use AI in Excel">
+          <bt:Override Locale="zh-CN" Value="Sally AI 公式助手帮助你在 Excel 中使用 AI"/>
+          <bt:Override Locale="ja-JP" Value="Sally AI 数式は Excel で AI を使うのをサポートします"/>
+          <bt:Override Locale="fr-FR" Value="Sally AI Formula vous aide à utiliser l'IA dans Excel"/>
+          <bt:Override Locale="es-ES" Value="Sally AI Formula te ayuda a usar IA en Excel"/>
+          <bt:Override Locale="de-DE" Value="Sally AI Formula hilft Ihnen, KI in Excel zu verwenden"/>
+          <bt:Override Locale="ar-SA" Value="Sally AI Formula تساعدك على استخدام الذكاء الاصطناعي في Excel"/>
+          <bt:Override Locale="ko-KR" Value="Sally AI 수식은 Excel에서 AI 사용을 도와줍니다"/>
+          <bt:Override Locale="vi-VN" Value="Sally AI Formula giúp bạn sử dụng AI trong Excel"/>
+        </bt:String>
+        <bt:String id="TaskpaneButton.Tooltip" DefaultValue="Click to Show Sally AI Formula">
+          <bt:Override Locale="zh-CN" Value="点击显示 Sally AI 公式助手"/>
+          <bt:Override Locale="ja-JP" Value="クリックして Sally AI 数式を表示"/>
+          <bt:Override Locale="fr-FR" Value="Cliquez pour afficher Sally AI Formula"/>
+          <bt:Override Locale="es-ES" Value="Haz clic para mostrar Sally AI Formula"/>
+          <bt:Override Locale="de-DE" Value="Klicken Sie, um Sally AI Formula anzuzeigen"/>
+          <bt:Override Locale="ar-SA" Value="انقر لعرض Sally AI Formula"/>
+          <bt:Override Locale="ko-KR" Value="클릭하여 Sally AI 수식을 표시하세요"/>
+          <bt:Override Locale="vi-VN" Value="Nhấn để hiển thị Sally AI Formula"/>
+        </bt:String>
+      </bt:LongStrings>
+    </Resources>
+  </VersionOverrides>
+</OfficeApp>

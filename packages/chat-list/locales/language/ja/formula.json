@@ -1,0 +1,13 @@
+{
+    "generate": "生成",
+    "explain": "説明",
+    "placeholder": "数式の要件を入力してください",
+    "numbering_title": "数式の番号付け",
+    "number_format": "番号形式",
+    "enable_chapter_numbering": "章番号を有効にする",
+    "preview": "プレビュー",
+    "add_to_selected": "選択範囲に追加",
+    "batch_add": "一括追加",
+    "label": "ラベル",
+    "equation": "数式"
+}

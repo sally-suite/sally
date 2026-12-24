@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunksally_chat=self.webpackChunksally_chat||[]).push([[8185],{28185(e,t,a){let l,c;a.d(t,{createGlobalRenderer:()=>s});let n=!1;function s(e,t){const a=l||e();return void 0!==c?c:c=(async()=>(n=!0,await a.init(t),l=a))()}}}]);

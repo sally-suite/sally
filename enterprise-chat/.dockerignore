@@ -1,0 +1,12 @@
+server/node_modules
+server/dist
+server/data
+server/.env
+server/.env.*
+.git
+*.log
+.DS_Store
+web-admin/node_modules
+web-admin/dist
+docs-site/node_modules
+

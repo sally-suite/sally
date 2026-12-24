@@ -1,0 +1,482 @@
+import { DOMParser, XMLSerializer } from '@xmldom/xmldom';
+import { parse } from 'omml-to-latex'
+
+/**
+ * OOXML to Markdown Converter
+ * 支持将 Word DOCX Flat OPC XML 转换为 Markdown 格式
+ */
+class OOXMLConverter {
+    images: Record<string, string>;
+    relationshipMap: Record<string, string>;
+    imageCounter: number;
+    imageOutputMode: 'base64' | 'skip';
+
+    constructor() {
+        this.images = {};
+        this.relationshipMap = {};
+        this.imageCounter = 1;
+        this.imageOutputMode = 'base64'; // 'base64' | 'skip'
+    }
+
+    /**
+     * 设置图片输出模式
+     * @param {string} mode - 'base64' | 'skip'
+     */
+    setImageMode(mode: 'base64' | 'skip') {
+        this.imageOutputMode = mode;
+    }
+
+    /**
+     * 解析关系文件
+     * @param {string} relsXml - relationships XML 内容
+     * @returns {Object} 关系映射对象
+     */
+    parseRelationships(relsXml: string) {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(relsXml, 'text/xml');
+            const relationships = doc.getElementsByTagName('Relationship');
+            const map: Record<string, string> = {};
+
+            for (let i = 0; i < relationships.length; i++) {
+                const rel = relationships[i];
+                const id = rel.getAttribute('Id');
+                const target = rel.getAttribute('Target');
+                const type = rel.getAttribute('Type');
+
+                if (type && type.includes('image')) {
+                    if (id && target) {
+                        map[id] = target;
+                    }
+                }
+            }
+
+            return map;
+        } catch (error) {
+            console.error('Parse relationships failed:', error);
+            return {};
+        }
+    }
+
+    /**
+     * 解析 Flat OPC XML 格式
+     * @param {string} xmlContent - Flat OPC XML 内容
+     * @returns {string} document.xml 的内容
+     */
+    async parseFlatOpc(xmlContent: string): Promise<string> {
+        try {
+            if (!xmlContent || !xmlContent.includes('<pkg:package')) {
+                return xmlContent;
+            }
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(xmlContent, 'text/xml');
+
+            // 命名空间
+            const pkgNs = 'http://schemas.microsoft.com/office/2006/xmlPackage';
+            const parts = doc.getElementsByTagNameNS(pkgNs, 'part');
+
+            let documentXml = '';
+            let relsXml = '';
+            this.images = {};
+
+            for (let i = 0; i < parts.length; i++) {
+                const part = parts[i];
+                const name = part.getAttributeNS(pkgNs, 'name');
+
+                // 提取 document.xml
+                if (name === '/word/document.xml') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        // XMLData 包含实际的 XML 内容，我们需要序列化其子节点
+                        // 通常 xmlData 下直接就是 w:document
+                        // 获取 xmlData 下的第一个 Element 节点
+                        let contentNode = null;
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) { // Element node
+                                contentNode = xmlData.childNodes[j];
+                                break;
+                            }
+                        }
+
+                        if (contentNode) {
+                            // 序列化整个节点
+                            documentXml = new XMLSerializer().serializeToString(contentNode);
+                        }
+                    }
+                }
+                // 提取 relationships
+                else if (name === '/word/_rels/document.xml.rels') {
+                    const xmlData = part.getElementsByTagNameNS(pkgNs, 'xmlData')[0];
+                    if (xmlData) {
+                        let contentNode = null;
+                        for (let j = 0; j < xmlData.childNodes.length; j++) {
+                            if (xmlData.childNodes[j].nodeType === 1) {
+                                contentNode = xmlData.childNodes[j];
+                                break;
+                            }
+                        }
+                        if (contentNode) {
+                            relsXml = new XMLSerializer().serializeToString(contentNode);
+                        }
+                    }
+                }
+                // 提取图片
+                else if (name.startsWith('/word/media/')) {
+                    const binaryData = part.getElementsByTagNameNS(pkgNs, 'binaryData')[0];
+                    if (binaryData && binaryData.textContent) {
+                        // const buffer = Buffer.from(binaryData.textContent, 'base64');
+                        const relativePath = name.replace('/word/', ''); // media/image1.png
+                        this.images[relativePath] = binaryData.textContent.replace(/\s+/g, '');
+                    }
+                }
+            }
+
+            if (!documentXml) {
+                // 如果没有找到 part，尝试直接解析是否是 document.xml (简单容错)
+                if (doc.getElementsByTagName('w:document').length > 0) {
+                    return xmlContent;
+                }
+                throw new Error('未找到 document.xml 或有效的 Flat OPC 结构');
+            }
+
+            if (relsXml) {
+                this.relationshipMap = this.parseRelationships(relsXml);
+            }
+
+            return documentXml;
+
+        } catch (error) {
+            console.error('Flat OPC parse failed:', error);
+            throw new Error(`Flat OPC parse failed: ${error.message}`);
+        }
+    }
+
+    /**
+     * 从 Flat OPC XML 字符串转换
+     * @param {string} ooxml - OOXML 字符串
+     * @param {Object} options - 转换选项
+     */
+    async convertFromXml(ooxml: string, options: any = {}) {
+        if (options.imageMode) {
+            this.setImageMode(options.imageMode);
+        }
+        const documentXml = await this.parseFlatOpc(ooxml);
+        return await this.convertToMarkdown(documentXml);
+    }
+
+    /**
+     * 处理图片引用
+     * @param {string} embedId - 嵌入ID
+     * @param {string} altText - 替代文本
+     * @returns {string} Markdown 图片语法
+     */
+    async processImage(embedId: string, altText = '') {
+
+        if (this.imageOutputMode == 'skip') {
+            return '';
+        }
+
+        if (!this.relationshipMap[embedId]) {
+            return `![${altText || 'Image'}](Image not found)`;
+        }
+
+        const imagePath = this.relationshipMap[embedId].replace('media/', '');
+        const imageBase64 = this.images[imagePath];
+
+        if (!imageBase64) {
+            return `![${altText || 'Image'}](Image not found)`;
+        }
+
+        const imageName = `image${this.imageCounter}`;
+        this.imageCounter++;
+
+        switch (this.imageOutputMode) {
+            case 'base64': {
+                const base64 = imageBase64;
+                // 简单猜测 mime type，Flat OPC 没有直接给 mimetype 属性在 binaryData 上，但 part 有 contentType
+                // 这里为了简化，我们根据文件后缀（虽然 Flat OPC 路径里有后缀）
+                // 实际上 relationship target 也有后缀
+                // 我们在 parseFlatOpc 里存的是 relativePath
+                // 尝试从路径获取后缀
+                let ext = '.png';
+                const match = imagePath.match(/\.(\w+)$/);
+                if (match) {
+                    ext = match[0].toLowerCase();
+                }
+
+                const mimeTypes: Record<string, string> = {
+                    '.png': 'image/png',
+                    '.jpg': 'image/jpeg',
+                    '.jpeg': 'image/jpeg',
+                    '.gif': 'image/gif',
+                    '.bmp': 'image/bmp',
+                    '.webp': 'image/webp'
+                };
+                const mimeType = mimeTypes[ext] || 'image/png';
+                return `![${altText || imageName}](data:${mimeType};base64,${base64})`;
+            }
+
+            case 'skip':
+                return '';
+
+            default:
+                return `![${altText || imageName}](图片)`;
+        }
+    }
+
+    /**
+     * 提取段落中的图片信息
+     * @param {Element} node - 段落节点
+     * @returns {Array} 图片嵌入ID数组
+     */
+    extractImageIds(node: any) {
+        const blips = node.getElementsByTagName('a:blip');
+        const imageIds = [];
+
+        for (let i = 0; i < blips.length; i++) {
+            const blip = blips[i];
+            const embedId = blip.getAttribute('r:embed') || blip.getAttribute('embed');
+            if (embedId) {
+                imageIds.push(embedId);
+            }
+        }
+
+        return imageIds;
+    }
+
+    /**
+     * 将 OMML (Office Math ML) 转换为 LaTeX
+     * @param {Element} mathNode - m:oMath 节点
+     * @returns {string} LaTeX 代码
+     */
+    convertOMMLToLatex(mathNode: any) {
+        const oMathXml = mathNode.toString();
+        const latex = parse(oMathXml);
+        return latex;
+    }
+
+    /**
+     * 处理数学公式
+     * @param {Element} node - m:oMath 节点
+     * @param {string} type - 'inline' | 'block'
+     * @returns {string} Markdown 公式
+     */
+    processMath(node: any, type = 'inline') {
+        const latex = this.convertOMMLToLatex(node);
+        if (!latex) return '';
+
+        if (type === 'block') {
+            return `\n\\[\n${latex}\n\\]\n`;
+        }
+        return ` \\(${latex}\\) `;
+    }
+
+    /**
+     * 提取段落文本（包含内联公式）
+     * @param {Element} node - 段落节点
+     * @returns {string} 提取的文本
+     */
+    extractParagraphText(node: any) {
+        let text = '';
+        const children = node.childNodes;
+
+        for (let i = 0; i < children.length; i++) {
+            const child = children[i] as any; // Cast to any to avoid TS errors with xmldom types
+            const nodeName = child.nodeName;
+
+            // 处理文本运行 w:r
+            if (nodeName === 'w:r') {
+                const textNodes = child.getElementsByTagName('w:t');
+                for (let j = 0; j < textNodes.length; j++) {
+                    text += textNodes[j].textContent;
+                }
+            }
+            // 处理超链接 w:hyperlink
+            else if (nodeName === 'w:hyperlink') {
+                const textNodes = child.getElementsByTagName('w:t');
+                for (let j = 0; j < textNodes.length; j++) {
+                    text += textNodes[j].textContent;
+                }
+            }
+            // 处理数学公式 m:oMath
+            else if (nodeName === 'm:oMath') {
+                text += this.processMath(child, 'inline');
+            }
+            // 处理数学段落 m:oMathPara
+            else if (nodeName === 'm:oMathPara') {
+                const mathNodes = child.getElementsByTagName('m:oMath');
+                for (let j = 0; j < mathNodes.length; j++) {
+                    text += this.processMath(mathNodes[j], 'block');
+                }
+            }
+        }
+
+        return text;
+    }
+
+    /**
+     * 提取表格单元格文本
+     * @param {Element} cell - 单元格节点
+     * @returns {string} 单元格文本
+     */
+    extractCellText(cell: Element) {
+        let text = '';
+        const paragraphs = cell.getElementsByTagName('w:p');
+
+        for (let i = 0; i < paragraphs.length; i++) {
+            text += this.extractParagraphText(paragraphs[i]);
+
+            if (i < paragraphs.length - 1) {
+                text += ' ';
+            }
+        }
+
+        return text.trim() || ' ';
+    }
+
+    /**
+     * 解析表格
+     * @param {Element} tableNode - 表格节点
+     * @returns {string} Markdown 表格
+     */
+    parseTable(tableNode: Element) {
+        const rows = tableNode.getElementsByTagName('w:tr');
+        if (rows.length === 0) return '';
+
+        let tableMarkdown = '';
+        let columnCount = 0;
+
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const cells = row.getElementsByTagName('w:tc');
+
+            if (i === 0) {
+                columnCount = cells.length;
+            }
+
+            let rowText = '|';
+            for (let j = 0; j < cells.length; j++) {
+                const cellText = this.extractCellText(cells[j]);
+                rowText += ` ${cellText} |`;
+            }
+            tableMarkdown += rowText + '\n';
+
+            // 添加表头分隔符
+            if (i === 0) {
+                tableMarkdown += '|' + ' --- |'.repeat(columnCount) + '\n';
+            }
+        }
+
+        return tableMarkdown;
+    }
+
+    /**
+     * 将 OOXML 转换为 Markdown
+     * @param {string} xmlContent - document.xml 的内容
+     * @returns {Promise<string>} Markdown 文本
+     */
+    async convertToMarkdown(xmlContent: string) {
+        try {
+            const parser = new DOMParser();
+            const doc = parser.parseFromString(xmlContent, 'text/xml');
+
+            const body = doc.getElementsByTagName('w:body')[0];
+            if (!body) {
+                throw new Error('Document content not found');
+            }
+
+            let result = '';
+            this.imageCounter = 1;
+
+            const children = body.childNodes;
+            for (let i = 0; i < children.length; i++) {
+                const node = children[i] as any;
+                if (node.nodeType !== 1) continue; // 跳过非元素节点
+
+                const nodeName = node.nodeName.replace(/^w:/, '');
+
+                // 处理表格
+                if (nodeName === 'tbl') {
+                    result += this.parseTable(node) + '\n\n';
+                    continue;
+                }
+
+                // 处理块级公式段落
+                if (nodeName === 'm:oMathPara') {
+                    const mathNodes = node.getElementsByTagName('m:oMath');
+                    for (let j = 0; j < mathNodes.length; j++) {
+                        result += this.processMath(mathNodes[j], 'block');
+                    }
+                    continue;
+                }
+
+                // 处理段落
+                if (nodeName === 'p') {
+                    const styleNodes = node.getElementsByTagName('w:pStyle');
+                    const style = styleNodes.length > 0 ? styleNodes[0].getAttribute('w:val') || '' : '';
+
+                    const numPrNodes = node.getElementsByTagName('w:numPr');
+                    const isNumbered = numPrNodes.length > 0;
+
+                    // 提取图片
+                    const imageIds = this.extractImageIds(node);
+                    for (const embedId of imageIds) {
+                        const imgMarkdown = await this.processImage(embedId);
+                        if (imgMarkdown) {
+                            result += imgMarkdown + '\n\n';
+                        }
+                    }
+
+                    // 提取文本
+                    let text = this.extractParagraphText(node);
+                    text = text.trim();
+
+                    if (!text && imageIds.length === 0) continue;
+                    // 根据样式生成 Markdown
+                    if (style == '1' || style == 'Heading1') {
+                        result += `# ${text}\n\n`;
+                    } else if (style == '2' || style == 'Heading2') {
+                        result += `## ${text}\n\n`;
+                    } else if (style == '3' || style == 'Heading3') {
+                        result += `### ${text}\n\n`;
+                    } else if (style == '4' || style == 'Heading4') {
+                        result += `#### ${text}\n\n`;
+                    } else if (style == '5' || style == 'Heading5') {
+                        result += `##### ${text}\n\n`;
+                    } else if (style == '6' || style == 'Heading6') {
+                        result += `###### ${text}\n\n`;
+                    } else if (isNumbered) {
+                        result += `1. ${text}\n`;
+                    } else if (text) {
+                        result += `${text}\n\n`;
+                    }
+                }
+            }
+
+            return result.trim();
+        } catch (error) {
+            throw new Error(`Convert to markdown failed: ${error.message}`);
+        }
+    }
+
+    /**
+     * Reset converter state
+     */
+    reset() {
+        this.images = {};
+        this.relationshipMap = {};
+        this.imageCounter = 1;
+    }
+}
+
+// Export
+export default OOXMLConverter;
+
+// Helper function: Convert from Flat OPC XML string
+export async function convertFlatOpcToMarkdown(xmlContent: string, options: any = {}) {
+    if (!xmlContent || !xmlContent.includes('<pkg:package')) {
+        return xmlContent;
+    }
+    const converter = new OOXMLConverter();
+    return await converter.convertFromXml(xmlContent, options);
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "column",
+  "label": "Clustered column (bar)",
+  "sourceChartIndex": 1,
+  "chartPartPath": "charts/chart1.xml",
+  "stylePartPath": "charts/style1.xml",
+  "colorsPartPath": "charts/colors1.xml",
+  "embeddingPartPath": "embeddings/Microsoft_Excel____.xlsx",
+  "extent": {
+    "cx": 5274310,
+    "cy": 3076575
+  }
+}
