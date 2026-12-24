@@ -1,0 +1,33 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2006/01/customui" onLoad="ribbon.OnAddinLoad">
+    <ribbon startFromScratch="false">
+        <tabs>
+            <tab id="wpsAddinTab" label="Sally">
+                <group id="devGroup" label="Sally助手">
+                    <button id="btn_dev_sally" label="启动测试" onAction="ribbon.OnAction" getImage="ribbon.GetImage" getVisible="ribbon.OnGetVisible" size="large"/>
+                    <separator id="separator1"/>
+                </group>
+                <group id="sallyHelperGroup" label="Sally助手">
+                    <button id="btn_agent_sally" label="启动 Sally" onAction="ribbon.OnAction" getImage="ribbon.GetImage" getVisible="ribbon.OnGetVisible" size="large"/>
+                    <separator id="separator1"/>
+                </group>
+
+                <group id="dataGroup" label="其他助手">
+                    <button id="btn_agent_function" label="生成函数" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_agent_python" label="数据分析" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_agent_vba" label="VBA助手" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_agent_translate" label="翻译" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <button id="btn_agent_intelligent" label="按行生成" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <separator id="separator3"/>
+                </group>
+
+                <group id="imageGroup" label="图像扫描">
+                    <button id="btn_agent_vision" label="图像扫描器" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                    <separator id="separator4"/>
+                </group>
+                <group id="helpGroup" label="帮助">
+                    <button id="btn_agent_eric" label="帮助" onAction="ribbon.OnAction" getImage="ribbon.GetImage" size="large"/>
+                </group>
+            </tab>
+        </tabs>
+    </ribbon>
+</customUI>

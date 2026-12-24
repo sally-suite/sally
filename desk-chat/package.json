@@ -1,0 +1,223 @@
+{
+  "name": "sally",
+  "version": "1.37.6",
+  "description": "Sally Desktop Chat Application",
+  "main": "electron/main.js",
+  "homepage": "./",
+  "files": [
+    "**/*"
+  ],
+  "private": true,
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "cross-env NODE_ENV=development DEV_FRONTEND_PORT=9000 electron .",
+    "start:prod": "cross-env NODE_ENV=production electron .",
+    "build:server": "cd server && npm run build",
+    "build:admin": "cd web-admin && npm run build",
+    "build:bundle": "cd server && npm run build:bundle",
+    "install:server": "cd server && npm install --force",
+    "prebuild": "npm run build:packages && npm run build:server",
+    "build:packages": "cd ../packages/shell-sandbox && npm install && npm run build && cd ../../packages/agent-loop-sandbox && npm install && npm run build",
+    "bundle": "cd server && npm run build:bundle",
+    "prune": "node script/prune-node-modules.js",
+    "build": "electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux",
+    "dist": "npm run build:packages && npm run install:server && npm run bundle && npm run prune && electron-builder",
+    "dist:win": "del /s /q dist && npm run build:packages && npm run install:server && npm run bundle && npm run prune && electron-builder --win",
+    "dist:mac": "rm -rf ./dist && npm run build:packages && npm run install:server && npm run bundle && npm run prune && bash script/build-universal-sqlite3.sh && electron-builder --mac",
+    "dist:linux": "npm run build:packages && npm run install:server && npm run bundle && npm run prune && electron-builder --linux",
+    "pack:mac": "npm run dist:mac && node script/pack.js mac",
+    "pack:win": "npm run dist:win && node script/pack.js windows",
+    "analyze:modules": "cd server && npx du -sh node_modules/*/ | sort -rh | head -30",
+    "analyze:modules:size": "cd server && du -sh node_modules && find node_modules -maxdepth 2 -type d | xargs -I{} sh -c 'echo \"$(du -sh \"{}\" 2>/dev/null | cut -f1)\t{}\"' 2>/dev/null | sort -rh | head -30"
+  },
+  "repository": {
+    "type": "git",
+    "url": ""
+  },
+  "author": "Sally Team <sally-suite@hotmail.com>",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "iconv-lite": "^0.7.3",
+    "pdf-parse": "^2.4.5",
+    "wait-on": "^8.0.3"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3",
+    "electron": "^32.1.0",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.sally.desktop",
+    "productName": "Sally",
+    "files": [
+      "electron/**/*",
+      "!**/node_modules/**/*.map"
+    ],
+    "extraResources": [
+      {
+        "from": "server/dist",
+        "to": "server/dist",
+        "filter": [
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
+        ]
+      },
+      {
+        "from": "server/node_modules",
+        "to": "server/node_modules",
+        "filter": [
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
+        ]
+      },
+      {
+        "from": "server/package.json",
+        "to": "server/package.json"
+      },
+      {
+        "from": "server/public",
+        "to": "server/public",
+        "filter": [
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
+        ]
+      },
+      {
+        "from": "server/certificates",
+        "to": "server/certificates",
+        "filter": [
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
+        ]
+      },
+      {
+        "from": "server/database.sqlite",
+        "to": "server/database.sqlite"
+      },
+      {
+        "from": "assets",
+        "to": "assets",
+        "filter": [
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
+        ]
+      },
+      {
+        "from": "seed",
+        "to": "seed",
+        "filter": [
+          "**/*",
+          "!**/*.map",
+          "!**/*.d.ts",
+          "!**/*.debug.js",
+          "!**/*vsdoc*"
+        ]
+      }
+    ],
+    "extraMetadata": {
+      "main": "electron/main.js"
+    },
+    "directories": {
+      "buildResources": "assets"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "icon": "assets/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "assets/entitlements.mac.plist",
+      "entitlementsInherit": "assets/entitlements.mac.plist",
+      "x64ArchFiles": "{Contents/Resources/server/node_modules/sqlite3/build/Release/node_sqlite3.node,Contents/Resources/server/node_modules/@napi-rs/canvas*/**/*.node}"
+    },
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "certificateSubjectName": "Shenzhen Shitu Management Consulting Co., Ltd."
+    },
+    "linux": {
+      "icon": "assets/icon.png",
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sally"
+    },
+    "dmg": {
+      "title": "Sally",
+      "backgroundColor": "#ffffff",
+      "window": {
+        "width": 540,
+        "height": 380
+      },
+      "contents": [
+        {
+          "x": 410,
+          "y": 230,
+          "type": "link",
+          "path": "/Applications"
+        },
+        {
+          "x": 130,
+          "y": 230,
+          "type": "file"
+        }
+      ]
+    }
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --writer --ignore-unknown"
+    ]
+  }
+}

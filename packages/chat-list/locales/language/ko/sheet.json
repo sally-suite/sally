@@ -1,0 +1,10 @@
+{
+    "sheet.menu.data_context": "데이터 컨텍스트",
+    "sheet.agent.analyst": "분석가",
+    "sheet.agent.function": "기능",
+    "sheet.agent.chart": "차트",
+    "sheet.agent.translate": "번역",
+    "sheet.agent.vision": "비전",
+    "sheet.agent.knowledge": "지식",
+    "sheet.agent.coder": "코더"
+}

@@ -1,0 +1,64 @@
+{
+  "name": "sally",
+  "version": "1.0.0",
+  "main": "index.js",
+  "private": true,
+  "scripts": {
+    "build:office": "cd office-chat && npm run build",
+    "build:office-zh": "cd office-chat && npm run build:zh",
+    "build:office-desk": "cd office-chat && npm run build:desk",
+    "build:office-enter": "cd office-chat && npm run build:enter",
+    "build:wps-slide": "cd wps-slide && npm run build",
+    "build:wps-doc": "cd wps-doc && npm run build",
+    "build:wps-slide-desk": "cd wps-slide && npm run build:desk",
+    "build:wps-slide-enter": "cd wps-slide && npm run build:enter",
+    "build:wps-doc-desk": "cd wps-doc && npm run build:desk",
+    "build:wps-doc-enter": "cd wps-doc && npm run build:enter",
+    "build:wps-sheet": "cd wps-sheet && npm run build",
+    "build:wps-sheet-desk": "cd wps-sheet && npm run build:desk",
+    "build:wps-sheet-enter": "cd wps-sheet && npm run build:enter",
+    "build:wps": "npm run build:wps-doc && npm run build:wps-sheet && npm run build:wps-slide",
+    "build:outlook": "cd outlook-chat && npm run build",
+    "build:outlook-zh": "cd outlook-chat && npm run build:zh",
+    "build:outlook-desk": "cd outlook-chat && npm run build:desk",
+    "build:outlook-enter": "cd outlook-chat && npm run build:enter",
+    "build:chat": "cd sally-chat && npm run build",
+    "build:chat-enter": "cd sally-chat && npm run build:enter",
+    "build:chat-desk": "cd sally-chat && npm run build:desk",
+    "build:mobile": "cd sally-chat && npm run build:mobile",
+    "dev:mobile": "cd sally-chat && npm run dev:mobile",
+    "build:only": "cd only-chat && npm run build",
+    "build:only-enter": "cd only-chat && npm run build:enter",
+    "build:only-desk": "cd only-chat && npm run build:desk",
+    "build:enter": "npm run build:chat-enter && npm run build:only-enter && npm run build:outlook-enter && npm run build:office-enter && npm run build:wps-doc-enter && npm run build:wps-sheet-enter && npm run build:wps-slide-enter",
+    "build:enter-plugins": "npm run build:outlook-enter && npm run build:office-enter && npm run build:wps-doc-enter && npm run build:wps-sheet-enter && npm run build:wps-slide-enter",
+    "push:code": "git add . && git commit -m release && git push",
+    "build:desk": "npm run build:office-desk && npm run build:wps-doc-desk && npm run build:wps-sheet-desk && npm run build:wps-slide-desk && npm run build:chat-desk && npm run build:only-desk",
+    "build:desk-dist": "npm run build:desk && cd desk-chat && npm run dist:mac",
+    "build:desk-pack": "npm run build:desk && cd desk-chat && npm run pack:mac",
+    "deploy:enter-docker": "bash enterprise-chat/scripts/deploy-docker-hot.sh",
+    "build:enter-docker":"cd enterprise-chat && npm run build:amd64",
+    "build:android":"cd mobile-app && npm run build:android",
+    "build:mac":"cd desk-chat && npm run pack:mac",
+    "build:all": "npm run build:desk && npm run build:enter && npm run build:mobile && npm run build:enter-docker && npm run build:android && npm run build:mac"
+  },
+  "workspaces": {
+    "packages": [
+      "packages/*"
+    ],
+    "nohoist": [
+      "**"
+    ]
+  },
+  "repository": "git@github.com:sally-suite/sally.git",
+  "author": "hongyin163 <hongyin163@163.com>",
+  "license": "GPL-3.0-or-later",
+  "dependencies": {
+    "@babel/runtime": "^7.27.1",
+    "docx": "^9.6.1",
+    "pdfjs-dist": "^4.2.67"
+  },
+  "devDependencies": {
+    "@types/node": "18.19.100"
+  }
+}

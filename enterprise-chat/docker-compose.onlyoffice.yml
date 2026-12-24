@@ -1,0 +1,75 @@
+# OnlyOffice + Sally Enterprise on one Docker network (for integration testing).
+#
+# Usage (from enterprise-chat/):
+#   docker compose -f docker-compose.yml -f docker-compose.onlyoffice.yml up -d --build
+#
+# Browser:  http://localhost:3000  (Sally)
+# OnlyOffice: http://localhost:8000
+#
+# Document Server fetches files via http://app:3000/api/onlyoffice/file/... (same compose network).
+#
+# Enterprise deployment where the customer already runs a Document Server: do not
+# stack this overlay (the bundled onlyoffice container stays off). Switch the
+# edition to enterprise on the admin console's "OnlyOffice integration" page and
+# enter the customer's DS address.
+
+# The OnlyOffice Document Server image is selected with ONLYOFFICE_IMAGE (see docs/ONLYOFFICE-DOCKER.md):
+#   Community Edition (default, free and open source, no license needed): onlyoffice/documentserver:latest
+#   Developer Edition (requires license.lic): onlyoffice/documentserver-de:latest
+services:
+  app:
+    environment:
+      ONLYOFFICE_URL: ${ONLYOFFICE_URL:-http://localhost:8000}
+      # DS → enterprise API (service name `app`, not host.docker.internal)
+      ONLYOFFICE_INTERNAL_URL: ${ONLYOFFICE_INTERNAL_URL:-http://app:3000}
+      # enterprise app → DS when saving (callback body.url is localhost:8000 from browser-facing DS)
+      ONLYOFFICE_DS_INTERNAL_URL: ${ONLYOFFICE_DS_INTERNAL_URL:-http://onlyoffice}
+      ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-my-super-secret-jwt-key-change-me}
+      # Dev stack: JWT off first — mismatched JWT is the usual reason DS never GETs document.url
+      ONLYOFFICE_JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}
+      ONLYOFFICE_DEBUG: ${ONLYOFFICE_DEBUG:-true}
+      ONLYOFFICE_EDITION: ${ONLYOFFICE_EDITION:-community}
+    depends_on:
+      onlyoffice:
+        condition: service_healthy
+
+  onlyoffice:
+    # Defaults to Community Edition (open source, free, no license; the app-side ONLYOFFICE_EDITION=community
+    # behaves like the enterprise plugin mode). For the Developer Edition: set ONLYOFFICE_IMAGE=onlyoffice/documentserver-de:latest
+    # and ONLYOFFICE_EDITION=developer in .env, and mount license.lic.
+    image: ${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}
+    container_name: sally-enterprise-onlyoffice
+    restart: unless-stopped
+    # After `docker restart`, a stale supervisord socket can make `service supervisor start`
+    # a no-op while docservice never binds :8000 (editor blank, nginx 502). Clear it first.
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        rm -f /var/run/supervisor.sock /var/run/supervisord.pid
+        exec /app/ds/run-document-server.sh
+    ports:
+      - "${ONLYOFFICE_PORT:-8000}:80"
+    environment:
+      JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-my-super-secret-jwt-key-change-me}
+      JWT_HEADER: Authorization
+      JWT_IN_BODY: "false"
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+      ALLOW_META_IP_ADDRESS: "true"
+    volumes:
+      - onlyoffice-data:/var/www/onlyoffice/Data
+      - onlyoffice-logs:/var/log/onlyoffice
+      # Optional: mount trial/production license (set ONLYOFFICE_LICENSE_FILE in .env)
+      # - ${ONLYOFFICE_LICENSE_FILE}:/var/www/onlyoffice/Data/license.lic:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      # First boot / restart on Apple Silicon (amd64 emulation) can be slow (fonts, gzip).
+      start_period: 300s
+
+volumes:
+  onlyoffice-data:
+  onlyoffice-logs:

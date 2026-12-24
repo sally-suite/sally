@@ -1,0 +1,14 @@
+services:
+  app:
+    image: sally-office:latest
+    ports:
+      - '3000:3000'
+    environment:
+      NEXTAUTH_URL: 'https://localhost'
+      DOMAIN_NAME: 'https://localhost'
+      ADMIIN_EMAILS: 'admin@sallyoffice.com'
+      ADMIIN_PASSWORD: 'admin123'
+      NEXTAUTH_SECRET: SALLYOFFICE
+      NEXT_PUBLIC_VERCEL_ENV: production
+      ENABLE_ADMIN_AUTH: 'false'
+    restart: always

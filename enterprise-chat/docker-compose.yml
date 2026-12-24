@@ -1,0 +1,179 @@
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: enterprise-chat/Dockerfile
+      args:
+        NODE_VERSION: ${NODE_VERSION:-26.12.1}
+        OFFICECLI_VERSION: ${OFFICECLI_VERSION:-v1.0.158}
+    image: ${SALLY_IMAGE:-sally-enterprise:latest}
+    # container_name is intentionally not pinned so `docker compose up -d --scale app=N` can
+    # scale horizontally; with multiple replicas the entrypoint's PostgreSQL advisory lock
+    # guarantees migrations run exactly once.
+    # No direct host port mapping: nginx load-balances every replica (see the nginx service),
+    # so the single external entry point is http://localhost:3000 and scaling needs no port changes.
+    restart: unless-stopped
+    # Logs are handled by the Docker logging driver, which writes and rotates them:
+    # 50MB per file, 5 files max (about 250MB per replica);
+    # view them with `docker compose logs app` or `docker logs <container>`.
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+    expose:
+      - "3000"
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      DATABASE_TYPE: postgres
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-sally}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE:-sallysuite}
+      POSTGRES_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      ENABLE_REGIST: ${ENABLE_REGIST:-true}
+      DOMAIN_NAME: ${DOMAIN_NAME:-http://localhost:3000}
+      SITE_NAME: ${SITE_NAME:-Sally Enterprise}
+      DATA_DIR: /app/server/data
+      # LLM provider keys (optional)
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_HOST: ${OPENAI_API_HOST:-https://api.openai.com}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-}
+      # Multi-instance agent-loop run bus (docs/agent-loop-multi-instance.md).
+      # All app replicas must share the same Redis so /status, /events,
+      # /cancel and /respond can route to the instance that owns the run.
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - app-data:/app/server/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ------------------------------------------------------------------
+  # Optional: standalone relay gateway container
+  # (mobile relay design, section 12.2 Phase 2 split-out topology)
+  #
+  # NOT started by default (profiles mechanism). To move long-lived WS
+  # connections out of the business process:
+  #   1) docker compose --profile relay up -d
+  #   2) change $relay_upstream in `location = /relay` of nginx.conf to
+  #      http://relay:3100 (leave /api/* alone, REST stays on app)
+  # Same image as app, it only adds the dist/relay-gateway.js entry file.
+  # It relies on REDIS_URL to share the presence/frame bus: without Redis the
+  # standalone gateway and app each keep a private in-memory registry, so
+  # devices end up split across them. Use this topology only once Redis is ready.
+  # ------------------------------------------------------------------
+  relay:
+    image: ${SALLY_IMAGE:-sally-enterprise:latest}
+    profiles: ["relay"]
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+    # No host port mapping: reachable only through nginx inside the compose network
+    expose:
+      - "3100"
+    environment:
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      RELAY_GATEWAY_PORT: 3100
+      DATABASE_TYPE: postgres
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-sally}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE:-sallysuite}
+      POSTGRES_SSL: "false"
+      # Must match app exactly, otherwise the JWT signing the WS handshake fails verification
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      DATA_DIR: /app/server/data
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - app-data:/app/server/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3100/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    command: ["node", "server/dist/relay-gateway.js"]
+
+  # Single entry point + load balancer: forwards to every app replica (Docker DNS discovery, supports --scale)
+  nginx:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+    ports:
+      - "${PORT:-3000}:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app:
+        condition: service_healthy
+  redis:
+    # Multi-instance agent-loop run bus (docs/agent-loop-multi-instance.md):
+    # run registry, event replay buffers and cancel/respond routing.
+    # Internal to the compose network; never exposed to the host.
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  db:
+    image: postgres:16-alpine
+    container_name: sally-enterprise-db
+    restart: unless-stopped
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "20m"
+        max-file: "3"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sally}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DATABASE:-sallysuite}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sally} -d ${POSTGRES_DATABASE:-sallysuite}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  app-data:
+  pg-data:
+  redis-data:

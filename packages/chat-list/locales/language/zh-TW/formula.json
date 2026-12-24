@@ -1,0 +1,13 @@
+{
+    "generate": "生成",
+    "explain": "解釋",
+    "placeholder": "請輸入您的公式要求",
+    "numbering_title": "公式編號",
+    "number_format": "編號格式",
+    "enable_chapter_numbering": "啟用章節編號",
+    "preview": "預覽效果",
+    "add_to_selected": "為選取公式添加編號",
+    "batch_add": "批量添加編號",
+    "label": "標籤",
+    "equation": "公式"
+}

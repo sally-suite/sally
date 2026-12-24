@@ -1,0 +1,288 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  #sally-root {
+    --background: 0 0% 100%;
+    --foreground: 240 10% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 10% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 10% 3.9%;
+    --primary: 142.1 76.2% 36.3%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 240 4.8% 95.9%;
+    --secondary-foreground: 240 5.9% 10%;
+    --muted: 240 4.8% 95.9%;
+    --muted-foreground: 240 3.8% 46.1%;
+    --accent: 240 4.8% 95.9%;
+    --accent-foreground: 240 5.9% 10%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 240 5.9% 90%;
+    --input: 240 5.9% 90%;
+    --ring: 142.1 76.2% 36.3%;
+    --radius: 12px;
+    --code: 240 5.9% 90%;
+    --code-foreground: 240 5.9% 10%;
+  }
+
+  .dark {
+    /* Warm stone neutrals (avoid cool slate / blue-gray chrome) */
+    --background: 28 12% 5.5%;
+    --foreground: 40 12% 96%;
+    --card: 30 9% 11%;
+    --card-foreground: 40 12% 96%;
+    --popover: 30 9% 9%;
+    --popover-foreground: 40 12% 96%;
+    --primary: 142.1 70.6% 45.3%;
+    --primary-foreground: 144.9 80.4% 10%;
+    --secondary: 28 7% 16%;
+    --secondary-foreground: 40 12% 96%;
+    --muted: 28 6% 16%;
+    --muted-foreground: 32 6% 58%;
+    --accent: 30 8% 19%;
+    --accent-foreground: 40 12% 96%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 85.7% 97.3%;
+    --border: 28 7% 19%;
+    --input: 28 7% 19%;
+    --ring: 142.4 71.8% 29.2%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * 移动端根字号缩放：仅 index.mobile.html 的 <html class="mobile-scale"> 命中
+ * （构建产物级隔离，enter/desk/web 不受影响）。Tailwind 字号/间距/圆角均为 rem，
+ * 提升根字号即全局等比放大；真机调参后当前取 20px（16→17→18→20 逐档上探的结果）。
+ * 已知代价：text-[9px]/[10px]/[11px] 等 px 硬编码字号与 lucide 图标不随动
+ * （内容级 13px 已改 rem：markdown.less、聊天卡片、文件/代码编辑器）。
+ * ------------------------------------------------------------------------- */
+html.mobile-scale {
+  font-size: 20px;
+}
+
+/* Admin-configured brand primary color (see ThemeProvider). The --brand-*
+   variables are set inline on <html>; the .theme-primary class maps them onto
+   the shadcn color tokens. Higher specificity than the :root / .dark blocks
+   above, and the .dark.theme-primary rule handles the dark-mode variant. */
+.theme-primary {
+  --primary: var(--brand-primary);
+  --primary-foreground: var(--brand-primary-foreground);
+  --ring: var(--brand-ring);
+}
+
+.dark.theme-primary {
+  --primary: var(--brand-primary-dark);
+  --ring: var(--brand-ring-dark);
+}
+
+.focus\:ring-2:focus {
+  box-shadow: none !important;
+}
+.focus\:outline-none:focus {
+  outline: 0 !important;
+}
+
+/* Custom scrollbar (for Windows) */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: hsl(30 6% 78%);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: hsl(30 6% 62%);
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background: hsl(30 6% 28%);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: hsl(30 6% 38%);
+}
+
+/* ---------------------------------------------------------------------------
+ * Dialog / AlertDialog 动画（替代 tailwindcss-animate 的 animate-in/out）
+ *
+ * tailwindcss-animate 依赖全局 @keyframes enter / exit（变量名 --tw-enter-*）。
+ * @univerjs/preset-sheets-core 的 CSS 里也编译进了同名 enter/exit keyframes
+ * （变量名 --univer-tw-enter-*），一旦其 chunk 在运行时后加载，就会覆盖应用
+ * 自己的 keyframes，导致弹窗动画起点丢失 -50% 偏移：
+ * 打开时从右下角闪到中间，关闭时先漂移到右下角。
+ * 这里改用带 mc- 前缀的独立 keyframes，不再依赖全局 enter/exit，避免冲突。
+ * ------------------------------------------------------------------------- */
+@keyframes mc-dialog-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mc-dialog-overlay-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* 内容：fade(0→1) + zoom(95%→100%) + slide(自 left 1/2 / top 48% 进入)，与原 tailwindcss-animate 行为一致 */
+@keyframes mc-dialog-content-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes mc-dialog-content-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+}
+
+.mc-dialog-overlay[data-state='open'] {
+  animation: mc-dialog-overlay-in 200ms ease;
+}
+.mc-dialog-overlay[data-state='closed'] {
+  animation: mc-dialog-overlay-out 200ms ease;
+}
+.mc-dialog-content[data-state='open'] {
+  animation: mc-dialog-content-in 200ms ease;
+}
+.mc-dialog-content[data-state='closed'] {
+  animation: mc-dialog-content-out 200ms ease;
+}
+
+/* ---------------------------------------------------------------------------
+ * 移动端 UI 原子层（docs 15.5）：安全区变量 + 底部 Sheet 动画
+ *
+ * mc-mobile-sheet 供 dialog.mobile.tsx / popover.mobile.tsx 使用，
+ * 与桌面版 mc-* 系列同样独立于全局 enter/exit keyframes。
+ * ------------------------------------------------------------------------- */
+:root,
+#sally-root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.pt-safe {
+  padding-top: var(--safe-top);
+}
+
+.pb-safe {
+  padding-bottom: var(--safe-bottom);
+}
+
+@keyframes mc-mobile-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mc-mobile-sheet-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+.mc-mobile-sheet[data-state='open'] {
+  animation: mc-mobile-sheet-in 200ms ease;
+}
+.mc-mobile-sheet[data-state='closed'] {
+  animation: mc-mobile-sheet-out 200ms ease;
+}
+
+/* 移动端工作区页面切换转场（layout.mobile.tsx）：
+   进入技能/连接器等全屏页为 push（自右滑入），返回聊天为 pop（自左滑入） */
+@keyframes mc-page-push-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes mc-page-pop-in {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.mc-page-push {
+  animation: mc-page-push-in 260ms cubic-bezier(0.32, 0.72, 0.35, 1);
+}
+
+.mc-page-pop {
+  animation: mc-page-pop-in 260ms cubic-bezier(0.32, 0.72, 0.35, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-page-push,
+  .mc-page-pop {
+    animation: none;
+  }
+}
+
+/* open-file-viewer: Sally custom toolbar actions — icon only */
+.ofv-toolbar button[data-ofv-toolbar-action^='sally-'] .ofv-toolbar-label {
+  display: none;
+}
+.ofv-toolbar button[data-ofv-toolbar-action^='sally-'].ofv-toolbar-icon-button,
+.ofv-toolbar button[data-ofv-toolbar-action^='sally-'] {
+  padding: 0.35rem 0.45rem;
+}
+
+/* Enterprise document room: scroll-to-reply highlight */
+@keyframes doc-room-message-flash-keyframes {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  35% {
+    background-color: rgba(34, 197, 94, 0.14);
+  }
+}
+
+.doc-room-message-flash {
+  animation: doc-room-message-flash-keyframes 1.2s ease-out;
+  border-radius: 0.375rem;
+}

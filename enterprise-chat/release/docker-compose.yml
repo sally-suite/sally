@@ -1,0 +1,128 @@
+services:
+  app:
+    image: sally-enterprise:latest
+    pull_policy: never
+    container_name: sally-enterprise
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      PORT: 3000
+      HOST: 0.0.0.0
+      NODE_ENV: production
+      DATABASE_TYPE: postgres
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-sally}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DATABASE: ${POSTGRES_DATABASE:-sallysuite}
+      POSTGRES_SSL: "false"
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+      ENABLE_REGIST: ${ENABLE_REGIST:-true}
+      DOMAIN_NAME: ${DOMAIN_NAME:-http://localhost:3000}
+      SITE_NAME: ${SITE_NAME:-Sally Enterprise}
+      DATA_DIR: /app/server/data
+      # OnlyOffice（浏览器加载编辑器；DS 拉取/回写文档走内网 compose 服务名）
+      ONLYOFFICE_URL: ${ONLYOFFICE_URL:-http://localhost:8000}
+      ONLYOFFICE_INTERNAL_URL: ${ONLYOFFICE_INTERNAL_URL:-http://app:3000}
+      ONLYOFFICE_DS_INTERNAL_URL: ${ONLYOFFICE_DS_INTERNAL_URL:-http://onlyoffice}
+      ONLYOFFICE_JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?set ONLYOFFICE_JWT_SECRET in .env}
+      ONLYOFFICE_JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}
+      ONLYOFFICE_DEBUG: ${ONLYOFFICE_DEBUG:-false}
+      ONLYOFFICE_EDITION: ${ONLYOFFICE_EDITION:-community}
+      # LLM provider keys (optional)
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_API_HOST: ${OPENAI_API_HOST:-https://api.openai.com}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-}
+      SILICONFLOW_API_KEY: ${SILICONFLOW_API_KEY:-}
+      SILICONFLOW_BASE_URL: ${SILICONFLOW_BASE_URL:-}
+      # Redis run bus（多副本共享 agent-loop 状态；单副本下由 app 自动降级为 no-op）
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+    volumes:
+      - app-data:/app/server/data
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      onlyoffice:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  onlyoffice:
+    image: ${ONLYOFFICE_IMAGE:-onlyoffice/documentserver:latest}
+    pull_policy: never
+    container_name: sally-enterprise-onlyoffice
+    restart: unless-stopped
+    entrypoint:
+      - /bin/bash
+      - -ec
+      - |
+        rm -f /var/run/supervisor.sock /var/run/supervisord.pid
+        exec /app/ds/run-document-server.sh
+    ports:
+      - "${ONLYOFFICE_PORT:-8000}:80"
+    environment:
+      JWT_ENABLED: ${ONLYOFFICE_JWT_ENABLED:-false}
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:?set ONLYOFFICE_JWT_SECRET in .env}
+      JWT_HEADER: Authorization
+      JWT_IN_BODY: "false"
+      ALLOW_PRIVATE_IP_ADDRESS: "true"
+      ALLOW_META_IP_ADDRESS: "true"
+    volumes:
+      - onlyoffice-data:/var/www/onlyoffice/Data
+      - onlyoffice-logs:/var/log/onlyoffice
+      # 可选：在 .env 设置 ONLYOFFICE_LICENSE_FILE 后取消下一行注释并填入路径
+      # - ${ONLYOFFICE_LICENSE_FILE}:/var/www/onlyoffice/Data/license.lic:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/healthcheck"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 300s
+
+  redis:
+    image: redis:7-alpine
+    pull_policy: never
+    container_name: sally-enterprise-redis
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  db:
+    image: postgres:16-alpine
+    pull_policy: never
+    container_name: sally-enterprise-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sally}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DATABASE:-sallysuite}
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sally} -d ${POSTGRES_DATABASE:-sallysuite}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  app-data:
+  pg-data:
+  redis-data:
+  onlyoffice-data:
+  onlyoffice-logs:

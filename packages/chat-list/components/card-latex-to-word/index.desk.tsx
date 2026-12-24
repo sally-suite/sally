@@ -1,0 +1,363 @@
+import React, { useState } from 'react';
+import Button from "chat-list/components/button";
+import { Textarea } from "chat-list/components/ui/textarea";
+import { sleep, StreamingMarkdownProcessor } from 'chat-list/utils';
+import { chatByTemplate } from 'chat-list/service/message';
+import prompt from './prompt.md';
+import docApi from '@api/doc';
+import Markdown from 'chat-list/components/markdown';
+import { useTranslation } from 'react-i18next';
+import { getCurrentModelConfig } from 'chat-list/local/local';
+import LicenseSetting from '../license-setting';
+import FileSelector from 'chat-list/components/file-selector';
+import FileList from 'chat-list/components/composer/Composer/FileList';
+import { ChevronDown, ChevronUp, Paperclip } from 'lucide-react';
+import { cn } from 'chat-list/lib/utils';
+import { DEFAULT_MODEL } from 'chat-list/config/llm';
+import { parseDocument } from 'chat-list/utils/file';
+
+type Status = 'Pending' | 'Processing' | 'Success' | 'Failed';
+
+const LatexToWordConverter = () => {
+    const [input, setInput] = useState('');
+    const [marks, setMarks] = useState([]);
+    const [marksMap, setMarksMap] = useState<{ [x: string]: string }>({});
+    const [marksExpand, setMarksExpand] = useState<{ [x: string]: boolean }>({})
+    const [error, setError] = useState('');
+    const [status, setStatus] = useState<{ [x: string]: Status }>({});
+    const [fileList, setFileList] = useState<File[]>([]);
+    const [tasks, setTasks] = useState<{ name: string, content: string }[]>([]);
+    const [running, setRunning] = useState(false);
+    const { t } = useTranslation(['paper', 'base']);
+    const setTaskStatus = (key: string, status: Status) => {
+        setStatus((prevStatus) => ({
+            ...prevStatus,
+            [key]: status,
+        }));
+    }
+    function splitBySection(latexText: string) {
+        const sectionRegex = /\\section\{[^}]+\}/g;
+        const sections = [];
+        let match;
+        let lastIndex = 0;
+
+        while ((match = sectionRegex.exec(latexText)) !== null) {
+            if (match.index > 0) {
+                const prevSection = latexText.substring(lastIndex, match.index).trim();
+                if (prevSection) {
+                    sections.push(prevSection);
+                }
+            }
+            lastIndex = match.index;
+        }
+
+        if (lastIndex < latexText.length) {
+            const lastSection = latexText.substring(lastIndex).trim();
+            if (lastSection) {
+                sections.push(lastSection);
+            }
+        }
+
+        return sections;
+    }
+
+    const convertParagraphs = async (paragraph: string, name: string) => {
+        const markdownProcessor = new StreamingMarkdownProcessor();
+
+        const { apiKey, } = await getCurrentModelConfig();
+
+        await chatByTemplate(prompt, {
+            input: paragraph
+        }, {
+            model: apiKey ? undefined : DEFAULT_MODEL,
+            stream: true,
+            temperature: 0.1,
+            max_tokens: 8000
+        },
+            async (done, result) => {
+                // console.log(result.delta?.content)
+                if (done) {
+                    const finalParagraphs = await markdownProcessor.finalize();
+                    for (const paragraph of finalParagraphs) {
+                        if (paragraph.trim()) {
+                            // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
+                            // await insertMarkdown(paragraph)
+                            try {
+                                setMarksExpand({ [name]: true });
+                                setMarksMap((prevMarksMap) => {
+                                    return {
+                                        ...prevMarksMap,
+                                        [name]: (prevMarksMap?.[name] || "") + '\n\n' + paragraph,
+                                    };
+                                })
+                                moveMarkInView(name)
+                                await docApi.insertText(paragraph);
+                            } catch (e) {
+                                console.error('Error inserting text:', e);
+                                setError(t('try_insert_manually'));
+                                // setMarks((prevMarks) => [...prevMarks, paragraph]);
+                            }
+
+                        }
+                    }
+                    return;
+                }
+
+                if (result?.delta?.content) {
+                    const { newParagraphs, remainingBuffer } =
+                        await markdownProcessor.processStream(result.delta.content);
+
+                    for (const paragraph of newParagraphs) {
+                        if (paragraph.trim()) {
+                            // range = range.insertOoxml(paragraph, Word.InsertLocation.after);
+                            try {
+                                setMarksExpand({ [name]: true });
+                                setMarksMap((prevMarksMap) => {
+                                    return {
+                                        ...prevMarksMap,
+                                        [name]: (prevMarksMap?.[name] || "") + '\n\n' + paragraph,
+                                    };
+                                });
+                                moveMarkInView(name)
+                                await docApi.insertText(paragraph)
+
+                            } catch (e) {
+                                console.error('Error inserting text:', e);
+                                setError(t('try_insert_manually'));
+                                // setMarks((prevMarks) => [...prevMarks, paragraph]);
+                            }
+                        }
+                    }
+                }
+            }
+        );
+        // const result = await chatByTemplate(prompt, {
+        //     input: paragraph
+        // }, {
+        //     model: apiKey ? undefined : 'gpt-4o-mini',
+        //     stream: true,
+        //     temperature: 0.1
+        // }, () => { });
+        // try {
+        //     const paragraph = result.content;
+        //     await docApi.insertText(paragraph)
+        // } catch (e) {
+        //     console.error('Error inserting text:', e);
+        //     setError(t('try_insert_manually'));
+        //     setMarks((prevMarks) => [...prevMarks, paragraph]);
+        // }
+    }
+    const convert = async (content: string, name: string) => {
+
+        const paragraphs = splitBySection(content);
+        console.log('paragraphs', paragraphs)
+        for (const paragraph of paragraphs) {
+            await convertParagraphs(paragraph, name);
+        }
+    }
+
+    const handleConvert = async () => {
+        setRunning(true);
+        setError('');
+        setMarks([]);
+        setMarksMap(() => ({}));
+        setTasks(() => ([]));
+        setStatus(() => ({}));
+        setMarksExpand(() => ({}));
+        await sleep(300);
+
+        const texts = [];
+        if (input) {
+            texts.push({
+                name: 'Input',
+                content: input
+            })
+        }
+
+        if (fileList.length > 0) {
+            for (let i = 0; i < fileList.length; i++) {
+                const file = fileList[i];
+                const text = await parseDocument(file)
+                texts.push({
+                    name: `${i + 1}. ${file.name}`,
+                    content: text
+                });
+            }
+        }
+
+        setTasks(texts);
+
+        const status = texts.reduce((acc, text) => {
+            return {
+                ...acc,
+                [text.name]: 'Pending'
+            }
+        }, {});
+
+        setStatus(status);
+
+        for (const text of texts) {
+            setTaskStatus(text.name, 'Processing');
+            try {
+                await convert(text.content, text.name);
+                setTaskStatus(text.name, 'Success');
+            } catch (e) {
+                setTaskStatus(text.name, 'Failed');
+                setError(e.message);
+            }
+        }
+        setRunning(false);
+        setMarksExpand({});
+    };
+    const handleStop = async () => {
+        if (window.abort) {
+            window.abort();
+        }
+        setRunning(false);
+        // await stopChat();
+    }
+    const onFileSelect = async (files: File[]) => {
+        const oldFiles = fileList.filter((file: File) => !files.some((item: File) => item.name === file.name && item.size === file.size));
+        const newFiles = oldFiles.concat(files);
+        setFileList(newFiles);
+    };
+    const onFileRemove = (index: number) => {
+        const newFiles = fileList.filter((item, i) => i !== index);
+        setFileList(newFiles);
+    };
+    const expand = (name: string) => {
+        setMarksExpand((prevExpanded) => {
+            const newExpanded = { ...prevExpanded };
+            newExpanded[name] = !newExpanded[name];
+            return newExpanded;
+        });
+        setTimeout(() => {
+            const element = document.getElementById(name);
+            if (element) {
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }, 500);
+    }
+    const moveMarkInView = (name: string) => {
+        const element = document.getElementById(`mark_${name}`);
+        if (element) {
+            element.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        }
+    }
+
+    return (
+        <div className="w-full flex-1 flex flex-col  mx-auto px-2 space-y-2 overflow-auto">
+            <div className='flex flex-row items-center justify-between pt-2 px-0'>
+                <LicenseSetting className="text-sm rounded-sm" />
+            </div>
+            <Textarea
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder={t('latext_to_word_tip')}
+                className="h-[100px] w-full p-4"
+            />
+            <FileList
+                fileList={fileList}
+                onFileRemove={onFileRemove}
+            />
+            <div className='flex flex-row items-center justify-start mt-2'>
+                <FileSelector
+                    icon={Paperclip} config={{
+                        maxSize: 20 * 1014 * 1024,
+                        maxFiles: 20,
+                        multiple: true,
+                        accept: {
+                            image: false,
+                            text: true,
+                            xlsx: false
+                        }
+                    }}
+                    onSelect={onFileSelect}
+                >
+                    {t('base:common.attach_file', 'Attach File')}
+                </FileSelector>
+            </div>
+            <div className='flex flex-row items-center justify-start pt-2 px-0 space-x-2'>
+                <Button
+                    loading={running}
+                    className="w-auto sm:w-auto px-4"
+                    onClick={handleConvert}
+                >
+                    {t('convert')}
+                </Button>
+                {
+                    running && (
+                        <Button
+                            variant='secondary'
+                            disabled={!running}
+                            className="w-auto sm:w-auto px-4"
+                            onClick={handleStop}
+                        >
+                            {t('base:common.stop_output')}
+                        </Button>
+                    )
+                }
+
+            </div>
+            <div className='w-full px-0 py-2 space-y-1'>
+                {
+                    tasks.filter(p => status[p.name]).map((file, index) => {
+                        return (
+                            <div key={index} className='flex flex-col' id={file.name}>
+                                <div className="flex items-center justify-between p-2 border rounded-md cursor-pointer" onClick={expand.bind(null, file.name)}>
+                                    <span className='flex flex-row items-center flex-1 whitespace-nowrap overflow-hidden text-sm text-ellipsis'>
+                                        {
+                                            marksExpand[file.name] && <ChevronUp className='mr-1 h-5 w-5 text-gray-400' />
+                                        }
+                                        {
+                                            !marksExpand[file.name] && <ChevronDown className='mr-1 h-5 w-5 text-gray-400' />
+                                        }
+                                        <span>
+                                            {file.name || file.content}
+                                        </span>
+                                    </span>
+                                    <span className={cn("px-2 py-1 text-xs font-medium  bg-gray-100 rounded",
+                                        status?.[file?.name] === 'Success' ? 'text-green-700' : 'text-red-700'
+                                    )}>
+                                        {status?.[file?.name]}
+                                    </span>
+                                </div>
+                                {
+                                    marksExpand[file.name] && (
+                                        <div key={index} id={`mark_${file.name}`}>
+                                            <Markdown key={index} className='bubble text mt-2 mb-8 px-0'>
+                                                {marksMap[file.name]}
+                                            </Markdown>
+                                        </div>
+                                    )
+                                }
+                            </div>
+
+                        )
+                    })
+                }
+            </div>
+            {
+                error && (
+                    <div className='w-full p-2 overflow-auto text-sm'>
+                        {error}
+                    </div>
+                )
+            }
+
+            {/* <div className='w-full p-2 flex-1 overflow-auto'>
+                {
+                    marks.map((mark, index) => {
+                        return (
+                            <Markdown key={index} className='bubble text mb-8 px-0'>
+                                {mark}
+                            </Markdown>
+                        )
+                    })
+                }
+            </div> */}
+        </div>
+    );
+};
+
+export default LatexToWordConverter;

@@ -1,0 +1,13 @@
+{
+    "generate": "Generar",
+    "explain": "Explicar",
+    "placeholder": "Por favor, ingrese sus requisitos de fórmula",
+    "numbering_title": "Numeración de Ecuaciones",
+    "number_format": "Formato de Número",
+    "enable_chapter_numbering": "Habilitar Numeración de Capítulos",
+    "preview": "Vista Previa",
+    "add_to_selected": "Añadir a la Selección",
+    "batch_add": "Adición por Lote",
+    "label": "Etiqueta",
+    "equation": "Ecuación"
+}

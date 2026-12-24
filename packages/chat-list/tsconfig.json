@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "baseUrl": "./",
+    "rootDir": "../",
+    "noImplicitAny": true,
+    "module": "es2022",
+    "target": "ESNext",
+    "jsx": "react",
+    "allowJs": true,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "lib": ["ES2021", "DOM"],
+    "typeRoots": ["./"],
+    "skipLibCheck": true,
+    "paths": {
+      "@api/*": ["api/*"],
+      "chat-list/*": ["*"]
+    }
+  },
+  "exclude": [
+    "node_modules",
+    "vitest.config.ts",
+    "vitest.setup.ts",
+    "**/*.test.ts",
+    "**/*.test.tsx",
+    "**/__tests__/**"
+  ],
+  "include": ["**/*.ts", "**/*.tsx", "locales/language/index.js"]
+}
