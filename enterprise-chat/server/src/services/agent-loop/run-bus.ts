@@ -75,6 +75,14 @@ function getPub(): Redis | null {
   return pub;
 }
 
+/**
+ * Shared Redis client for sibling modules (fork queue) so the whole agent-loop
+ * bus rides one connection. Null when the bus is disabled.
+ */
+export function getRedis(): Redis | null {
+  return getPub();
+}
+
 function ensureSubscriber(): void {
   if (!REDIS_URL || sub) return;
   sub = new Redis(REDIS_URL, { maxRetriesPerRequest: 1 });
@@ -122,6 +130,9 @@ function ensureSubscriber(): void {
       const pipeline = c.pipeline();
       for (const [sessionId, info] of trackedRuns) {
         pipeline.zadd(LIVE_KEY, score, liveMember(sessionId, info.runId, info.email));
+        // 续 runKey TTL（设计修订：不续期会让长 run > 2h 后 lookupRun 返回 null，
+        // 存活的子 run 被孤儿回收误杀、跨实例取消路由失效）。
+        pipeline.expire(runKey(sessionId), RUN_TTL_SECONDS);
       }
       pipeline.exec().catch(() => {});
     }
@@ -240,6 +251,27 @@ export async function publishEvent(sessionId: string, event: AgentEvent): Promis
     await c.publish(chEvents(sessionId), JSON.stringify({ fromInstance: INSTANCE_ID, event }));
   } catch (err: any) {
     console.warn('[run-bus] publishEvent failed (degraded):', err?.message ?? err);
+  }
+}
+
+/**
+ * Publish an event on BEHALF of a run owned by another (dead) instance —
+ * used by the fork-queue claimer to synthesize the terminal `loop.done` of a
+ * child run whose worker died (design §4.4: 标记 failed 回传父，绝不重跑).
+ * Uses a neutral fromInstance so EVERY instance (including this one)
+ * receives it through psubscribe — publishEvent would filter it locally.
+ */
+export async function publishExternalEvent(sessionId: string, event: AgentEvent): Promise<void> {
+  const c = getPub();
+  if (!c) return;
+  const fromInstance = `fork-claim:${randomUUID()}`;
+  try {
+    await c.lpush(eventsKey(sessionId), JSON.stringify({ fromInstance, event }));
+    await c.ltrim(eventsKey(sessionId), 0, BUFFER_MAX - 1);
+    await c.expire(eventsKey(sessionId), BUFFER_TTL_SECONDS);
+    await c.publish(chEvents(sessionId), JSON.stringify({ fromInstance, event }));
+  } catch (err: any) {
+    console.warn('[run-bus] publishExternalEvent failed (degraded):', err?.message ?? err);
   }
 }
 

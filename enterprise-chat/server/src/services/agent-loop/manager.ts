@@ -9,6 +9,7 @@ import { AgentLoop, type LoopHandle } from './loop';
 import { SessionPersister } from './session-persist';
 import { settleFrontendRequest } from './pending';
 import * as runBus from './run-bus';
+import { createSubRun, finishSubRun } from './sub-runs';
 import type { AgentEvent, AgentRunBody } from './types';
 
 interface RunEntry {
@@ -20,6 +21,19 @@ interface RunEntry {
   /** Events already emitted, so a reconnecting SSE subscriber can catch up. */
   buffer: AgentEvent[];
   subscribers: Set<(event: AgentEvent) => void>;
+  /** Sub-agent fork: 'sub' entries are forked child runs on synthetic session ids. */
+  runKind: 'main' | 'sub';
+  /** Sub-run terminal outcome tracking (loop.done / fatal error / usage). */
+  subOutcome?: {
+    reason?: 'completed' | 'max-steps' | 'aborted';
+    content: string;
+    sawFatalError: boolean;
+    promptTokens: number;
+    completionTokens: number;
+    totalTokens: number;
+  };
+  /** Sub-run orphan watcher interval (parent liveness check). */
+  orphanTimer?: NodeJS.Timeout;
 }
 
 const runs = new Map<string, RunEntry>();
@@ -28,6 +42,53 @@ const sessionOwners = new Map<string, string>();
 /** Cross-instance channel unsubscribes per owned session (run-bus). */
 const busCancelUnsubs = new Map<string, () => void>();
 const busRespondUnsubs = new Map<string, () => void>();
+
+/** Sub-agent fork: synthetic child session id (design §4.1). */
+export function childSessionIdFor(parentSessionId: string, childRunId: string): string {
+  return `${parentSessionId}#sub-${childRunId.slice(0, 8)}`;
+}
+
+/** Is this a forked child session id (naming-convention fallback check)? */
+export function isChildSessionId(sessionId: string): boolean {
+  return sessionId.includes('#sub-');
+}
+
+/** Orphan check interval for sub runs (design §6.3: every 30s). */
+const SUB_ORPHAN_CHECK_MS = 30_000;
+/** Grace before the first check: the parent's runBus registration is async. */
+const SUB_ORPHAN_GRACE_MS = 30_000;
+
+/**
+ * Sub-run orphan watchdog: the parent run's registration is the child's
+ * lease on life. When the parent disappears (instance crash / run settled
+ * elsewhere) the child aborts itself — "主 Agent 负责子 run 的退出" (§6.3).
+ * Cross-instance via lookupRun (runKey + owner alive check); local fallback
+ * via the in-process runs map.
+ */
+function startOrphanWatcher(entry: RunEntry, body: AgentRunBody): NodeJS.Timeout {
+  const timer = setInterval(() => {
+    if (entry.settled) return;
+    void (async () => {
+      try {
+        const alive = runBus.busEnabled()
+          ? !!(await runBus.lookupRun(body.parentSessionId!, body.userEmail))
+          : isRunning(body.parentSessionId!, body.userEmail).running;
+        if (!alive) {
+          console.warn(
+            `[agent-loop] sub-run orphaned: child=${body.sessionId} parent=${body.parentSessionId} gone — aborting`,
+          );
+          entry.handle.abort.abort(new Error('parent run is gone (orphan reclaim)'));
+        }
+      } catch {
+        /* bus degraded: keep the child running, next tick retries */
+      }
+    })();
+  }, SUB_ORPHAN_CHECK_MS);
+  timer.unref?.();
+  // First check lands at +30s (the interval period), which doubles as the
+  // grace window for the parent's fire-and-forget runBus registration.
+  return timer;
+}
 
 function normalizeEmail(email?: string): string | undefined {
   const v = email?.trim();
@@ -49,12 +110,16 @@ export function verifySessionAccess(sessionId: string, userEmail?: string): bool
 /** Live run must match runId; when the run recorded an owner, email must match. */
 export function verifyRunAccess(sessionId: string, runId: string, userEmail?: string): boolean {
   const entry = runs.get(sessionId);
-  if (!entry || entry.handle.runId !== runId) return false;
+  // No local run: it may live on another instance (sub-agent fork child,
+  // multi-instance move) — allow through; the bus lookup + owner-instance
+  // pending map remain the gate. A local run with a DIFFERENT id is a
+  // genuine mismatch and still rejected below.
+  if (!entry) return true;
   if (entry.userEmail) {
     const email = normalizeEmail(userEmail);
     if (!email || entry.userEmail !== email) return false;
   }
-  return true;
+  return entry.handle.runId === runId;
 }
 
 /** Start a loop for the session; one live run per session (previous is aborted). */
@@ -65,18 +130,28 @@ export function startRun(body: AgentRunBody): LoopHandle {
   if (existing && !existing.settled) {
     existing.handle.abort.abort(new Error('superseded by a new run'));
   }
+  const runKind = body.runKind === 'sub' ? 'sub' : 'main';
 
   const subscribers = new Set<(event: AgentEvent) => void>();
   const buffer: AgentEvent[] = [];
-  const runId = randomUUID();
+  // Sub-agent fork: the parent pre-allocates the child run id so the synthetic
+  // sessionId formula is deterministic (the fork tool derives childSessionId
+  // from it BEFORE enqueueing). Normal client runs keep the random uuid.
+  const runId = typeof body.runId === 'string' && body.runId ? body.runId : randomUUID();
 
   const emit = (event: AgentEvent) => {
     buffer.push(event);
-    try {
-      persister.consume(event);
-    } catch (err: any) {
-      // persistence must never break the loop or the stream
-      console.warn('[agent-loop] persister consume failed:', err?.message ?? err);
+    // Sub-agent fork (design §6.1): bridged child events (they carry
+    // childSessionId) must NOT be consumed by the parent's SessionPersister
+    // — the child session's own persister writes them into the child session
+    // row; consuming here would pollute the parent conversation record.
+    if (!(event as any).childSessionId) {
+      try {
+        persister.consume(event);
+      } catch (err: any) {
+        // persistence must never break the loop or the stream
+        console.warn('[agent-loop] persister consume failed:', err?.message ?? err);
+      }
     }
     // Multi-instance: mirror the event to Redis so other instances can replay
     // and subscribe (no-op when REDIS_URL is unset). Must never break the loop.
@@ -95,7 +170,16 @@ export function startRun(body: AgentRunBody): LoopHandle {
   // The background persister sees the same event stream as the SSE clients:
   // it maps events onto chat messages and persists them while the run lives,
   // independent of whether any frontend is attached.
-  const persister = new SessionPersister({ sessionId, runId, email: userEmail, body });
+  const persister = new SessionPersister({
+    sessionId,
+    runId,
+    email: userEmail,
+    body,
+    // Sub-agent fork: child sessions hang under the parent (conversation tree).
+    ...(runKind === 'sub'
+      ? { parentSessionId: body.parentSessionId, subAgent: body.subAgent }
+      : {}),
+  });
   const promise = loop.run(body, abort.signal);
 
   const entry: RunEntry = {
@@ -105,11 +189,66 @@ export function startRun(body: AgentRunBody): LoopHandle {
     persister,
     buffer,
     subscribers,
+    runKind,
+    ...(runKind === 'sub'
+      ? { subOutcome: { content: '', sawFatalError: false, promptTokens: 0, completionTokens: 0, totalTokens: 0 } }
+      : {}),
   };
+  if (runKind === 'sub') {
+    // Track terminal outcome + usage so settle can write agent_sub_runs.
+    const outcome = entry.subOutcome!;
+    subscribers.add((event: AgentEvent) => {
+      const p: any = event.payload ?? {};
+      if (event.type === 'loop.done') {
+        outcome.reason = p.reason;
+        outcome.content = String(p.content ?? '');
+      } else if (event.type === 'error' && p.fatal) {
+        outcome.sawFatalError = true;
+      } else if (event.type === 'usage') {
+        outcome.promptTokens += Number(p.promptTokens ?? 0);
+        outcome.completionTokens += Number(p.completionTokens ?? 0);
+        outcome.totalTokens += Number(p.totalTokens ?? (Number(p.promptTokens ?? 0) + Number(p.completionTokens ?? 0)));
+      }
+    });
+    void createSubRun({
+      childSessionId: sessionId,
+      email: userEmail ?? '',
+      parentSessionId: body.parentSessionId ?? '',
+      parentRunId: body.parentRunId ?? '',
+      childRunId: runId,
+      agent: body.subAgent ?? 'worker',
+      task: String(body.messages?.at(-1)?.content ?? '').slice(0, 2000),
+    });
+    entry.orphanTimer = startOrphanWatcher(entry, body);
+  }
   promise.catch(() => {}).finally(() => {
     entry.settled = true;
     // Terminal persist pass in case the run ended without loop.done.
     void persister.finalize();
+    if (entry.orphanTimer) clearInterval(entry.orphanTimer);
+    // Sub-agent fork: settle the agent_sub_runs index row.
+    if (runKind === 'sub') {
+      const outcome = entry.subOutcome ?? { reason: undefined, content: '', sawFatalError: true, promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+      const reason = outcome.reason;
+      const status = outcome.sawFatalError
+        ? 'error'
+        : reason === 'completed'
+          ? 'completed'
+          : reason === 'max-steps'
+            ? 'partial'
+            : reason === 'aborted'
+              ? 'cancelled'
+              : 'error';
+      void finishSubRun(sessionId, {
+        status,
+        summary: outcome.content || (status === 'cancelled' ? 'cancelled before completion' : undefined),
+        usage: {
+          promptTokens: outcome.promptTokens || undefined,
+          completionTokens: outcome.completionTokens || undefined,
+          totalTokens: outcome.totalTokens || undefined,
+        },
+      });
+    }
     // Multi-instance: deregister the run; the Redis event buffer stays for
     // late re-attach replays.
     void runBus.settleRun(sessionId, runId).catch(() => {});
@@ -221,6 +360,9 @@ export function listRunningSessions(userEmail?: string): { sessionId: string; ru
   const result: { sessionId: string; runId: string }[] = [];
   for (const [sessionId, entry] of runs) {
     if (entry.settled) continue;
+    // Sub-agent fork: child sessions never appear as top-level conversation
+    // entries — their status surfaces through the fork card / agent_sub_runs.
+    if (entry.runKind === 'sub' || isChildSessionId(sessionId)) continue;
     if (entry.userEmail && email && entry.userEmail !== email) continue;
     if (entry.userEmail && !email) continue;
     result.push({ sessionId, runId: entry.handle.runId });
@@ -247,6 +389,8 @@ export async function listRunningSessionsGlobal(userEmail?: string): Promise<{ s
   const email = normalizeEmail(userEmail)?.toLowerCase();
   const merged = new Map<string, string>();
   for (const r of globalRuns) {
+    // Sub-agent fork: synthetic child sessions are not top-level entries.
+    if (isChildSessionId(r.sessionId)) continue;
     const recEmail = r.email?.trim().toLowerCase();
     if (recEmail && email && recEmail !== email) continue;
     if (recEmail && !email) continue;

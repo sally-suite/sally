@@ -138,6 +138,10 @@ export class AgentLoop {
   private toolPool: string[] = [];
   /** Per-run user email, used to attribute usage records. */
   private userEmail: string | undefined;
+  /** Sub-agent fork: 'sub' runs are forked children (usage attribution, prompt rules). */
+  private runKind: 'main' | 'sub' = 'main';
+  /** Sub-agent fork: nesting depth of this run (0 = main). */
+  private depth = 0;
   /**
    * Persisted-message id allocation. The loop is the single source of truth
    * for chat message ids so the server-side background persister, the live
@@ -245,6 +249,24 @@ export class AgentLoop {
   }
 
   /**
+   * Sub-agent fork (design §6.1): stamp one externally-produced (child-run)
+   * event into THIS run's stream — allocate the parent-stream seq, rewrite the
+   * sessionId, push to the live subscriber. Deliberately does NOT append to
+   * the parent trace (the child instance writes its own trace file) and does
+   * NOT run the error-log branch: the event was already accounted for by the
+   * child loop that produced it.
+   */
+  adoptExternalEvent(event: AgentEvent): AgentEvent {
+    const bridged = {
+      ...event,
+      seq: ++this.seq,
+      sessionId: this.sessionId,
+    } as AgentEvent;
+    this.subscriber(bridged);
+    return bridged;
+  }
+
+  /**
    * Run the loop to completion. Resolves when the turn ends; the `loop.done`
    * event carries the final outcome.
    */
@@ -253,6 +275,8 @@ export class AgentLoop {
     this.stepBudget = maxSteps;
     this.lastBudgetWarnRemaining = 0;
     const model = body.model || DEFAULT_MODEL;
+    this.runKind = body.runKind === 'sub' ? 'sub' : 'main';
+    this.depth = Number(body.depth ?? 0) || 0;
     // Per-run user context, handed to server tools (builtin MCP services use
     // it to resolve per-user configuration). userEmail is injected by the route.
     // sessionId/toolPool let the siege tool mutate per-session lazy-tool state.
@@ -353,7 +377,7 @@ export class AgentLoop {
     // Turns are session-global: continue the numbering from the previous run
     // so the trace reads as one increasing ledger across user inputs.
     const turn = peekLastTurn(body.sessionId) + 1;
-    this.emit('run.start', { model, tools: [...this.toolDefinitions.map((d) => d.name), ...frontendByName.keys()], maxSteps }, turn);
+    this.emit('run.start', { model, tools: [...this.toolDefinitions.map((d) => d.name), ...frontendByName.keys()], maxSteps, runKind: this.runKind }, turn);
     this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, turn);
 
     if (!body.projectRoot) {
@@ -365,6 +389,18 @@ export class AgentLoop {
       this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: this.currentBubbleId ?? undefined, noticeMsgId: this.nextUiCardId() }, turn);
       return;
     }
+    // Sub-agent fork: hand the fork tool the parent-run coordination handles
+    // (bridge into this run's event stream + the model/sandbox context the
+    // child body inherits). projectRoot is resolved by this point.
+    toolCtx.fork = {
+      parentRunId: this.runId,
+      parentSessionId: this.sessionId,
+      depth: this.depth,
+      model,
+      provider: body.provider,
+      projectRoot: body.projectRoot,
+      adoptChildEvent: (event: AgentEvent) => this.adoptExternalEvent(event),
+    };
     const agentStore = {
       paths: createEnterprisePathSandbox(body.projectRoot, {
         realpathSync: fsSync.realpathSync,
@@ -550,6 +586,18 @@ export class AgentLoop {
     const registrySection = this.buildRegistrySection();
     if (registrySection) prompt += `\n\n${registrySection}`;
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
+    // Sub-agent fork effort rules (design §6.5): fork is expensive (~15x
+    // tokens); only parallelizable research/bulk work justifies it.
+    if (this.toolDefinitions.some((d) => d.name === 'fork')) {
+      prompt +=
+        `\n\n## Sub-Agent Delegation (fork tool)\n` +
+        `You can delegate tasks to sub-agents with the \`fork\` tool. Each sub-agent runs in a fresh context (it does NOT see this conversation) and returns only a final summary, so the task prompt must be self-contained: objective, expected output format, tool guidance, and task boundary. Sub-agents share this project directory — have them write large outputs to files and return file references plus a short summary.\n` +
+        `Effort scaling — use fork sparingly:\n` +
+        `- Do NOT fork for simple, single-step, or quick lookup tasks: answer them directly (fork costs ~15x the tokens of doing it yourself).\n` +
+        `- Fork when a task splits into 2-5 independent parallelizable subtasks (e.g. searching several unrelated areas, reviewing multiple files at depth, comparing distinct options).\n` +
+        `- Prefer 2-3 sub-agents for research-type work; batch them in ONE fork call so they run in parallel.\n` +
+        `- The result of a fork is only the sub-agents' summaries — synthesize them into your own answer; do not re-verify their work with more tools unless something is inconsistent.`;
+    }
     if (this.stepBudget > 0) {
       prompt +=
         `\n\n## Step Budget\n` +
@@ -689,7 +737,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
         email: this.userEmail ?? '',
         provider: provider ?? '',
         model,
-        agent: 'sally-agent-loop',
+        agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
         latencyMs: Date.now() - startedAt,
         stream: true,
         status: 'error',
@@ -726,7 +774,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
       email: this.userEmail ?? '',
       provider: provider ?? '',
       model,
-      agent: 'sally-agent-loop',
+      agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
       promptTokens: usage?.prompt_tokens,
       completionTokens: usage?.completion_tokens,
       totalTokens: usage?.total_tokens,

@@ -83,6 +83,14 @@ export interface SessionPersisterOptions {
   /** Authenticated owner email; persistence is scoped to this user's rows. */
   email?: string;
   body: AgentRunBody;
+  /**
+   * Sub-agent fork: the parent session this child session hangs under. When
+   * set, the session row is written with parentSessionId and agent
+   * `sally:fork:<subAgent>` so the conversation tree can pick it up.
+   */
+  parentSessionId?: string;
+  /** Sub-agent preset name (explore/worker) for the child session row. */
+  subAgent?: string;
 }
 
 export class SessionPersister {
@@ -90,6 +98,8 @@ export class SessionPersister {
   private readonly runId: string;
   private readonly email?: string;
   private readonly body: AgentRunBody;
+  private readonly parentSessionId?: string;
+  private readonly subAgent?: string;
 
   /** Run-produced messages in order (the user turn first when provided). */
   private messages: PersistMessage[] = [];
@@ -114,6 +124,8 @@ export class SessionPersister {
     this.runId = opts.runId;
     this.email = opts.email;
     this.body = opts.body;
+    this.parentSessionId = opts.parentSessionId;
+    this.subAgent = opts.subAgent;
   }
 
   private log(...args: any[]): void {
@@ -173,13 +185,15 @@ export class SessionPersister {
       const lastUser = [...(this.body.messages ?? [])].reverse().find((m) => m.role === 'user');
       await saveSessionRecord(this.email, {
         id: this.sessionId,
-        agent: 'sally',
+        agent: this.subAgent ? `sally:fork:${this.subAgent}` : 'sally',
         model: this.body.model || '',
         input: String(this.userMessage.content ?? lastUser?.content ?? ''),
         // Metadata-only: heavy fields preserved server-side for existing rows.
         messages: [],
         memory: [],
         projectId: this.body.projectId,
+        // Sub-agent fork: hang the child session under its parent (tree).
+        ...(this.parentSessionId ? { parentSessionId: this.parentSessionId } : {}),
       });
       await upsertSessionMessages(this.email, this.sessionId, [this.userMessage as any]);
     } catch (err: any) {
