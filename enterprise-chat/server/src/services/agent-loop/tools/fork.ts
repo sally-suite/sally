@@ -212,7 +212,15 @@ registerTool({
       let resolveRef!: (result: ChildResult) => void;
       const promise = new Promise<ChildResult>((resolve) => { resolveRef = resolve; });
 
+      // Dedup by the CHILD's own seq: the remote path subscribes the live bus
+      // channel AND replays the Redis buffer — their overlap must not double-
+      // bridge events into the parent stream.
+      const seenSeq = new Set<number>();
       const onChildEvent = (event: AgentEvent) => {
+        if (typeof event.seq === 'number') {
+          if (seenSeq.has(event.seq)) return;
+          seenSeq.add(event.seq);
+        }
         if (event.type === 'error' && (event.payload as any)?.fatal) {
           childHandle.sawFatalError = true;
         }
