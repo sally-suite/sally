@@ -21,7 +21,7 @@ interface RunEntry {
   /** Events already emitted, so a reconnecting SSE subscriber can catch up. */
   buffer: AgentEvent[];
   subscribers: Set<(event: AgentEvent) => void>;
-  /** Sub-agent fork: 'sub' entries are forked child runs on synthetic session ids. */
+  /** Sub-agent delegation: 'sub' entries are delegated child runs on synthetic session ids. */
   runKind: 'main' | 'sub';
   /** Sub-run terminal outcome tracking (loop.done / fatal error / usage). */
   subOutcome?: {
@@ -43,12 +43,12 @@ const sessionOwners = new Map<string, string>();
 const busCancelUnsubs = new Map<string, () => void>();
 const busRespondUnsubs = new Map<string, () => void>();
 
-/** Sub-agent fork: synthetic child session id (design §4.1). */
+/** Sub-agent delegation: synthetic child session id (design §4.1). */
 export function childSessionIdFor(parentSessionId: string, childRunId: string): string {
   return `${parentSessionId}#sub-${childRunId.slice(0, 8)}`;
 }
 
-/** Is this a forked child session id (naming-convention fallback check)? */
+/** Is this a delegated child session id (naming-convention fallback check)? */
 export function isChildSessionId(sessionId: string): boolean {
   return sessionId.includes('#sub-');
 }
@@ -110,7 +110,7 @@ export function verifySessionAccess(sessionId: string, userEmail?: string): bool
 /** Live run must match runId; when the run recorded an owner, email must match. */
 export function verifyRunAccess(sessionId: string, runId: string, userEmail?: string): boolean {
   const entry = runs.get(sessionId);
-  // No local run: it may live on another instance (sub-agent fork child,
+  // No local run: it may live on another instance (sub-agent delegate child,
   // multi-instance move) — allow through; the bus lookup + owner-instance
   // pending map remain the gate. A local run with a DIFFERENT id is a
   // genuine mismatch and still rejected below.
@@ -134,14 +134,14 @@ export function startRun(body: AgentRunBody): LoopHandle {
 
   const subscribers = new Set<(event: AgentEvent) => void>();
   const buffer: AgentEvent[] = [];
-  // Sub-agent fork: the parent pre-allocates the child run id so the synthetic
-  // sessionId formula is deterministic (the fork tool derives childSessionId
+  // Sub-agent delegation: the parent pre-allocates the child run id so the synthetic
+  // sessionId formula is deterministic (the delegate tool derives childSessionId
   // from it BEFORE enqueueing). Normal client runs keep the random uuid.
   const runId = typeof body.runId === 'string' && body.runId ? body.runId : randomUUID();
 
   const emit = (event: AgentEvent) => {
     buffer.push(event);
-    // Sub-agent fork (design §6.1): bridged child events (they carry
+    // Sub-agent delegation (design §6.1): bridged child events (they carry
     // childSessionId) must NOT be consumed by the parent's SessionPersister
     // — the child session's own persister writes them into the child session
     // row; consuming here would pollute the parent conversation record.
@@ -175,7 +175,7 @@ export function startRun(body: AgentRunBody): LoopHandle {
     runId,
     email: userEmail,
     body,
-    // Sub-agent fork: child sessions hang under the parent (conversation tree).
+    // Sub-agent delegation: child sessions hang under the parent (conversation tree).
     ...(runKind === 'sub'
       ? { parentSessionId: body.parentSessionId, subAgent: body.subAgent }
       : {}),
@@ -229,7 +229,7 @@ export function startRun(body: AgentRunBody): LoopHandle {
     // Terminal persist pass in case the run ended without loop.done.
     void persister.finalize();
     if (entry.orphanTimer) clearInterval(entry.orphanTimer);
-    // Sub-agent fork: settle the agent_sub_runs index row.
+    // Sub-agent delegation: settle the agent_sub_runs index row.
     if (runKind === 'sub') {
       const outcome = entry.subOutcome ?? { reason: undefined, content: '', sawFatalError: true, promptTokens: 0, completionTokens: 0, totalTokens: 0 };
       const reason = outcome.reason;
@@ -363,8 +363,8 @@ export function listRunningSessions(userEmail?: string): { sessionId: string; ru
   const result: { sessionId: string; runId: string }[] = [];
   for (const [sessionId, entry] of runs) {
     if (entry.settled) continue;
-    // Sub-agent fork: child sessions never appear as top-level conversation
-    // entries — their status surfaces through the fork card / agent_sub_runs.
+    // Sub-agent delegation: child sessions never appear as top-level conversation
+    // entries — their status surfaces through the delegate card / agent_sub_runs.
     if (entry.runKind === 'sub' || isChildSessionId(sessionId)) continue;
     if (entry.userEmail && email && entry.userEmail !== email) continue;
     if (entry.userEmail && !email) continue;
@@ -392,7 +392,7 @@ export async function listRunningSessionsGlobal(userEmail?: string): Promise<{ s
   const email = normalizeEmail(userEmail)?.toLowerCase();
   const merged = new Map<string, string>();
   for (const r of globalRuns) {
-    // Sub-agent fork: synthetic child sessions are not top-level entries.
+    // Sub-agent delegation: synthetic child sessions are not top-level entries.
     if (isChildSessionId(r.sessionId)) continue;
     const recEmail = r.email?.trim().toLowerCase();
     if (recEmail && email && recEmail !== email) continue;

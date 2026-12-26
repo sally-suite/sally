@@ -110,7 +110,7 @@ export default function SessionHistoryList({
                       : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
                   )}
                 >
-                  {/* Sub-agent fork tree: expand chevron only when the session has child runs */}
+                  {/* Sub-agent delegation tree: expand chevron only when the session has child runs */}
                   {subCount > 0 && (
                     <button
                       type="button"

@@ -58,7 +58,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const platform = useMemo(() => getPlatform(), []);
   const navigate = useNavigate();
   const { t } = useTranslation();
-  // Sub-agent fork (design §6.6 v2): synthetic child session ids embed '#sub-'.
+  // Sub-agent delegation (design §6.6 v2): synthetic child session ids embed '#sub-'.
   // v1 was read-only; v2 续聊 opens the composer — sending starts a fresh main
   // run on the childSessionId (server treats it as runKind='main', no orphan
   // watcher, no agent_sub_runs row). usage still attributes via the child's
@@ -76,7 +76,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   };
 
   const onSendMessage = async (type: string, content: string) => {
-    // Sub-agent fork (design §6.6 v2): child sessions now allow 续聊 — sending
+    // Sub-agent delegation (design §6.6 v2): child sessions now allow 续聊 — sending
     // starts a fresh main run on childSessionId. The server treats it as a
     // normal session run (runKind='main'), so no orphan watcher / sub-run row.
     setText('');

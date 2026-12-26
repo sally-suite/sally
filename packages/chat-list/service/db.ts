@@ -20,11 +20,11 @@ export interface Session {
     docName?: string;
     pinned?: boolean;
     tree?: IChatTreeSnapshot;
-    /** Sub-agent fork (server list payload only): child-session count for the tree UI. */
+    /** Sub-agent delegation (server list payload only): child-session count for the tree UI. */
     subCount?: number;
 }
 
-/** One forked sub-agent run of a parent session (GET /history/sub_runs row). */
+/** One delegated sub-agent run of a parent session (GET /history/sub_runs row). */
 export interface SubRunInfo {
     childSessionId: string;
     parentRunId: string;

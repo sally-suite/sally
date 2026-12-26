@@ -81,7 +81,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
     // Mobile relay settings sheet (docs 14.2 A#12).
     const [mobileSettingsOpen, setMobileSettingsOpen] = useState(false);
     const [loadingSessions, setLoadingSessions] = useState(false);
-    // Sub-agent fork tree (design §6.6): expandable child-session entries
+    // Sub-agent delegation tree (design §6.6): expandable child-session entries
     // under each parent row — shared hook with the history list.
     const subRunTree = useSubRunTree();
     // 会话「运行中」标记：本地 per-session 实时状态优先，服务端 /statuses
@@ -111,7 +111,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
         } finally {
             setLoadingSessions(false);
         }
-        // Sub-agent fork: keep expanded parents' child-run lists live.
+        // Sub-agent delegation: keep expanded parents' child-run lists live.
         subRunTree.refreshExpanded();
     }, [currentProject?.id, user, subRunTree.refreshExpanded]);
 
@@ -372,7 +372,7 @@ const LeftNavigation = (props: ILeftNavigationProps) => {
                                             isActive ? "bg-gray-200/70 text-gray-900 font-medium dark:bg-accent dark:text-foreground" : "text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground"
                                         )}
                                     >
-                                        {/* Sub-agent fork tree: expand chevron only when the session has child runs */}
+                                        {/* Sub-agent delegation tree: expand chevron only when the session has child runs */}
                                         {subCount > 0 && (
                                             <button
                                                 type="button"

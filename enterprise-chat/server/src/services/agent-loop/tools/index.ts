@@ -16,7 +16,7 @@ import './analyze-image';
 import './create-images';
 import './siege';
 import './pdf-comments';
-import './fork';
+import './delegate';
 
 /** Tool names exposed to the model by default. */
 export const BUILTIN_TOOL_NAMES = [

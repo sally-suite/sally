@@ -1,7 +1,7 @@
 import { Loader2, Check, AlertCircle, X, Minus } from 'lucide-react';
 import { SubRunInfo } from 'chat-list/service/session';
 
-// Sub-agent fork (design §6.6): per-status icon for child-run tree entries.
+// Sub-agent delegation (design §6.6): per-status icon for child-run tree entries.
 // Shared by the history list and the desktop nav-left list.
 export const SubRunStatusIcon = ({ status }: { status: SubRunInfo['status'] }) => {
   switch (status) {

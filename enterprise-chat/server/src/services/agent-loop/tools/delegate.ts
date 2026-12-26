@@ -1,8 +1,8 @@
 /**
- * The `fork` tool: spawn sub-agent runs for delegated tasks (design:
- * docs/agent-loop-sub-agent-fork-design.md).
+ * The `delegate` tool: spawn sub-agent runs for delegated tasks (design:
+ * docs/agent-loop-sub-agent-delegate-design.md).
  *
- * One call carries a `tasks` array (max FORK_MAX_TASKS) — N independent child
+ * One call carries a `tasks` array (max DELEGATE_MAX_TASKS) — N independent child
  * runs, each on its own synthetic session (`${parent}#sub-<runId8>`), fanned
  * out in parallel (§2.7: the ordered scheduler stays untouched; batching is
  * in the tool). The tool PARKS (§6.7 v1: park, not busy-wait) until every
@@ -12,7 +12,7 @@
  * Child events are bridged into the parent's stream with a TYPE WHITELIST
  * (token-level deltas stay out — they would flood the parent buffer, whose
  * `BUFFER_MAX` would then evict the parent's own events on reconnect replay).
- * @module services/agent-loop/tools/fork
+ * @module services/agent-loop/tools/delegate
  */
 
 import { randomUUID } from 'node:crypto';
@@ -26,11 +26,11 @@ import {
   countRunningRunsGlobal,
   getMaxRunsPerUser,
 } from '../manager';
-import { enqueueForkJob } from '../fork-queue';
+import { enqueueDelegateJob } from '../delegate-queue';
 import { buildChildRunBody, getSubAgent, SUB_AGENTS } from '../sub-agents';
 import * as runBus from '../run-bus';
-import type { AgentEvent, ForkTask, RunToolContext } from '../types';
-import { FORK_JOIN_TIMEOUT_MS, FORK_MAX_DEPTH, FORK_MAX_TASKS, FORK_SLOTS, SUB_MAX_STEPS, getForkPlacement } from '../types';
+import type { AgentEvent, DelegateTask, RunToolContext } from '../types';
+import { DELEGATE_JOIN_TIMEOUT_MS, DELEGATE_MAX_DEPTH, DELEGATE_MAX_TASKS, DELEGATE_SLOTS, SUB_MAX_STEPS, getDelegatePlacement } from '../types';
 
 /** Event types bridged from child runs into the parent stream (§6.1 whitelist). */
 const BRIDGED_EVENT_TYPES = new Set<string>([
@@ -68,11 +68,11 @@ interface ChildHandle {
   localHandle?: LoopHandle;
 }
 
-/** In-process concurrent local child runs (fork slots, design §6.5). */
-let localForkSlotsInUse = 0;
+/** In-process concurrent local child runs (delegate slots, design §6.5). */
+let localDelegateSlotsInUse = 0;
 
 function releaseLocalSlot(): void {
-  localForkSlotsInUse = Math.max(0, localForkSlotsInUse - 1);
+  localDelegateSlotsInUse = Math.max(0, localDelegateSlotsInUse - 1);
 }
 
 function statusFromReason(reason: unknown, sawFatalError: boolean): ChildStatus {
@@ -92,7 +92,7 @@ registerTool({
       properties: {
         tasks: {
           type: 'array',
-          maxItems: FORK_MAX_TASKS,
+          maxItems: DELEGATE_MAX_TASKS,
           description: `Sub-agent tasks. Agent types: ${Object.values(SUB_AGENTS)
             .map((a) => `${a.name} — ${a.description}`)
             .join(' | ')}`,
@@ -115,32 +115,32 @@ registerTool({
   },
   mode: 'server',
   execute: async (args: Record<string, unknown>, signal: AbortSignal, _ui, ctx?: RunToolContext) => {
-    const fork = ctx?.fork;
-    if (!fork || !ctx) {
-      return JSON.stringify({ error: 'fork is only available inside a running agent loop' });
+    const delegate = ctx?.delegate;
+    if (!delegate || !ctx) {
+      return JSON.stringify({ error: 'delegate is only available inside a running agent loop' });
     }
-    const parentSessionId = fork.parentSessionId;
-    const parentRunId = fork.parentRunId;
-    const depth = fork.depth + 1;
+    const parentSessionId = delegate.parentSessionId;
+    const parentRunId = delegate.parentRunId;
+    const depth = delegate.depth + 1;
 
-    // Depth gate (§6.5): the sub-agent pools omit `fork`, so children cannot
+    // Depth gate (§6.5): the sub-agent pools omit `delegate`, so children cannot
     // call it anyway — this is the belt to that braces.
-    if (depth > FORK_MAX_DEPTH) {
-      return JSON.stringify({ error: `fork nesting depth ${depth} exceeds the cap (${FORK_MAX_DEPTH})` });
+    if (depth > DELEGATE_MAX_DEPTH) {
+      return JSON.stringify({ error: `delegate nesting depth ${depth} exceeds the cap (${DELEGATE_MAX_DEPTH})` });
     }
 
     const rawTasks = args.tasks;
-    const taskList: ForkTask[] = Array.isArray(rawTasks)
-      ? (rawTasks as ForkTask[])
+    const taskList: DelegateTask[] = Array.isArray(rawTasks)
+      ? (rawTasks as DelegateTask[])
       : rawTasks
-        ? [rawTasks as ForkTask]
+        ? [rawTasks as DelegateTask]
         : [];
     const tasks = taskList.filter((t) => t && typeof t.task === 'string' && t.task.trim());
     if (!tasks.length) {
       return JSON.stringify({ error: 'no valid tasks' });
     }
-    if (tasks.length > FORK_MAX_TASKS) {
-      return JSON.stringify({ error: `too many tasks (${tasks.length} > ${FORK_MAX_TASKS})` });
+    if (tasks.length > DELEGATE_MAX_TASKS) {
+      return JSON.stringify({ error: `too many tasks (${tasks.length} > ${DELEGATE_MAX_TASKS})` });
     }
     for (const t of tasks) {
       if (!getSubAgent(String(t.agent))) {
@@ -164,13 +164,13 @@ registerTool({
     }
 
     // Placement (§4.2): local-first; overflow (auto) goes to the Redis queue.
-    const placement = getForkPlacement();
+    const placement = getDelegatePlacement();
     const canUseQueue = runBus.busEnabled() && placement === 'auto';
 
     const children: ChildHandle[] = [];
     const cleanups: (() => void)[] = [];
 
-    const spawnChild = (task: ForkTask): ChildHandle => {
+    const spawnChild = (task: DelegateTask): ChildHandle => {
       const childRunId = randomUUID();
       const childSessionId = childSessionIdFor(parentSessionId, childRunId);
       const agentName = String(task.agent);
@@ -187,8 +187,8 @@ registerTool({
 
       let localHandle: LoopHandle | undefined;
       // Placement (§4.2): local/sticky (or no bus) → always local; auto →
-      // local-first while the instance still has free fork slots, else queue.
-      const useLocal = !canUseQueue || localForkSlotsInUse < FORK_SLOTS;
+      // local-first while the instance still has free delegate slots, else queue.
+      const useLocal = !canUseQueue || localDelegateSlotsInUse < DELEGATE_SLOTS;
 
       // The bridge: whitelist-filter child events, stamp parent fields, hand
       // to the parent loop's stream (seq assigned there).
@@ -203,7 +203,7 @@ registerTool({
           depth,
         } as AgentEvent;
         try {
-          fork.adoptChildEvent(bridged);
+          delegate.adoptChildEvent(bridged);
         } catch {
           // bridging must never break the join
         }
@@ -248,7 +248,7 @@ registerTool({
       };
 
       if (useLocal) {
-        localForkSlotsInUse += 1;
+        localDelegateSlotsInUse += 1;
         cleanups.push(releaseLocalSlot);
         const body = buildChildRunBody({
           childSessionId,
@@ -259,10 +259,10 @@ registerTool({
           agentName,
           task: task.task,
           ...(task.context ? { context: task.context } : {}),
-          ...(fork.parentConversation ? { parentConversation: fork.parentConversation } : {}),
-          ...(fork.model ? { model: fork.model } : {}),
-          ...(fork.provider ? { provider: fork.provider } : {}),
-          ...(fork.projectRoot ? { projectRoot: fork.projectRoot } : {}),
+          ...(delegate.parentConversation ? { parentConversation: delegate.parentConversation } : {}),
+          ...(delegate.model ? { model: delegate.model } : {}),
+          ...(delegate.provider ? { provider: delegate.provider } : {}),
+          ...(delegate.projectRoot ? { projectRoot: delegate.projectRoot } : {}),
           ...(ctx.projectId != null ? { projectId: ctx.projectId } : {}),
           ...(ctx.userEmail ? { userEmail: ctx.userEmail } : {}),
           ...(ctx.permissionMode ? { permissionMode: ctx.permissionMode } : {}),
@@ -293,7 +293,7 @@ registerTool({
         void runBus.readBuffer(childSessionId).then((events) => {
           for (const event of events) onChildEvent(event);
         });
-        void enqueueForkJob({
+        void enqueueDelegateJob({
           childSessionId,
           childRunId,
           parentSessionId,
@@ -302,11 +302,11 @@ registerTool({
           agent: agentName,
           task: task.task,
           ...(task.context ? { context: task.context } : {}),
-          ...(fork.parentConversation ? { parentConversation: fork.parentConversation } : {}),
+          ...(delegate.parentConversation ? { parentConversation: delegate.parentConversation } : {}),
           depth,
-          ...(fork.model ? { model: fork.model } : {}),
-          ...(fork.provider ? { provider: fork.provider } : {}),
-          ...(fork.projectRoot ? { projectRoot: fork.projectRoot } : {}),
+          ...(delegate.model ? { model: delegate.model } : {}),
+          ...(delegate.provider ? { provider: delegate.provider } : {}),
+          ...(delegate.projectRoot ? { projectRoot: delegate.projectRoot } : {}),
           ...(ctx.projectId != null ? { projectId: ctx.projectId } : {}),
           ...(ctx.userEmail ? { userEmail: ctx.userEmail } : {}),
           ...(ctx.permissionMode ? { permissionMode: ctx.permissionMode } : {}),
@@ -325,11 +325,11 @@ registerTool({
 
       const joinAll = Promise.all(children.map((c) => c.promise));
       const timedOut = new Promise<'timeout'>((resolve) => {
-        timeoutTimer = setTimeout(() => resolve('timeout'), FORK_JOIN_TIMEOUT_MS);
+        timeoutTimer = setTimeout(() => resolve('timeout'), DELEGATE_JOIN_TIMEOUT_MS);
         timeoutTimer.unref?.();
       });
       const aborted = new Promise<never>((_, reject) => {
-        const onAbort = () => reject(Object.assign(new Error('fork join aborted'), { name: 'AbortError' }));
+        const onAbort = () => reject(Object.assign(new Error('delegate join aborted'), { name: 'AbortError' }));
         if (signal.aborted) onAbort();
         else signal.addEventListener('abort', onAbort, { once: true });
       });
@@ -355,7 +355,7 @@ registerTool({
               task: child.task,
               agent: child.agent,
               status: 'partial',
-              summary: `join timed out after ${FORK_JOIN_TIMEOUT_MS / 60000} min — cancelled`,
+              summary: `join timed out after ${DELEGATE_JOIN_TIMEOUT_MS / 60000} min — cancelled`,
               childSessionId: child.childSessionId,
             });
           }

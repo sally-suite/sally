@@ -95,8 +95,8 @@ export const searchSessions = async (
     return [];
 };
 
-// ── Sub-agent fork (design §6.6) ─────────────────────────────────
-// Forked child runs of one parent session, for the conversation tree UI.
+// ── Sub-agent delegation (design §6.6) ─────────────────────────────────
+// Delegated child runs of one parent session, for the conversation tree UI.
 
 export const getSubRuns = async (parentSessionId: string): Promise<SubRunInfo[]> => {
     try {

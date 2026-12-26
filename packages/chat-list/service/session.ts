@@ -61,7 +61,7 @@ export const getAllSessions = async (): Promise<Session[]> => {
     return result;
 };
 
-// Sub-agent fork: local (CDN) builds never start server-side fork runs, so
+// Sub-agent delegation: local (CDN) builds never start server-side delegate runs, so
 // there are no child sessions to list.
 export const getSubRuns = async (_parentSessionId: string): Promise<SubRunInfo[]> => [];
 

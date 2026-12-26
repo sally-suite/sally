@@ -1,13 +1,13 @@
 /**
- * Built-in sub-agent presets for the fork tool (design:
- * docs/agent-loop-sub-agent-fork-design.md §5.2/§5.3).
+ * Built-in sub-agent presets for the delegate tool (design:
+ * docs/agent-loop-sub-agent-delegate-design.md §5.2/§5.3).
  *
  * v1 hardcodes `explore` (read-only) and `worker` (full server tools minus
- * fork); the v2 `agent_definitions` DB table replaces this registry.
+ * delegate); the v2 `agent_definitions` DB table replaces this registry.
  * @module services/agent-loop/sub-agents
  */
 
-import { SUB_MAX_STEPS, type ForkJob, type SubAgentDefinition } from './types';
+import { SUB_MAX_STEPS, type DelegateJob, type SubAgentDefinition } from './types';
 
 export const SUB_AGENTS: Record<string, SubAgentDefinition> = {
   explore: {
@@ -78,7 +78,7 @@ export function buildChildTaskPrompt(
   return lines.join('\n');
 }
 
-/** AgentRunBody for one forked child run (local placement or queue worker). */
+/** AgentRunBody for one delegated child run (local placement or queue worker). */
 export function buildChildRunBody(args: {
   childSessionId: string;
   childRunId: string;
@@ -143,8 +143,8 @@ export function buildChildRunBody(args: {
   };
 }
 
-/** Map a queued ForkJob onto the child run body (queue-worker side). */
-export function childBodyFromJob(job: ForkJob) {
+/** Map a queued DelegateJob onto the child run body (queue-worker side). */
+export function childBodyFromJob(job: DelegateJob) {
   return buildChildRunBody({
     childSessionId: job.childSessionId,
     childRunId: job.childRunId,

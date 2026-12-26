@@ -45,7 +45,7 @@ import type {
   ToolCallBlock,
   ToolDefinition,
 } from './types';
-import { DEFAULT_MAX_STEPS, FORK_PARENT_CONTEXT_MAX_CHARS, FORK_PARENT_CONTEXT_MAX_MESSAGES, FORK_PARENT_CONTEXT_TOTAL_CHARS } from './types';
+import { DEFAULT_MAX_STEPS, DELEGATE_PARENT_CONTEXT_MAX_CHARS, DELEGATE_PARENT_CONTEXT_MAX_MESSAGES, DELEGATE_PARENT_CONTEXT_TOTAL_CHARS } from './types';
 import { SAFETY_SECTION, OUTPUT_FORMAT_SECTION } from './prompt-modules';
 
 const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
@@ -121,7 +121,7 @@ export function compactToolResults(messages: LoopMessage[]): void {
 }
 
 /**
- * Assemble the parent-conversation block handed to forked children (§5.3):
+ * Assemble the parent-conversation block handed to delegated children (§5.3):
  * the most recent user messages, capped per message and in total. The child
  * prompt must be self-contained — this guarantees the user's own spoken
  * constraints (plan choices, exclusions, style rules) reach the child even
@@ -130,12 +130,12 @@ export function compactToolResults(messages: LoopMessage[]): void {
 export function buildParentConversation(messages: LoopMessage[]): string | undefined {
   const userContents = messages
     .filter((m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim())
-    .map((m) => truncateToolContent(m.content as string, FORK_PARENT_CONTEXT_MAX_CHARS))
-    .slice(-FORK_PARENT_CONTEXT_MAX_MESSAGES);
+    .map((m) => truncateToolContent(m.content as string, DELEGATE_PARENT_CONTEXT_MAX_CHARS))
+    .slice(-DELEGATE_PARENT_CONTEXT_MAX_MESSAGES);
   if (!userContents.length) return undefined;
   const block = userContents.join('\n\n---\n\n');
-  if (block.length <= FORK_PARENT_CONTEXT_TOTAL_CHARS) return block;
-  return truncateToolContent(block, FORK_PARENT_CONTEXT_TOTAL_CHARS);
+  if (block.length <= DELEGATE_PARENT_CONTEXT_TOTAL_CHARS) return block;
+  return truncateToolContent(block, DELEGATE_PARENT_CONTEXT_TOTAL_CHARS);
 }
 
 type Subscriber = (event: AgentEvent) => void;
@@ -157,9 +157,9 @@ export class AgentLoop {
   private toolPool: string[] = [];
   /** Per-run user email, used to attribute usage records. */
   private userEmail: string | undefined;
-  /** Sub-agent fork: 'sub' runs are forked children (usage attribution, prompt rules). */
+  /** Sub-agent delegation: 'sub' runs are delegated children (usage attribution, prompt rules). */
   private runKind: 'main' | 'sub' = 'main';
-  /** Sub-agent fork: nesting depth of this run (0 = main). */
+  /** Sub-agent delegation: nesting depth of this run (0 = main). */
   private depth = 0;
   /**
    * Persisted-message id allocation. The loop is the single source of truth
@@ -268,7 +268,7 @@ export class AgentLoop {
   }
 
   /**
-   * Sub-agent fork (design §6.1): stamp one externally-produced (child-run)
+   * Sub-agent delegation (design §6.1): stamp one externally-produced (child-run)
    * event into THIS run's stream — allocate the parent-stream seq, rewrite the
    * sessionId, push to the live subscriber. Deliberately does NOT append to
    * the parent trace (the child instance writes its own trace file) and does
@@ -408,11 +408,11 @@ export class AgentLoop {
       this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: this.currentBubbleId ?? undefined, noticeMsgId: this.nextUiCardId() }, turn);
       return;
     }
-    // Sub-agent fork: hand the fork tool the parent-run coordination handles
+    // Sub-agent delegation: hand the delegate tool the parent-run coordination handles
     // (bridge into this run's event stream + the model/sandbox context the
     // child body inherits). projectRoot is resolved by this point.
     const parentConversation = buildParentConversation(messages);
-    toolCtx.fork = {
+    toolCtx.delegate = {
       parentRunId: this.runId,
       parentSessionId: this.sessionId,
       depth: this.depth,
@@ -609,12 +609,12 @@ export class AgentLoop {
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
     // Shared prompt modules (prompt-modules.ts): safety rules + output-format
     // conventions (LaTeX / Mermaid / ECharts / SVG), maintained server-side
-    // and appended to EVERY run — main and forked sub-agents alike. The
+    // and appended to EVERY run — main and delegated sub-agents alike. The
     // client prompt bases no longer carry these sections; never re-add them
     // there (double injection).
     prompt += `\n\n${SAFETY_SECTION}`;
     prompt += `\n\n${OUTPUT_FORMAT_SECTION}`;
-    // Sub-agent fork effort rules (design §6.5): fork is expensive (~15x
+    // Sub-agent delegation effort rules (design §6.5): delegate is expensive (~15x
     // tokens); only parallelizable research/bulk work justifies it.
     if (this.toolDefinitions.some((d) => d.name === 'delegate')) {
       prompt +=
@@ -767,7 +767,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
         email: this.userEmail ?? '',
         provider: provider ?? '',
         model,
-        agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
+        agent: this.runKind === 'sub' ? 'sally-agent-loop:delegate' : 'sally-agent-loop',
         latencyMs: Date.now() - startedAt,
         stream: true,
         status: 'error',
@@ -804,7 +804,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
       email: this.userEmail ?? '',
       provider: provider ?? '',
       model,
-      agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
+      agent: this.runKind === 'sub' ? 'sally-agent-loop:delegate' : 'sally-agent-loop',
       promptTokens: usage?.prompt_tokens,
       completionTokens: usage?.completion_tokens,
       totalTokens: usage?.total_tokens,

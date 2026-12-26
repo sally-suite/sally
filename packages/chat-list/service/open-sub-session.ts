@@ -1,8 +1,8 @@
 /**
- * Open a forked child session (sub-agent fork, design §6.6).
+ * Open a delegated child session (sub-agent delegation, design §6.6).
  *
  * Shared by the sidebar tree (useSessionHistory / desk nav-left) and the
- * fork tool card jump links (ToolMessage). Mirrors the restore path in
+ * delegate tool card jump links (ToolMessage). Mirrors the restore path in
  * use-session-history.ts but reads stores via getState() so it can be
  * called from non-hook contexts.
  */

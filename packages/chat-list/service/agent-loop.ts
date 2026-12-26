@@ -64,8 +64,8 @@ export interface AgentEvent {
   step?: number;
   payload: any;
   /**
-   * Sub-agent fork: present only on child events bridged into the parent
-   * stream. `runId` is the child run's; clients fold these into the fork
+   * Sub-agent delegation: present only on child events bridged into the parent
+   * stream. `runId` is the child run's; clients fold these into the delegate
    * tool card (and route /respond answers to the child session).
    */
   childSessionId?: string;

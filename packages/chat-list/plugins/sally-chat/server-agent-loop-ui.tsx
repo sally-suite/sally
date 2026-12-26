@@ -499,7 +499,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     const buildApprovalCardMsg = (event: AgentEvent, p: any, decision?: 'allowed' | 'rejected', respondSessionId?: string) => {
       const msg = this.buildChatMessage(
         <ShellApprovalCard
-          // Sub-agent fork: bridged approval cards must answer against the
+          // Sub-agent delegation: bridged approval cards must answer against the
           // CHILD session (pending key lives on the child's run), not the
           // parent stream the event arrived on.
           sessionId={respondSessionId ?? event.sessionId}
@@ -525,9 +525,9 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       return msg;
     };
 
-    // ── Sub-agent fork: child-event folding (design §6.1) ──────────────
+    // ── Sub-agent delegation: child-event folding (design §6.1) ──────────────
     // Child events arrive on the parent SSE carrying childSessionId; they
-    // render as progress on the fork tool card (not as separate bubbles).
+    // render as progress on the delegate tool card (not as separate bubbles).
     let activeForkCallId: string | undefined;
     const childStates = new Map<string, { runId: string; finished: boolean; failed: boolean }>();
     const updateForkCardProgress = () => {
@@ -539,7 +539,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       const done = states.filter((s) => s.finished).length;
       const failed = states.filter((s) => s.failed).length;
       handle.setMeta({
-        summary: `fork: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
+        summary: `delegate: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
       });
     };
     const onChildEvent = (event: AgentEvent) => {
@@ -551,7 +551,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       switch (event.type) {
         case 'tool.call':
         case 'tool.result':
-          // Child tool activity only refreshes the fork card's spinner —
+          // Child tool activity only refreshes the delegate card's spinner —
           // the child conversation keeps its own full tool cards.
           updateForkCardProgress();
           break;
@@ -571,7 +571,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'error':
-          // Fatal child failure: reflect it on the fork card itself (not just
+          // Fatal child failure: reflect it on the delegate card itself (not just
           // the notice bubble) — the card otherwise keeps spinning until every
           // child settles, which reads as "stuck".
           childStates.get(childId)!.failed = true;
@@ -594,8 +594,8 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       // watchdog so typing only shows after real silence.
       resetIdleWatchdog();
       if (event.type === 'run' && event.payload?.runId) liveRunId = String(event.payload.runId);
-      // Sub-agent fork: bridged child events (childSessionId set) are folded
-      // into the fork tool card instead of the main message flow — the child
+      // Sub-agent delegation: bridged child events (childSessionId set) are folded
+      // into the delegate tool card instead of the main message flow — the child
       // conversation is a separate session the user can open from the tree.
       // Their terminal events are the child's, NOT this run's.
       if (event.childSessionId) {
@@ -637,7 +637,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
               : undefined;
             dispatchBrowserAgentNavigate(url || undefined);
           }
-          // Sub-agent fork: remember the active fork card so bridged child
+          // Sub-agent delegation: remember the active delegate card so bridged child
           // events fold their progress into it.
           if (name === 'delegate') {
             activeForkCallId = String(callId);

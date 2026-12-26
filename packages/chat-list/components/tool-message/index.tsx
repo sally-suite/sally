@@ -11,7 +11,7 @@ interface IToolMessageProps {
 
 const RESULT_MAX_CHARS = 20000;
 
-/** One clickable child-session row on the fork tool card. */
+/** One clickable child-session row on the delegate tool card. */
 interface ForkSubSessionRef {
     childSessionId: string;
     agent: string;
@@ -20,8 +20,8 @@ interface ForkSubSessionRef {
 }
 
 /**
- * Sub-agent fork (design §6.6): recover the child-session list from the card's
- * own persisted data — `args.tasks` carries the agent/task text, the fork
+ * Sub-agent delegation (design §6.6): recover the child-session list from the card's
+ * own persisted data — `args.tasks` carries the agent/task text, the delegate
  * tool's result JSON carries childSessionId/status per child. No server-side
  * event changes, and the same parse works for the live stream and the
  * session-restored card (session-persist stores both fields verbatim).

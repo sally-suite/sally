@@ -81,11 +81,11 @@ export interface RunToolContext {
    */
   emitSandboxFact?: (fact: { tool: string; backend: string; denied?: boolean }) => void;
   /**
-   * Sub-agent fork coordination handle (design §6.1), provided by the parent
-   * loop to the `fork` tool: bridge a child-run event into the parent's event
-   * stream (parent seq stamping — the fork tool tags childSessionId etc.).
+   * Sub-agent delegation coordination handle (design §6.1), provided by the parent
+   * loop to the `delegate` tool: bridge a child-run event into the parent's event
+   * stream (parent seq stamping — the delegate tool tags childSessionId etc.).
    */
-  fork?: {
+  delegate?: {
     /** Parent run id (children carry it for cascade-cancel / attribution). */
     parentRunId: string;
     /** Parent session id (synthetic child sessionId derives from it). */
@@ -126,15 +126,15 @@ export interface AgentEvent<P = unknown> {
   step?: number;
   payload: P;
   /**
-   * Sub-agent fork: present only on events BRIDGED from a child run into the
-   * parent's stream (see tools/fork.ts). `seq` is the parent stream's seq;
+   * Sub-agent delegation: present only on events BRIDGED from a child run into the
+   * parent's stream (see tools/delegate.ts). `seq` is the parent stream's seq;
    * `sessionId` is the parent's; `runId` is the CHILD run's. Clients use
-   * `childSessionId` to fold these events into the fork tool card.
+   * `childSessionId` to fold these events into the delegate tool card.
    */
   childSessionId?: string;
   /** Parent run id (set on both child-run and bridged events). */
   parentRunId?: string;
-  /** Sub-agent nesting depth (0 = main run, 1 = forked child). */
+  /** Sub-agent nesting depth (0 = main run, 1 = delegated child). */
   depth?: number;
 }
 
@@ -142,7 +142,7 @@ export interface RunStartPayload {
   model: string;
   tools: string[];
   maxSteps: number;
-  /** Whether this run is a forked sub-agent run ('main' when omitted). */
+  /** Whether this run is a delegated sub-agent run ('main' when omitted). */
   runKind?: 'main' | 'sub';
 }
 
@@ -314,8 +314,8 @@ export interface AgentRunBody {
   treeSnapshot?: any;
   treeTurnId?: string | null;
   /**
-   * Sub-agent fork (design: docs/agent-loop-sub-agent-fork-design.md). The
-   * run kind gates manager/persister/usage behavior: 'sub' runs are forked
+   * Sub-agent delegation (design: docs/agent-loop-sub-agent-delegate-design.md). The
+   * run kind gates manager/persister/usage behavior: 'sub' runs are delegated
    * child runs on synthetic session ids (`${parentSessionId}#sub-<runId8>`)
    * that behave as ordinary runs everywhere else.
    */
@@ -327,7 +327,7 @@ export interface AgentRunBody {
   /** Sub-agent nesting depth (0 = main run). */
   depth?: number;
   /**
-   * Pre-allocated run id. Sub-agent forks allocate the child run id BEFORE
+   * Pre-allocated run id. The delegate tool allocates the child run id BEFORE
    * starting the child so the synthetic sessionId formula (which embeds the
    * run id prefix) is deterministic. Ignored for normal client runs.
    */
@@ -337,7 +337,7 @@ export interface AgentRunBody {
   /**
    * For 'sub' runs: the raw task string (NOT the rendered child prompt).
    * Stored to agent_sub_runs.task so the sidebar tree shows the bare task
-   * the parent agent delegated (matching the fork card), instead of the
+   * the parent agent delegated (matching the delegate card), instead of the
    * full "You are a delegated sub-agent…" prompt wrapper.
    */
   subTask?: string;
@@ -359,40 +359,40 @@ export interface AgentRespondBody {
 
 export const DEFAULT_MAX_STEPS = 50;
 
-// ── Sub-agent fork (design §6.5 容量与成本闸) ──────────────────────────────
+// ── Sub-agent delegation (design §6.5 容量与成本闸) ──────────────────────────────
 
-/** Max tasks in one fork call (tool schema maxItems). */
-export const FORK_MAX_TASKS = 5;
+/** Max tasks in one delegate call (tool schema maxItems). */
+export const DELEGATE_MAX_TASKS = 5;
 /** Sub-agent nesting depth cap (v1: depth = 1, no grand-children). */
-export const FORK_MAX_DEPTH = Number(process.env.AGENT_LOOP_FORK_MAX_DEPTH ?? 1) || 1;
-/** Step budget for a forked child run. */
+export const DELEGATE_MAX_DEPTH = Number(process.env.AGENT_LOOP_DELEGATE_MAX_DEPTH ?? 1) || 1;
+/** Step budget for a delegated child run. */
 export const SUB_MAX_STEPS = Number(process.env.AGENT_LOOP_SUB_MAX_STEPS ?? 20) || 20;
 /** How long the parent's synchronous join may wait before cancelling children. */
-export const FORK_JOIN_TIMEOUT_MS = Number(process.env.AGENT_LOOP_FORK_JOIN_TIMEOUT_MS ?? 15 * 60_000) || 15 * 60_000;
-/** Local fork slots per instance before jobs go to the Redis queue. */
-export const FORK_SLOTS = Number(process.env.AGENT_LOOP_FORK_SLOTS ?? 4) || 4;
+export const DELEGATE_JOIN_TIMEOUT_MS = Number(process.env.AGENT_LOOP_DELEGATE_JOIN_TIMEOUT_MS ?? 15 * 60_000) || 15 * 60_000;
+/** Local delegate slots per instance before jobs go to the Redis queue. */
+export const DELEGATE_SLOTS = Number(process.env.AGENT_LOOP_DELEGATE_SLOTS ?? 4) || 4;
 /** Parent-context injection (§5.3): how many recent user messages reach the child prompt. */
-export const FORK_PARENT_CONTEXT_MAX_MESSAGES = 5;
+export const DELEGATE_PARENT_CONTEXT_MAX_MESSAGES = 5;
 /** Parent-context injection: per-message truncation cap (chars). */
-export const FORK_PARENT_CONTEXT_MAX_CHARS = 1500;
+export const DELEGATE_PARENT_CONTEXT_MAX_CHARS = 1500;
 /** Parent-context injection: total cap for the assembled block (chars). */
-export const FORK_PARENT_CONTEXT_TOTAL_CHARS = 6000;
-/** Fork placement: auto (local-first then queue) | local only | sticky (queue on parent instance). */
-export type ForkPlacement = 'auto' | 'local' | 'sticky';
-export function getForkPlacement(): ForkPlacement {
-  const v = process.env.AGENT_LOOP_FORK_PLACEMENT;
+export const DELEGATE_PARENT_CONTEXT_TOTAL_CHARS = 6000;
+/** Delegate placement: auto (local-first then queue) | local only | sticky (queue on parent instance). */
+export type DelegatePlacement = 'auto' | 'local' | 'sticky';
+export function getDelegatePlacement(): DelegatePlacement {
+  const v = process.env.AGENT_LOOP_DELEGATE_PLACEMENT;
   return v === 'local' || v === 'sticky' ? v : 'auto';
 }
 
-/** One task of a fork tool call (§5.1). */
-export interface ForkTask {
+/** One task of a delegate tool call (§5.1). */
+export interface DelegateTask {
   agent: string;
   task: string;
   context?: string;
 }
 
-/** The job enqueued onto the Redis fork queue (§4.3). */
-export interface ForkJob {
+/** The job enqueued onto the Redis delegate queue (§4.3). */
+export interface DelegateJob {
   childSessionId: string;
   childRunId: string;
   parentSessionId: string;
@@ -401,7 +401,7 @@ export interface ForkJob {
   agent: string;
   task: string;
   context?: string;
-  /** Recent parent-conversation user messages (see RunToolContext.fork). */
+  /** Recent parent-conversation user messages (see RunToolContext.delegate). */
   parentConversation?: string;
   depth: number;
   model?: string;

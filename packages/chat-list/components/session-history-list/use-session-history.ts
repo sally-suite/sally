@@ -31,7 +31,7 @@ export function useSessionHistory(onClose?: () => void) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
 
-  // Sub-agent fork tree state is shared with the desktop nav-left list.
+  // Sub-agent delegation tree state is shared with the desktop nav-left list.
   const subRunTree = useSubRunTree();
 
   const loadSessions = useCallback(async () => {
@@ -45,7 +45,7 @@ export function useSessionHistory(onClose?: () => void) {
     } finally {
       setLoadingSessions(false);
     }
-    // Sub-agent fork: keep expanded parents' child-run lists live.
+    // Sub-agent delegation: keep expanded parents' child-run lists live.
     subRunTree.refreshExpanded();
   }, [currentProject?.id, user?.email, subRunTree.refreshExpanded]);
 
@@ -104,8 +104,8 @@ export function useSessionHistory(onClose?: () => void) {
     [loadSessions],
   );
 
-  // Open a forked child session (read-only in v1 — composer blocks sends for
-  // '#sub-' conversation ids). Shared path with the fork card jump links.
+  // Open a delegated child session. v2 续聊: the composer accepts sends for
+  // '#sub-' conversation ids. Shared path with the delegate card jump links.
   const restoreSubSession = useCallback(
     async (parentSess: Session, sub: SubRunInfo) => {
       await openSubSession(sub.childSessionId, parentSess.agent);

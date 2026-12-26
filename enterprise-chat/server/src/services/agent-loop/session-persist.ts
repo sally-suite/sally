@@ -84,9 +84,9 @@ export interface SessionPersisterOptions {
   email?: string;
   body: AgentRunBody;
   /**
-   * Sub-agent fork: the parent session this child session hangs under. When
+   * Sub-agent delegation: the parent session this child session hangs under. When
    * set, the session row is written with parentSessionId and agent
-   * `sally:fork:<subAgent>` so the conversation tree can pick it up.
+   * `sally:delegate:<subAgent>` so the conversation tree can pick it up.
    */
   parentSessionId?: string;
   /** Sub-agent preset name (explore/worker) for the child session row. */
@@ -185,14 +185,14 @@ export class SessionPersister {
       const lastUser = [...(this.body.messages ?? [])].reverse().find((m) => m.role === 'user');
       await saveSessionRecord(this.email, {
         id: this.sessionId,
-        agent: this.subAgent ? `sally:fork:${this.subAgent}` : 'sally',
+        agent: this.subAgent ? `sally:delegate:${this.subAgent}` : 'sally',
         model: this.body.model || '',
         input: String(this.userMessage.content ?? lastUser?.content ?? ''),
         // Metadata-only: heavy fields preserved server-side for existing rows.
         messages: [],
         memory: [],
         projectId: this.body.projectId,
-        // Sub-agent fork: hang the child session under its parent (tree).
+        // Sub-agent delegation: hang the child session under its parent (tree).
         ...(this.parentSessionId ? { parentSessionId: this.parentSessionId } : {}),
       });
       await upsertSessionMessages(this.email, this.sessionId, [this.userMessage as any]);
@@ -479,7 +479,7 @@ export class SessionPersister {
   /**
    * Append this run's produced messages to the client-provided tree snapshot
    * (turn node = treeTurnId) and save the tree, mirroring what the client's
-   * appendToCurrentTurn + finishTurn would have done. This is what keeps fork
+   * appendToCurrentTurn + finishTurn would have done. This is what keeps delegate
    * branches and server-written rows visible after restoreTree() when the run
    * finished with no client attached (design doc §4.2 树快照).
    */

@@ -52,8 +52,8 @@ export const MAX_DYNAMIC_TOOLS = 5;
 export const DEFAULT_TOOLS = [
   'file_read', 'file_edit', 'shell', 'create_images',
   'pdf_list_comments', 'pdf_add_comment', 'pdf_remove_comment',
-  // Sub-agent fork: always installed when the client pool declares it
-  // (docs/agent-loop-sub-agent-fork-design.md §5.2 — sub-agent pools omit it,
+  // Sub-agent delegation: always installed when the client pool declares it
+  // (docs/agent-loop-sub-agent-delegate-design.md §5.2 — sub-agent pools omit it,
   // which caps nesting at depth 1).
   'delegate',
 ];

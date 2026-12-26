@@ -1,9 +1,9 @@
 /**
- * Sub-agent fork tree state (design §6.6): expandable child-session entries
+ * Sub-agent delegation tree state (design §6.6): expandable child-session entries
  * under each parent row. Shared by the enterprise/web history list
  * (use-session-history.ts) and the desktop nav-left list (index.desk.tsx).
  *
- * Child runs are re-fetched (never cached stale) so a retry fork or a status
+ * Child runs are re-fetched (never cached stale) so a retry delegate or a status
  * change shows up while the parent run is still going.
  */
 import { useCallback, useState } from 'react';

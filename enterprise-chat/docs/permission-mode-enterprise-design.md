@@ -47,7 +47,7 @@ shell 工具中按档位做门控。
 | 内置文件工具（file_read / file_edit / file_map 等） | 已完全限制在项目目录。`loop.ts:265` 每次 run 创建 `createEnterprisePathSandbox(body.projectRoot)`，`loop.ts:257` 强制要求 `projectRoot`，越界返回 403（`utils/sandbox.ts:101`） |
 | shell 的 cwd | 默认项目目录；`args.cwd` 经 `validatePathSafe` 校验（`shell.ts:78`） |
 | 容器权限 | Dockerfile `USER enterprise`，非 root 运行 |
-| shell 硬黑名单 | `BLOCKED_PATTERNS`：sudo、`rm -rf /`、fork bomb、mkfs、shutdown/reboot |
+| shell 硬黑名单 | `BLOCKED_PATTERNS`：sudo、`rm -rf /`、delegate bomb、mkfs、shutdown/reboot |
 
 ### 2.2 风险点：shell 命令本身
 
@@ -176,7 +176,7 @@ shell.ts 执行命令时：
 
 - Landlock 仅 Linux 可用；macOS/Windows 环境不包裹沙箱（2026-12-11 修订后不再降级，硬黑名单兜底）；
 - Landlock helper 需要用 Node 原生绑定（如 npm `landlock` 包）或小型
-  Go/C helper 二进制（fork → restrict → exec），二进制方式更可控；
+  Go/C helper 二进制（delegate → restrict → exec），二进制方式更可控；
 - 审批卡、allow-run 前缀规则、hard blocklist 等既有机制不动；
 - localStorage 按浏览器隔离，企业版多用户 Web 场景天然按用户隔离；
   如需按用户/项目服务端持久化，可作为后续增强（user 表加字段 + GET/PUT 接口）。

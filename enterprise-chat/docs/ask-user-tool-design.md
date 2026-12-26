@@ -1,7 +1,7 @@
 # ask_user 前端工具设计（Agent 主动向用户提问）
 
 > 状态：设计定稿，待实现。实现时以本文档为唯一落点清单。
-> 优先级：排在 sub-agent fork 系列之后（fork 分支落地后启动）。
+> 优先级：排在 sub-agent delegate 系列之后（delegate 分支落地后启动）。
 
 ## 1. 背景与目标
 
@@ -19,9 +19,9 @@
 | 回传路由 | `routes/agent-loop.ts` POST `/respond` | 不读 kind 字段，按三元组 settle；multi-instance 委派已内置 |
 | LLM 工具合并 | `loop.ts` L387 `frontendByName` | run body `frontendTools` 声明，模型可调用，走 `executeFrontendTool` park |
 
-**明确不做**：新增服务端事件（ask.request/ask.answer）、新增 /respond kind、改 pending.ts、改 manager.ts、fork.ts。
+**明确不做**：新增服务端事件（ask.request/ask.answer）、新增 /respond kind、改 pending.ts、改 manager.ts、delegate.ts。
 
-**子代理天然排除**：`SUB_AGENTS` 预设 `frontendTools: []`，fork 出的子 run 不会携带 ask_user，无需白名单决策，也不进 `BRIDGED_EVENT_TYPES`。
+**子代理天然排除**：`SUB_AGENTS` 预设 `frontendTools: []`，delegate 出的子 run 不会携带 ask_user，无需白名单决策，也不进 `BRIDGED_EVENT_TYPES`。
 
 ## 3. 工具 schema（多问题）
 
@@ -80,7 +80,7 @@ export const ASK_USER_TOOL: FrontendToolDefinition = {
 | 2 | `components/card-registry.ts` | `registerServerCard('ask_user', ...)`，仿 shell_approval（+4 行），放 registry 本身保证三构建入口生效 |
 | 3 | `service/ask-user-tool.ts`（新增） | `ASK_USER_TOOL` 常量（§3 schema） |
 | 4 | run body 调用点（index.tsx L831 CDN twin + enter/desk 变体） | `frontendTools: [ASK_USER_TOOL]`（每处 +1 行） |
-| 5 | UI hook：`tool.call` 特判（server-agent-loop-ui.tsx L630 + index.tsx 孪生，2 处各 +15 行） | `name === 'ask_user'` → 不注册 toolCards handle，改 `getServerCard('ask_user')` 渲染交互卡，`_id` 用 payload `msgId`（与持久化一致，重入回放幂等去重）；toolLog/fork 判断等其余分支照旧 |
+| 5 | UI hook：`tool.call` 特判（server-agent-loop-ui.tsx L630 + index.tsx 孪生，2 处各 +15 行） | `name === 'ask_user'` → 不注册 toolCards handle，改 `getServerCard('ask_user')` 渲染交互卡，`_id` 用 payload `msgId`（与持久化一致，重入回放幂等去重）；toolLog/delegate 判断等其余分支照旧 |
 | 6 | locales en-US / zh-CN base.json | `agent:ask.*`：placeholder / submit / answered 标签等（各 +4 key） |
 
 ### 服务端（enterprise-chat/server）
@@ -92,7 +92,7 @@ export const ASK_USER_TOOL: FrontendToolDefinition = {
 
 ### 明确不动
 
-`/respond` 路由、pending.ts、manager.ts、fork.ts、`BRIDGED_EVENT_TYPES`、SUB_AGENTS。
+`/respond` 路由、pending.ts、manager.ts、delegate.ts、`BRIDGED_EVENT_TYPES`、SUB_AGENTS。
 
 ## 7. 持久化补丁（刷新/切回会话后卡片可交互）
 
@@ -105,7 +105,7 @@ live 渲染与刷新还原共用同一卡片组件（§6 #1/#5 同 props 两种�
 
 ## 8. prompt 指引（buildSystemPrompt 条追加）
 
-条件：`frontendByName.has('ask_user')` 时追加（仿 fork 委派规则的追加方式）：
+条件：`frontendByName.has('ask_user')` 时追加（仿 delegate 委派规则的追加方式）：
 
 - 仅在真歧义 / 方案分叉 / 需要用户拍板时调用，一次最多 4 个紧密相关的问题，不要凑数问询
 - 选项是建议答案，用户可自由输入
@@ -131,4 +131,4 @@ cd enterprise-chat/server && npx tsc --noEmit 2>&1 | grep -E "session-persist|ag
 - per-name 超时覆盖（ask_user 单独放宽到 120s+，`waitForFrontendResult` 加参数 ~5 行）
 - 部分提交/跳过（允许 answer 为空表示 skip）
 - multiSelect 选项（多选问题）
-- fork 风暴下的 ask 卡与 fork 卡叠加渲染调优
+- delegate 风暴下的 ask 卡与 delegate 卡叠加渲染调优
