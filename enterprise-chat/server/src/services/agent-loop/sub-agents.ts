@@ -45,10 +45,18 @@ export function getSubAgent(name: string): SubAgentDefinition | undefined {
 
 /**
  * Compose the child run's single user message (design §5.3: fresh context —
- * no parent messages, no parent system prompt; the task prompt must be
- * self-contained: objective / output format / tool guidance / boundary).
+ * no parent assistant/tool messages and no parent system prompt. A capped
+ * block of the parent's recent USER messages is injected so the user's own
+ * constraints survive even when the model omits `context`; the task prompt
+ * must still be self-contained: objective / output format / tool guidance /
+ * boundary).
  */
-export function buildChildTaskPrompt(task: string, context?: string, agentName?: string): string {
+export function buildChildTaskPrompt(
+  task: string,
+  context?: string,
+  agentName?: string,
+  parentConversation?: string,
+): string {
   const lines = [
     `You are a delegated sub-agent${agentName ? ` (${agentName})` : ''} working inside the parent agent's project directory.`,
     'Complete the following task and reply with your final summary — this reply is the ONLY thing the parent agent will see.',
@@ -56,6 +64,14 @@ export function buildChildTaskPrompt(task: string, context?: string, agentName?:
     '## Task',
     task,
   ];
+  if (parentConversation) {
+    lines.push(
+      '',
+      '## Parent conversation (recent user messages)',
+      'The user said the following to the parent agent — honor these constraints within your task boundary:',
+      parentConversation,
+    );
+  }
   if (context) {
     lines.push('', '## Parent-provided context', context);
   }
@@ -72,6 +88,7 @@ export function buildChildRunBody(args: {
   agentName: string;
   task: string;
   context?: string;
+  parentConversation?: string;
   model?: string;
   provider?: string;
   projectRoot?: string;
@@ -107,7 +124,10 @@ export function buildChildRunBody(args: {
     depth: args.depth,
     runKind: 'sub',
     subAgent: args.agentName,
-    messages: [{ role: 'user', content: buildChildTaskPrompt(args.task, args.context, args.agentName) }],
+    messages: [{
+      role: 'user',
+      content: buildChildTaskPrompt(args.task, args.context, args.agentName, args.parentConversation),
+    }],
     instruction: def.systemPrompt,
     tools: def.tools,
     ...(args.model ? { model: args.model } : {}),
@@ -132,6 +152,7 @@ export function childBodyFromJob(job: ForkJob) {
     agentName: job.agent,
     task: job.task,
     ...(job.context ? { context: job.context } : {}),
+    ...(job.parentConversation ? { parentConversation: job.parentConversation } : {}),
     ...(job.model ? { model: job.model } : {}),
     ...(job.provider ? { provider: job.provider } : {}),
     ...(job.projectRoot ? { projectRoot: job.projectRoot } : {}),

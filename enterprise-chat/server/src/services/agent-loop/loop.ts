@@ -45,7 +45,8 @@ import type {
   ToolCallBlock,
   ToolDefinition,
 } from './types';
-import { DEFAULT_MAX_STEPS } from './types';
+import { DEFAULT_MAX_STEPS, FORK_PARENT_CONTEXT_MAX_CHARS, FORK_PARENT_CONTEXT_MAX_MESSAGES, FORK_PARENT_CONTEXT_TOTAL_CHARS } from './types';
+import { SAFETY_SECTION, OUTPUT_FORMAT_SECTION } from './prompt-modules';
 
 const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
 
@@ -117,6 +118,24 @@ export function compactToolResults(messages: LoopMessage[]): void {
       m.content = truncateToolContent(m.content, COMPACT_OLD_CAP);
     }
   }
+}
+
+/**
+ * Assemble the parent-conversation block handed to forked children (§5.3):
+ * the most recent user messages, capped per message and in total. The child
+ * prompt must be self-contained — this guarantees the user's own spoken
+ * constraints (plan choices, exclusions, style rules) reach the child even
+ * when the parent model forgets to write them into `task`/`context`.
+ */
+export function buildParentConversation(messages: LoopMessage[]): string | undefined {
+  const userContents = messages
+    .filter((m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim())
+    .map((m) => truncateToolContent(m.content as string, FORK_PARENT_CONTEXT_MAX_CHARS))
+    .slice(-FORK_PARENT_CONTEXT_MAX_MESSAGES);
+  if (!userContents.length) return undefined;
+  const block = userContents.join('\n\n---\n\n');
+  if (block.length <= FORK_PARENT_CONTEXT_TOTAL_CHARS) return block;
+  return truncateToolContent(block, FORK_PARENT_CONTEXT_TOTAL_CHARS);
 }
 
 type Subscriber = (event: AgentEvent) => void;
@@ -392,6 +411,7 @@ export class AgentLoop {
     // Sub-agent fork: hand the fork tool the parent-run coordination handles
     // (bridge into this run's event stream + the model/sandbox context the
     // child body inherits). projectRoot is resolved by this point.
+    const parentConversation = buildParentConversation(messages);
     toolCtx.fork = {
       parentRunId: this.runId,
       parentSessionId: this.sessionId,
@@ -399,6 +419,7 @@ export class AgentLoop {
       model,
       provider: body.provider,
       projectRoot: body.projectRoot,
+      ...(parentConversation ? { parentConversation } : {}),
       adoptChildEvent: (event: AgentEvent) => this.adoptExternalEvent(event),
     };
     const agentStore = {
@@ -586,6 +607,13 @@ export class AgentLoop {
     const registrySection = this.buildRegistrySection();
     if (registrySection) prompt += `\n\n${registrySection}`;
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
+    // Shared prompt modules (prompt-modules.ts): safety rules + output-format
+    // conventions (LaTeX / Mermaid / ECharts / SVG), maintained server-side
+    // and appended to EVERY run — main and forked sub-agents alike. The
+    // client prompt bases no longer carry these sections; never re-add them
+    // there (double injection).
+    prompt += `\n\n${SAFETY_SECTION}`;
+    prompt += `\n\n${OUTPUT_FORMAT_SECTION}`;
     // Sub-agent fork effort rules (design §6.5): fork is expensive (~15x
     // tokens); only parallelizable research/bulk work justifies it.
     if (this.toolDefinitions.some((d) => d.name === 'fork')) {

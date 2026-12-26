@@ -98,6 +98,12 @@ export interface RunToolContext {
     provider?: string;
     /** Project root for the child's sandbox (shared with the parent run). */
     projectRoot?: string;
+    /**
+     * Assembled recent-user-messages block from the parent conversation
+     * (loop-side, already capped). Injected into every child prompt so the
+     * user's own constraints survive even when the model omits `context`.
+     */
+    parentConversation?: string;
     /** Bridge one child event into the parent run's event stream. */
     adoptChildEvent: (event: AgentEvent) => void;
   };
@@ -358,6 +364,12 @@ export const SUB_MAX_STEPS = Number(process.env.AGENT_LOOP_SUB_MAX_STEPS ?? 20) 
 export const FORK_JOIN_TIMEOUT_MS = Number(process.env.AGENT_LOOP_FORK_JOIN_TIMEOUT_MS ?? 15 * 60_000) || 15 * 60_000;
 /** Local fork slots per instance before jobs go to the Redis queue. */
 export const FORK_SLOTS = Number(process.env.AGENT_LOOP_FORK_SLOTS ?? 4) || 4;
+/** Parent-context injection (§5.3): how many recent user messages reach the child prompt. */
+export const FORK_PARENT_CONTEXT_MAX_MESSAGES = 5;
+/** Parent-context injection: per-message truncation cap (chars). */
+export const FORK_PARENT_CONTEXT_MAX_CHARS = 1500;
+/** Parent-context injection: total cap for the assembled block (chars). */
+export const FORK_PARENT_CONTEXT_TOTAL_CHARS = 6000;
 /** Fork placement: auto (local-first then queue) | local only | sticky (queue on parent instance). */
 export type ForkPlacement = 'auto' | 'local' | 'sticky';
 export function getForkPlacement(): ForkPlacement {
@@ -382,6 +394,8 @@ export interface ForkJob {
   agent: string;
   task: string;
   context?: string;
+  /** Recent parent-conversation user messages (see RunToolContext.fork). */
+  parentConversation?: string;
   depth: number;
   model?: string;
   provider?: string;
