@@ -119,8 +119,8 @@ v2 做 DB 表 `agent_definitions`（name/description/tools/model/system_prompt�
 ```ts
 {
   sessionId: childSessionId,          // synthetic，见 §4.1
-  messages: [{ role: 'user', content: buildChildTaskPrompt(task, context) }],
-  instruction: agentDef.systemPrompt, // 全新上下文：不继承父 messages / 父 system prompt
+  messages: [{ role: 'user', content: buildChildTaskPrompt(task, context, agent, parentConversation) }],
+  instruction: agentDef.systemPrompt, // 全新上下文：不继承父 assistant/tool 消息 / 父 system prompt
   tools: agentDef.tools,
   model: agentDef.model ?? body.model,
   provider: body.provider,
@@ -133,6 +133,10 @@ v2 做 DB 表 `agent_definitions`（name/description/tools/model/system_prompt�
   parentSessionId, parentRunId, depth,
 }
 ```
+
+**父上下文注入（parentConversation）**：子代理对父会话的感知原先完全依赖主模型自愿写 `task`/`context`，用户亲口的约束（方案选择、排除项、风格要求）在模型漏写时丢失。修正：父 loop 构造 fork ctx 时由服务端自动收集主会话**最近的用户消息**（`buildParentConversation`，仅 role=user，取最近 5 条、每条截断 1500 字符、整块上限 6000 字符），注入子 prompt 的 `## Parent conversation (recent user messages)` 段。确定性强、零额外模型调用；远端放置路径经 `ForkJob.parentConversation` 随队列整包 JSON 透传，跨实例不丢失。仍是「关键约束不丢」而非完整上下文继承——父模型的中间推理（读过什么、试过什么）仍需主模型写进 `context`。
+
+**共享提示词模块（prompt-modules.ts）**：子 run 与主 run 走同一条 `buildSystemPrompt` 管线，服务端对**每个 run**（主+子）追加 `SAFETY_SECTION`（安全防御 6 节）与 `OUTPUT_FORMAT_SECTION`（LaTeX / Mermaid / ECharts / SVG 输出约定）——子会话树 UI 独立渲染子气泡、summary 桥接回父流，子代理必须遵守与主 agent 相同的输出格式。这两段原在客户端 `instruction.{enter,desk}.md` 中各存一份（已删除），`prompt-modules.ts` 是唯一维护点；角色级指令仍按构建变体留在客户端 md。部署顺序：先发服务端，再发使用删段后 md 的客户端包（旧客户端只是临时重复注入，反序则会丢段）。
 
 ## 6. 详细设计
 
