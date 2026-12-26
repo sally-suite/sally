@@ -20,6 +20,20 @@ export interface Session {
     docName?: string;
     pinned?: boolean;
     tree?: IChatTreeSnapshot;
+    /** Sub-agent fork (server list payload only): child-session count for the tree UI. */
+    subCount?: number;
+}
+
+/** One forked sub-agent run of a parent session (GET /history/sub_runs row). */
+export interface SubRunInfo {
+    childSessionId: string;
+    parentRunId: string;
+    agent: string;
+    task: string;
+    status: 'running' | 'completed' | 'partial' | 'error' | 'cancelled';
+    summary?: string;
+    startedAt?: string;
+    endedAt?: string;
 }
 
 export interface UserSkill {

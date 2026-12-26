@@ -529,7 +529,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     // Child events arrive on the parent SSE carrying childSessionId; they
     // render as progress on the fork tool card (not as separate bubbles).
     let activeForkCallId: string | undefined;
-    const childStates = new Map<string, { runId: string; finished: boolean }>();
+    const childStates = new Map<string, { runId: string; finished: boolean; failed: boolean }>();
     const updateForkCardProgress = () => {
       if (!activeForkCallId) return;
       const handle = toolCards.get(activeForkCallId);
@@ -537,15 +537,16 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       const states = [...childStates.values()];
       if (!states.length) return;
       const done = states.filter((s) => s.finished).length;
+      const failed = states.filter((s) => s.failed).length;
       handle.setMeta({
-        summary: `fork: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished`,
+        summary: `fork: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
       });
     };
     const onChildEvent = (event: AgentEvent) => {
       const childId = String(event.childSessionId);
       const p: any = event.payload ?? {};
       if (!childStates.has(childId)) {
-        childStates.set(childId, { runId: event.runId, finished: false });
+        childStates.set(childId, { runId: event.runId, finished: false, failed: false });
       }
       switch (event.type) {
         case 'tool.call':
@@ -570,6 +571,11 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
           break;
         }
         case 'error':
+          // Fatal child failure: reflect it on the fork card itself (not just
+          // the notice bubble) — the card otherwise keeps spinning until every
+          // child settles, which reads as "stuck".
+          childStates.get(childId)!.failed = true;
+          updateForkCardProgress();
           notice(`Sub-agent error: ${String(p.message ?? 'unknown')}`);
           break;
         case 'loop.done': {

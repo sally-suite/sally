@@ -60,6 +60,27 @@ const toLightweight = (session: any) => {
 };
 
 /**
+ * Sub-agent fork (design §6.6): attach each top-level session's child-session
+ * count so the tree UI knows which rows are expandable without N sub_runs
+ * probes. One grouped query per list call.
+ */
+async function attachSubCounts(email: string, sessions: any[]): Promise<any[]> {
+  const ids = sessions.map((s) => (s.toJSON ? s.toJSON() : s).id);
+  if (!ids.length) return sessions.map(toLightweight);
+  const groups: any[] = await Session.findAll({
+    where: { email, parentSessionId: { [Op.in]: ids } },
+    attributes: ['parentSessionId', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
+    group: ['parentSessionId'],
+    raw: true,
+  });
+  const counts = new Map(groups.map((g) => [String(g.parentSessionId), Number(g.count)]));
+  return sessions.map((s) => ({
+    ...toLightweight(s),
+    subCount: counts.get(String((s.toJSON ? s.toJSON() : s).id)) ?? 0,
+  }));
+}
+
+/**
  * Build a full Session detail from the split tables, falling back to the legacy
  * JSON columns. Images are intentionally NOT stored/restored in the enterprise
  * edition — they follow the desk flow and live in the project folder, so we
@@ -197,7 +218,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       offset: Number(offset),
     });
 
-    return { code: 0, data: sessions.map(toLightweight), message: '' };
+    return { code: 0, data: await attachSubCounts(email, sessions), message: '' };
   });
 
   // GET /api/history/get_sessions — Also support GET
@@ -233,7 +254,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       offset: Number(offset),
     });
 
-    return { code: 0, data: sessions.map(toLightweight), message: '' };
+    return { code: 0, data: await attachSubCounts(email, sessions), message: '' };
   });
 
   // POST /api/history/search_sessions — Search sessions by keyword

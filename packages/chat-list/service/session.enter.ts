@@ -1,8 +1,8 @@
 import api from '@api/index';
-import { Session } from './db';
+import { Session, SubRunInfo } from './db';
 import { saveSession as coreSaveSession, setSyncDocType } from './session-sync-core';
 
-export type { Session };
+export type { Session, SubRunInfo };
 
 /**
  * Enterprise edition session service.
@@ -91,6 +91,18 @@ export const searchSessions = async (
         return await api.searchSessions({ keyword, field, projectId, docType: currentDocType }) || [];
     } catch (e) {
         console.error('searchSessions: failed', e);
+    }
+    return [];
+};
+
+// ── Sub-agent fork (design §6.6) ─────────────────────────────────
+// Forked child runs of one parent session, for the conversation tree UI.
+
+export const getSubRuns = async (parentSessionId: string): Promise<SubRunInfo[]> => {
+    try {
+        return await api.subRuns({ parentSessionId }) || [];
+    } catch (e) {
+        console.error('getSubRuns: failed', e);
     }
     return [];
 };

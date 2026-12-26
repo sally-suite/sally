@@ -419,7 +419,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // ── Sub-agent fork: child-event folding (design §6.1) ──────────────
     // Bridged child events (childSessionId set) fold into the fork tool card.
     let activeForkCallId: string | undefined;
-    const childStates = new Map<string, { finished: boolean }>();
+    const childStates = new Map<string, { finished: boolean; failed: boolean }>();
     const updateForkCardProgress = () => {
       if (!activeForkCallId) return;
       const handle = toolCards.get(activeForkCallId);
@@ -427,14 +427,15 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       const states = [...childStates.values()];
       if (!states.length) return;
       const done = states.filter((s) => s.finished).length;
+      const failed = states.filter((s) => s.failed).length;
       handle.setMeta({
-        summary: `fork: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished`,
+        summary: `fork: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
       });
     };
     const onChildEvent = (event: AgentEvent) => {
       const p: any = event.payload ?? {};
       const childId = String(event.childSessionId);
-      if (!childStates.has(childId)) childStates.set(childId, { finished: false });
+      if (!childStates.has(childId)) childStates.set(childId, { finished: false, failed: false });
       switch (event.type) {
         case 'tool.call':
         case 'tool.result':
@@ -446,6 +447,10 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           notice(`Sub-agent approval request: ${String(p.command ?? p.callId ?? '')}`);
           break;
         case 'error':
+          // Fatal child failure: reflect it on the fork card itself, same as
+          // the enterprise twin — the card otherwise keeps spinning.
+          childStates.get(childId)!.failed = true;
+          updateForkCardProgress();
           notice(`Sub-agent error: ${String(p.message ?? 'unknown')}`);
           break;
         case 'loop.done': {

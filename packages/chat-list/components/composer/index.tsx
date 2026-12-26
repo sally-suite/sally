@@ -58,6 +58,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const platform = useMemo(() => getPlatform(), []);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  // Sub-agent fork (design §6.6): synthetic child session ids embed '#sub-' —
+  // while one is open the composer is read-only (v1; 续聊 opens in v2).
+  const isSubSessionView = String(plugin?.conversationId ?? '').includes('#sub-');
   const [toolbars, setToolbars] = useState([]);
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
@@ -70,6 +73,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   };
 
   const onSendMessage = async (type: string, content: string) => {
+    // Sub-agent fork (design §6.6 v1): child sessions are read-only — sending
+    // would start a run on the child session (deferred to v2 续聊).
+    if (isSubSessionView) return;
     setText('');
     if (type === 'text') {
       await onSend(type, content);
@@ -85,6 +91,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
     }, 1000);
   };
   const onToolbarClick = (item: ToolbarItemProps) => {
+    if (isSubSessionView) return;
     if (item.type == '$add$') {
       navigate('/create-agent');
       return;
@@ -101,6 +108,7 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
 
 
   const onQuickReply = (item: QuickReplyItem, index: number) => {
+    if (isSubSessionView) return;
     chatActions.quickReply(item, index);
   };
 
@@ -212,7 +220,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           {...rest}
           fileConfig={plugin?.fileConfig}
           text={text}
-          placeholder={placeholder}
+          placeholder={
+            isSubSessionView
+              ? t('common.sub_session_readonly_hint', 'Sub-agent session is read-only')
+              : placeholder
+          }
           rightActions={rightActions}
           leftActions={leftActions}
           recorder={{

@@ -1,7 +1,7 @@
-import { sessionDB, Session, initDB } from './db';
+import { sessionDB, Session, SubRunInfo, initDB } from './db';
 import { debounce } from 'chat-list/utils';
 
-export type { Session };
+export type { Session, SubRunInfo };
 export { initDB };
 
 // ── Session CRUD ─────────────────────────────────────────────────
@@ -61,6 +61,10 @@ export const getAllSessions = async (): Promise<Session[]> => {
     return result;
 };
 
+// Sub-agent fork: local (CDN) builds never start server-side fork runs, so
+// there are no child sessions to list.
+export const getSubRuns = async (_parentSessionId: string): Promise<SubRunInfo[]> => [];
+
 export const deleteSession = async (id: string): Promise<void> => {
     if (!sessionDB.isEnabled()) return;
     const db = await sessionDB.getDb();
@@ -82,8 +86,7 @@ export const getSessionsPaginated = async (
     limit: number,
     projectId?: number
 ): Promise<Session[]> => {
-    if (!sessionDB.isEnabled()) return [];
-    const db = await sessionDB.getDb();
+    if (!sessionDB.isEnabled()) return [];    const db = await sessionDB.getDb();
     const tx = db.transaction('sessions', 'readonly');
     const store = tx.objectStore('sessions');
     const index = store.index('createdAt');

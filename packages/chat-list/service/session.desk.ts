@@ -1,8 +1,8 @@
 import api from '@api/index';
-import { Session } from './db';
+import { Session, SubRunInfo } from './db';
 import { saveSession as coreSaveSession, setSyncDocType } from './session-sync-core';
 
-export type { Session };
+export type { Session, SubRunInfo };
 
 /**
  * Desk session service — talks to the local desk-chat server OR the remote
@@ -81,6 +81,19 @@ export const searchSessions = async (
         return await api.searchSessions({ keyword, field, projectId }) || [];
     } catch (e) {
         console.error('searchSessions: failed', e);
+    }
+    return [];
+};
+
+// ── Sub-agent fork (design §6.6) ─────────────────────────────────
+// Served by servers that implement the fork API (enterprise-chat); the desk
+// server without fork support just yields an empty list via the catch below.
+
+export const getSubRuns = async (parentSessionId: string): Promise<SubRunInfo[]> => {
+    try {
+        return await api.subRuns({ parentSessionId }) || [];
+    } catch (e) {
+        console.error('getSubRuns: failed', e);
     }
     return [];
 };

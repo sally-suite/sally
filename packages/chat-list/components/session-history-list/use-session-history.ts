@@ -7,9 +7,11 @@ import { chatActions } from 'chat-list/store/chat-adapter';
 import {
   getSessionsPaginated,
   getSession,
+  getSubRuns,
   deleteSession,
   saveSession,
   Session,
+  SubRunInfo,
 } from 'chat-list/service/session';
 import imageStore from 'chat-list/utils/image';
 
@@ -28,6 +30,33 @@ export function useSessionHistory(onClose?: () => void) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
 
+  // Sub-agent fork tree (design §6.6): expandable child-session entries under
+  // each parent row. Child runs are re-fetched (never cached stale) so a retry
+  // fork or a status change shows up while the parent run is still going.
+  const [expandedIds, setExpandedIds] = useState<string[]>([]);
+  const [subRunsByParent, setSubRunsByParent] = useState<Record<string, SubRunInfo[]>>({});
+  const [loadingSubRunIds, setLoadingSubRunIds] = useState<string[]>([]);
+
+  const refreshSubRuns = useCallback(async (parentId: string) => {
+    setLoadingSubRunIds((prev) => (prev.includes(parentId) ? prev : [...prev, parentId]));
+    try {
+      const runs = await getSubRuns(parentId);
+      setSubRunsByParent((prev) => ({ ...prev, [parentId]: runs }));
+    } catch (e) {
+      console.error('session-history: failed to load sub runs', e);
+    } finally {
+      setLoadingSubRunIds((prev) => prev.filter((id) => id !== parentId));
+    }
+  }, []);
+
+  const toggleExpanded = useCallback((sess: Session) => {
+    const isExpanded = expandedIds.includes(sess.id);
+    setExpandedIds((prev) =>
+      isExpanded ? prev.filter((id) => id !== sess.id) : [...prev, sess.id],
+    );
+    if (!isExpanded) void refreshSubRuns(sess.id);
+  }, [expandedIds, refreshSubRuns]);
+
   const loadSessions = useCallback(async () => {
     if (!user?.email) return;
     setLoadingSessions(true);
@@ -39,7 +68,10 @@ export function useSessionHistory(onClose?: () => void) {
     } finally {
       setLoadingSessions(false);
     }
-  }, [currentProject?.id, user?.email]);
+    // Sub-agent fork: keep expanded parents' child-run lists live (new retry
+    // children appear while the run is still active; statuses settle in place).
+    for (const id of expandedIds) void refreshSubRuns(id);
+  }, [currentProject?.id, user?.email, expandedIds, refreshSubRuns]);
 
   useEffect(() => {
     loadSessions();
@@ -96,6 +128,18 @@ export function useSessionHistory(onClose?: () => void) {
     [loadSessions],
   );
 
+  // Open a forked child session (read-only in v1 — composer blocks sends for
+  // '#sub-' conversation ids). Reuses the same restore path as parent rows.
+  const restoreSubSession = useCallback(
+    async (parentSess: Session, sub: SubRunInfo) => {
+      await restoreSession({
+        id: sub.childSessionId,
+        agent: parentSess.agent,
+      } as Session);
+    },
+    [restoreSession],
+  );
+
   const togglePinSession = useCallback(async (sess: Session, e: React.MouseEvent) => {
     e.stopPropagation();
 
@@ -128,5 +172,10 @@ export function useSessionHistory(onClose?: () => void) {
     removeSession,
     togglePinSession,
     activeConversationId: plugin?.conversationId,
+    expandedIds,
+    toggleExpanded,
+    subRunsByParent,
+    loadingSubRunIds,
+    restoreSubSession,
   };
 }
