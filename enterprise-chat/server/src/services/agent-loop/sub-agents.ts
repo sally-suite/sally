@@ -114,6 +114,7 @@ export function buildChildRunBody(args: {
   permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
   maxSteps: number;
   frontendTools: [];
+  subTask: string;
 } {
   const def = getSubAgent(args.agentName) ?? SUB_AGENTS.worker;
   return {
@@ -124,6 +125,7 @@ export function buildChildRunBody(args: {
     depth: args.depth,
     runKind: 'sub',
     subAgent: args.agentName,
+    subTask: args.task,
     messages: [{
       role: 'user',
       content: buildChildTaskPrompt(args.task, args.context, args.agentName, args.parentConversation),

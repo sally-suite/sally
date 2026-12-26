@@ -217,7 +217,10 @@ export function startRun(body: AgentRunBody): LoopHandle {
       parentRunId: body.parentRunId ?? '',
       childRunId: runId,
       agent: body.subAgent ?? 'worker',
-      task: String(body.messages?.at(-1)?.content ?? '').slice(0, 2000),
+      // Prefer the bare delegated task (buildChildRunBody sets subTask);
+      // fall back to the rendered child prompt for backwards compatibility
+      // with any older caller that didn't set it.
+      task: (body.subTask ?? String(body.messages?.at(-1)?.content ?? '')).slice(0, 2000),
     });
     entry.orphanTimer = startOrphanWatcher(entry, body);
   }

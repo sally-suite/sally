@@ -334,6 +334,13 @@ export interface AgentRunBody {
   runId?: string;
   /** For 'sub' runs: the sub-agent preset name (explore/worker). */
   subAgent?: string;
+  /**
+   * For 'sub' runs: the raw task string (NOT the rendered child prompt).
+   * Stored to agent_sub_runs.task so the sidebar tree shows the bare task
+   * the parent agent delegated (matching the fork card), instead of the
+   * full "You are a delegated sub-agent…" prompt wrapper.
+   */
+  subTask?: string;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */
