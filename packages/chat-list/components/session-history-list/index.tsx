@@ -7,31 +7,13 @@ import {
   X,
   ChevronDown,
   ChevronRight,
-  Check,
-  AlertCircle,
-  Minus,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import { useSessionHistory } from './use-session-history';
+import { SubRunStatusIcon } from './sub-run-status-icon';
 import { useSessionRunningIndicator } from 'chat-list/hook/useSessionRunningIndicator';
 import { SubRunInfo } from 'chat-list/service/session';
-
-// Sub-agent fork (design §6.6): per-status icon for child-run tree entries.
-const SubRunStatusIcon = ({ status }: { status: SubRunInfo['status'] }) => {
-  switch (status) {
-    case 'running':
-      return <Loader2 size={11} className="animate-spin text-emerald-500 flex-shrink-0" />;
-    case 'completed':
-      return <Check size={11} className="text-emerald-500 flex-shrink-0" />;
-    case 'partial':
-      return <AlertCircle size={11} className="text-amber-500 flex-shrink-0" />;
-    case 'error':
-      return <X size={11} className="text-red-500 flex-shrink-0" />;
-    default:
-      return <Minus size={11} className="text-gray-400 flex-shrink-0" />;
-  }
-};
 
 interface SessionHistoryListProps {
   onClose?: () => void;

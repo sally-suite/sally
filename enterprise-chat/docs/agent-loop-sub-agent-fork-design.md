@@ -1,6 +1,6 @@
 # Agent Loop Sub-Agent（fork）设计 —— 分布式同级 run 版
 
-> 状态：设计稿 v2（未实施）。修订记录：v1 选定「父 run 进程内嵌套 fork-join」；v2（2026-12-25）按新需求改版——**水平扩展多实例、子 run 为与主 run 同级的独立 run、可运行在其他实例、主 Agent 经数据总线与子 run 沟通协调并负责其启动与退出**。前置阅读：`docs/agent-loop-multi-instance.md`、`services/agent-loop/loop.ts`、`manager.ts`、`run-bus.ts`。
+> 状态：**v1 已实施**（分支 `feature/agent-loop-sub-agent-fork`，含 §5–§8 全部 v1 范围与 §6.6 主子会话树；v2 项——AsyncTask 回调、detached、子会话续聊、`agent_definitions` 表——未实施）。修订记录：v1 选定「父 run 进程内嵌套 fork-join」；v2（2026-12-25）按新需求改版——**水平扩展多实例、子 run 为与主 run 同级的独立 run、可运行在其他实例、主 Agent 经数据总线与子 run 沟通协调并负责其启动与退出**。前置阅读：`docs/agent-loop-multi-instance.md`、`services/agent-loop/loop.ts`、`manager.ts`、`run-bus.ts`。
 
 ## 1. 背景与目标
 

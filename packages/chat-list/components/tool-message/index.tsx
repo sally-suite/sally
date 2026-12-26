@@ -1,14 +1,86 @@
 import React, { useState } from 'react';
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Loader2, Wrench } from 'lucide-react';
+import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Loader2, Minus, Wrench, X } from 'lucide-react';
 import ReactMarkdown from 'chat-list/components/markdown';
 import type { ToolMessageMeta } from 'chat-list/types/message';
 import { toolResultToString } from 'chat-list/utils/tool-result';
+import { openSubSession } from 'chat-list/service/open-sub-session';
 
 interface IToolMessageProps {
     tool: ToolMessageMeta;
 }
 
 const RESULT_MAX_CHARS = 20000;
+
+/** One clickable child-session row on the fork tool card. */
+interface ForkSubSessionRef {
+    childSessionId: string;
+    agent: string;
+    task: string;
+    status: string;
+}
+
+/**
+ * Sub-agent fork (design §6.6): recover the child-session list from the card's
+ * own persisted data — `args.tasks` carries the agent/task text, the fork
+ * tool's result JSON carries childSessionId/status per child. No server-side
+ * event changes, and the same parse works for the live stream and the
+ * session-restored card (session-persist stores both fields verbatim).
+ */
+function parseForkSubSessions(tool: ToolMessageMeta): ForkSubSessionRef[] | undefined {
+    if (tool.name !== 'fork' || tool.status === 'running') return undefined;
+    let tasks: any[] = [];
+    try {
+        const parsed = JSON.parse(tool.args ?? '');
+        if (Array.isArray(parsed?.tasks)) tasks = parsed.tasks;
+    } catch { /* args not JSON — task text falls back to result */ }
+    let results: any[] = [];
+    try {
+        const parsed = JSON.parse(toolResultToString(tool.result));
+        if (Array.isArray(parsed?.results)) results = parsed.results;
+    } catch { /* not settled yet, or an error string result */ }
+    const refs = results.map((r, i) => ({
+        childSessionId: String(r?.childSessionId ?? ''),
+        agent: String(r?.agent ?? tasks[i]?.agent ?? 'sub'),
+        task: String(r?.task ?? tasks[i]?.task ?? ''),
+        status: String(r?.status ?? ''),
+    })).filter((r) => r.childSessionId);
+    return refs.length ? refs : undefined;
+}
+
+function ForkSubSessionIcon({ status }: { status: string }) {
+    if (status === 'completed') return <CheckCircle2 size={12} className="text-emerald-500 flex-shrink-0" />;
+    if (status === 'error') return <X size={12} className="text-red-500 flex-shrink-0" />;
+    if (status === 'partial') return <AlertCircle size={12} className="text-amber-500 flex-shrink-0" />;
+    return <Minus size={12} className="text-gray-400 flex-shrink-0" />;
+}
+
+function ForkSubSessionList({ subs }: { subs: ForkSubSessionRef[] }) {
+    return (
+        <div className='mt-1.5'>
+            <div className='text-[10px] uppercase tracking-wide text-gray-400 dark:text-muted-foreground mb-0.5'>sub-agent sessions</div>
+            <div className='flex flex-col gap-0.5'>
+                {subs.map((sub) => (
+                    <button
+                        key={sub.childSessionId}
+                        type='button'
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            void openSubSession(sub.childSessionId);
+                        }}
+                        title={sub.task}
+                        className='flex flex-row items-center gap-1.5 px-1.5 py-1 rounded text-left text-xs cursor-pointer transition-colors text-gray-600 hover:bg-gray-100 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground'
+                    >
+                        <ForkSubSessionIcon status={sub.status} />
+                        <span className='truncate flex-1 leading-tight'>{sub.task || sub.agent}</span>
+                        <span className='flex-shrink-0 px-1 py-px rounded bg-gray-100 text-[9px] uppercase tracking-wide text-gray-500 dark:bg-accent dark:text-muted-foreground'>
+                            {sub.agent}
+                        </span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
 
 function Section({ label, isError, children }: { label: string; isError?: boolean; children: React.ReactNode }) {
     return (
@@ -38,6 +110,7 @@ export default function ToolMessage(props: IToolMessageProps) {
     const { tool } = props;
     const { status, name, title, summary, args, result, durationMs, text } = tool;
     const [open, setOpen] = useState(false);
+    const subSessions = parseForkSubSessions(tool);
 
     const running = status === 'running';
     const failed = status === 'failed';
@@ -87,6 +160,7 @@ export default function ToolMessage(props: IToolMessageProps) {
             {/* expanded body: IN/OUT sections, each internally scrollable */}
             {open && (
                 <div className='ml-5 pl-3 border-l border-gray-100 dark:border-border pb-1'>
+                    {subSessions && <ForkSubSessionList subs={subSessions} />}
                     {args && <Section label='in'>{prettyJson(args)}</Section>}
                     {result !== undefined && <Section label={failed ? 'error' : 'out'} isError={failed}>{renderResult()}</Section>}
                     {args === undefined && result === undefined && text && (
