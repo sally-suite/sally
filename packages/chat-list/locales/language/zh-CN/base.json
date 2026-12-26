@@ -58,6 +58,7 @@
   "common.sub_runs_toggle": "子代理运行",
   "common.sub_runs_empty": "无子代理运行",
   "common.sub_session_readonly_hint": "子代理会话为只读，暂不支持续聊",
+  "common.sub_session_continue_hint": "继续子代理对话…",
   "common.chat_only": "仅聊天",
   "common.clean_messages": "清空消息",
   "common.clear": "清除",

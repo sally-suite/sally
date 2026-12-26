@@ -227,6 +227,7 @@
   "common.sub_runs_toggle": "Sub-agent runs",
   "common.sub_runs_empty": "No sub-agent runs",
   "common.sub_session_readonly_hint": "Sub-agent session is read-only",
+  "common.sub_session_continue_hint": "Continue the sub-agent conversation…",
   "common.clear_history": "Clear history",
   "common.clear_history_tip": "Are you sure you want to clear the chat history? This action cannot be undone.",
   "common.no_history": "No history",

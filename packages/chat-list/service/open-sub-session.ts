@@ -24,8 +24,8 @@ export async function openSubSession(childSessionId: string, agentAction?: strin
 
   // Child sessions are linear (no tree) — plain resetList restore. Fetch the
   // server-persisted record (SessionPersister writes it independently of the
-  // parent); on failure restore an empty view, the composer shows the
-  // read-only hint for '#sub-' conversations.
+  // parent); on failure restore an empty view. v2 续聊 opens the composer
+  // for '#sub-' conversations (see composer/index.tsx).
   let messages: any[] = [];
   let memory: any[] = [];
   let images: Record<string, any> = {};
