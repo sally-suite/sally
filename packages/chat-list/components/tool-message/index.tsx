@@ -27,7 +27,7 @@ interface ForkSubSessionRef {
  * session-restored card (session-persist stores both fields verbatim).
  */
 function parseForkSubSessions(tool: ToolMessageMeta): ForkSubSessionRef[] | undefined {
-    if (tool.name !== 'fork' || tool.status === 'running') return undefined;
+    if (tool.name !== 'delegate' || tool.status === 'running') return undefined;
     let tasks: any[] = [];
     try {
         const parsed = JSON.parse(tool.args ?? '');

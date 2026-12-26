@@ -55,7 +55,7 @@ export const DEFAULT_TOOLS = [
   // Sub-agent fork: always installed when the client pool declares it
   // (docs/agent-loop-sub-agent-fork-design.md §5.2 — sub-agent pools omit it,
   // which caps nesting at depth 1).
-  'fork',
+  'delegate',
 ];
 
 /** Legacy pre-DB storage location, only used for the one-time import. */

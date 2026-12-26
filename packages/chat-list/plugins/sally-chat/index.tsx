@@ -501,7 +501,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           }
           // Sub-agent fork: remember the active fork card so bridged child
           // events fold their progress into it.
-          if (name === 'fork') {
+          if (name === 'delegate') {
             activeForkCallId = String(callId);
             childStates.clear();
           }
@@ -841,7 +841,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'pdf_add_comment',
             'pdf_remove_comment',
             'mcp:*',
-            'fork',
+            'delegate',
             ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],
           // Always send a project id: 0 = default project, whose root the

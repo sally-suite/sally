@@ -84,7 +84,7 @@ function statusFromReason(reason: unknown, sawFatalError: boolean): ChildStatus 
 
 registerTool({
   definition: {
-    name: 'fork',
+    name: 'delegate',
     description:
       'Spawn one or more sub-agent runs to work on delegated tasks. Each sub-agent runs with an independent context (possibly on another server instance) and returns only a final summary. Use for parallel research, bulk exploration, or isolated subtasks. Sub-agents share the project directory: have them write large outputs to files and return only file references plus a short summary.',
     parameters: {
