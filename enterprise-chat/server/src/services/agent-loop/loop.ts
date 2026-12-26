@@ -622,6 +622,8 @@ export class AgentLoop {
         `You can delegate tasks to sub-agents with the \`fork\` tool. Each sub-agent runs in a fresh context (it does NOT see this conversation) and returns only a final summary, so the task prompt must be self-contained: objective, expected output format, tool guidance, and task boundary. Sub-agents share this project directory — have them write large outputs to files and return file references plus a short summary.\n` +
         `Effort scaling — use fork sparingly:\n` +
         `- Do NOT fork for simple, single-step, or quick lookup tasks: answer them directly (fork costs ~15x the tokens of doing it yourself).\n` +
+        `- Do NOT fork when subtasks depend on each other's results: sub-agents run independently and CANNOT see each other's output — run dependent steps yourself, sequentially.\n` +
+        `- Do NOT fork tasks that need the user's input or confirmation mid-way: sub-agents cannot interact with the user — keep user-facing decisions in this conversation.\n` +
         `- Fork when a task splits into 2-5 independent parallelizable subtasks (e.g. searching several unrelated areas, reviewing multiple files at depth, comparing distinct options).\n` +
         `- Prefer 2-3 sub-agents for research-type work; batch them in ONE fork call so they run in parallel.\n` +
         `- The result of a fork is only the sub-agents' summaries — synthesize them into your own answer; do not re-verify their work with more tools unless something is inconsistent.`;
