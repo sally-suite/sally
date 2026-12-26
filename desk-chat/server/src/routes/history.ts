@@ -63,9 +63,17 @@ export async function historyRoutes(fastify: FastifyInstance) {
   });
 
   // GET /api/history/get_session/:id
+  // Note: the shared `gen` client sends GET params as a query string (it does
+  // NOT substitute `:id`), so requests arrive as `/get_session/:id?id=<real>`.
+  // Accept the id from the query as well as the path param.
   fastify.get('/get_session/:id', async (request, reply) => {
-    const { id } = request.params as any;
-    const session = await Session.findByPk(id);
+    const { id: paramId } = request.params as any;
+    const queryId = (request.query as any)?.id;
+    const id = (paramId && paramId !== ':id') ? paramId : queryId;
+    if (!id) {
+      return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
+    }
+    const session = await Session.findByPk(String(id));
     if (!session) {
       return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
     }

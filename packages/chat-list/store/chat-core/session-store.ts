@@ -113,7 +113,10 @@ export const useSessionStore = create<SessionState>()((set, get) => ({
   },
 
   updateMsg: (id, msg) => {
-    set((state) => ({ messages: state.messages.map((t) => (t._id === id ? makeMsg(msg, id) : t)) }));
+    // The target id wins: a payload carrying a different _id (e.g.
+    // buildChatMessage stamps a fresh uuid on every call) must not retarget
+    // the entry — otherwise later updates by `id` silently no-op.
+    set((state) => ({ messages: state.messages.map((t) => (t._id === id ? makeMsg({ ...msg, _id: id }) : t)) }));
   },
 
   deleteMsg: (id) => {

@@ -734,6 +734,11 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
               handle.setMeta?.({ result: toolResultToString(content), durationMs, status: 'success' });
             }
           }
+          // Settled → drop the handle so the run-end finalizeToolCards sweep
+          // only closes cards that never received a result; sweeping settled
+          // ones would flip them back to failed('') — every finished card
+          // rendered red with an empty error section.
+          toolCards.delete(callId);
           const idx = logIndex.get(callId);
           if (idx !== undefined) {
             toolLog[idx] += ` → ${isError ? 'ERROR' : 'ok'}: ${String(content ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
