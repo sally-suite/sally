@@ -47,7 +47,12 @@ import type {
   ToolCallBlock,
   ToolDefinition,
 } from './types';
-import { DEFAULT_MAX_STEPS } from './types';
+import {
+  DEFAULT_MAX_STEPS,
+  DELEGATE_PARENT_CONTEXT_MAX_CHARS,
+  DELEGATE_PARENT_CONTEXT_MAX_MESSAGES,
+  DELEGATE_PARENT_CONTEXT_TOTAL_CHARS,
+} from './types';
 
 const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
 
@@ -57,6 +62,24 @@ export const TOOL_RESULT_CAP = 8000;
 const COMPACT_KEEP_RECENT = 3;
 /** Cap applied to tool messages older than the recent window. */
 const COMPACT_OLD_CAP = 1000;
+
+/**
+ * Assemble the parent-conversation block handed to delegated children (§5.3):
+ * the most recent user messages, capped per message and in total. The child
+ * prompt must be self-contained — this guarantees the user's own spoken
+ * constraints (plan choices, exclusions, style rules) reach the child even
+ * when the parent model forgets to write them into `task`/`context`.
+ */
+export function buildParentConversation(messages: LoopMessage[]): string | undefined {
+  const userContents = messages
+    .filter((m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim())
+    .map((m) => truncateToolContent(m.content as string, DELEGATE_PARENT_CONTEXT_MAX_CHARS))
+    .slice(-DELEGATE_PARENT_CONTEXT_MAX_MESSAGES);
+  if (!userContents.length) return undefined;
+  const block = userContents.join('\n\n---\n\n');
+  if (block.length <= DELEGATE_PARENT_CONTEXT_TOTAL_CHARS) return block;
+  return truncateToolContent(block, DELEGATE_PARENT_CONTEXT_TOTAL_CHARS);
+}
 /** How long an unanswered approval request waits before auto-rejecting. */
 const APPROVAL_TIMEOUT_MS = 120_000;
 /** When this many tool-call rounds remain, start appending tail budget reminders. */
@@ -134,6 +157,10 @@ export class AgentLoop {
   private toolPool: string[] = [];
   /** Per-run user email, used to attribute usage records. */
   private userEmail: string | undefined;
+  /** Sub-agent delegation: 'sub' runs are delegated children (usage attribution, prompt rules). */
+  private runKind: 'main' | 'sub' = 'main';
+  /** Sub-agent delegation: nesting depth of this run (0 = main). */
+  private depth = 0;
   private runBody?: AgentRunBody;
   /**
    * Persisted-message id allocation. The loop is the single source of truth
@@ -230,11 +257,31 @@ export class AgentLoop {
   }
 
   /**
+   * Sub-agent delegation (design §6.1): stamp one externally-produced (child-run)
+   * event into THIS run's stream — allocate the parent-stream seq, rewrite the
+   * sessionId, push to the live subscriber. Deliberately does NOT append to
+   * the parent trace (the child run writes its own trace file) and does NOT
+   * run the error-log branch: the event was already accounted for by the
+   * child loop that produced it.
+   */
+  private adoptExternalEvent(event: AgentEvent): AgentEvent {
+    const bridged = {
+      ...event,
+      seq: ++this.seq,
+      sessionId: this.sessionId,
+    } as AgentEvent;
+    this.subscriber(bridged);
+    return bridged;
+  }
+
+  /**
    * Run the loop to completion. Resolves when the turn ends; the `loop.done`
    * event carries the final outcome.
    */
   async run(body: AgentRunBody, signal: AbortSignal): Promise<void> {
     this.runBody = body;
+    this.runKind = body.runKind === 'sub' ? 'sub' : 'main';
+    this.depth = Number(body.depth ?? 0) || 0;
     const maxSteps = body.maxSteps ?? DEFAULT_MAX_STEPS;
     this.stepBudget = maxSteps;
     this.lastBudgetWarnRemaining = 0;
@@ -341,8 +388,23 @@ export class AgentLoop {
     // Turns are session-global: continue the numbering from the previous run
     // so the trace reads as one increasing ledger across user inputs.
     const turn = peekLastTurn(body.sessionId) + 1;
-    this.emit('run.start', { model, tools: [...this.toolDefinitions.map((d) => d.name), ...frontendByName.keys()], maxSteps }, turn);
+    this.emit('run.start', { model, tools: [...this.toolDefinitions.map((d) => d.name), ...frontendByName.keys()], maxSteps, runKind: this.runKind }, turn);
     this.emit('turn.start', { userInput: body.messages.at(-1)?.content ?? '' }, turn);
+
+    // Sub-agent delegation: hand the delegate tool the parent-run coordination
+    // handles (bridge into this run's event stream + the model/sandbox context
+    // the child body inherits).
+    const parentConversation = buildParentConversation(messages);
+    toolCtx.delegate = {
+      parentRunId: this.runId,
+      parentSessionId: this.sessionId,
+      depth: this.depth,
+      model,
+      provider: body.provider,
+      ...(body.projectRoot ? { projectRoot: body.projectRoot } : {}),
+      ...(parentConversation ? { parentConversation } : {}),
+      adoptChildEvent: (event: AgentEvent) => this.adoptExternalEvent(event),
+    };
 
     const agentStore = {
       paths: createDeskPathSandbox({
@@ -527,6 +589,20 @@ export class AgentLoop {
     const registrySection = this.buildRegistrySection();
     if (registrySection) prompt += `\n\n${registrySection}`;
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
+    // Sub-agent delegation effort rules (design §6.5): delegate is expensive (~15x
+    // tokens); only parallelizable research/bulk work justifies it.
+    if (this.toolDefinitions.some((d) => d.name === 'delegate')) {
+      prompt +=
+        `\n\n## Sub-Agent Delegation (delegate tool)\n` +
+        `You can delegate tasks to sub-agents with the \`delegate\` tool. Each sub-agent runs in a fresh context (it does NOT see this conversation) and returns only a final summary, so the task prompt must be self-contained: objective, expected output format, tool guidance, and task boundary. Sub-agents share this project directory — have them write large outputs to files and return file references plus a short summary.\n` +
+        `Effort scaling — delegate sparingly:\n` +
+        `- Do NOT delegate simple, single-step, or quick lookup tasks: answer them directly (delegation costs ~15x the tokens of doing it yourself).\n` +
+        `- Do NOT delegate subtasks that depend on each other's results: sub-agents run independently and CANNOT see each other's output — run dependent steps yourself, sequentially.\n` +
+        `- Do NOT delegate tasks that need the user's input or confirmation mid-way: sub-agents cannot interact with the user — keep user-facing decisions in this conversation.\n` +
+        `- Delegate when a task splits into 2-5 independent parallelizable subtasks (e.g. searching several unrelated areas, reviewing multiple files at depth, comparing distinct options).\n` +
+        `- Prefer 2-3 sub-agents for research-type work; batch them in ONE delegate call so they run in parallel.\n` +
+        `- The result of a delegate call is only the sub-agents' summaries — synthesize them into your own answer; do not re-verify their work with more tools unless something is inconsistent.`;
+    }
     if (this.stepBudget > 0) {
       prompt +=
         `\n\n## Step Budget\n` +
@@ -658,7 +734,7 @@ export class AgentLoop {
         email: this.userEmail ?? '',
         provider: provider ?? '',
         model,
-        agent: 'sally-agent-loop',
+        agent: this.runKind === 'sub' ? 'sally-agent-loop:delegate' : 'sally-agent-loop',
         latencyMs: Date.now() - startedAt,
         stream: true,
         status: 'error',
@@ -695,7 +771,7 @@ export class AgentLoop {
       email: this.userEmail ?? '',
       provider: provider ?? '',
       model,
-      agent: 'sally-agent-loop',
+      agent: this.runKind === 'sub' ? 'sally-agent-loop:delegate' : 'sally-agent-loop',
       promptTokens: usage?.prompt_tokens,
       completionTokens: usage?.completion_tokens,
       totalTokens: usage?.total_tokens,
