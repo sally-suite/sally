@@ -67,9 +67,14 @@ function summarizeToolArgs(name: string, argsRaw: string): string {
     if (args && typeof args === 'object') {
       const keys = Object.keys(args);
       if (!keys.length) return name;
-      const first = keys.find((k) => typeof args[k] === 'string' && args[k]) ?? keys[0];
-      const value = String(args[first] ?? '').replace(/\s+/g, ' ').slice(0, 120);
-      return `${name}: ${value}`;
+      const first = keys.find((k) => typeof args[k] === 'string' && args[k]);
+      if (first) {
+        return `${name}: ${String(args[first]).replace(/\s+/g, ' ').slice(0, 120)}`;
+      }
+      // No string-valued arg (e.g. delegate's tasks array): String() on an
+      // array/object renders "[object Object],[object Object]" — show a
+      // compact JSON snippet instead.
+      return `${name}: ${JSON.stringify(args).replace(/\s+/g, ' ').slice(0, 120)}`;
     }
   } catch {
     // fall through to raw truncation
@@ -305,6 +310,20 @@ export class SessionPersister {
             msg.tool.status = p.isError ? 'failed' : 'success';
             msg.tool.result = String(p.content ?? '');
             msg.tool.durationMs = p.durationMs;
+            // Sub-agent delegation: the live UI folds child progress into the
+            // delegate card's summary ("delegate: N/N sub-agents finished"),
+            // but child events never reach this persister (manager filters
+            // them out) — recompute the same form from the delegate result so
+            // a restored card doesn't fall back to the raw-args summary.
+            if (!p.isError && p.name === 'delegate') {
+              try {
+                const results = JSON.parse(String(p.content ?? ''))?.results;
+                if (Array.isArray(results) && results.length) {
+                  const failed = results.filter((r: any) => r?.status === 'error').length;
+                  msg.tool.summary = `delegate: ${results.length}/${results.length} sub-agent${results.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`;
+                }
+              } catch { /* not the settled results payload — keep the args summary */ }
+            }
             this.dirty = true;
           }
         }
