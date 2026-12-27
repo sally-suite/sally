@@ -151,8 +151,8 @@ const Message: React.FC<MessageProps> = memo(({ message, timestamp, renderMessag
                 // a busy main thread the 50ms timer can be starved for seconds,
                 // leaving the bubble at opacity-0 while its height keeps growing
                 // (the "blank bubble until the stream ends" symptom).
-                isStreaming ? "" : "transition-[transform,opacity] duration-300 ease-out",
-                isStreaming ? "" : (isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0")
+                // isStreaming ? "" : "transition-[transform,opacity] duration-300 ease-out",
+                // isStreaming ? "" : (isVisible ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0")
             ])}>
                 <div className='message-main group'>
                     {
