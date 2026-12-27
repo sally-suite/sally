@@ -69,10 +69,6 @@
   "approval.browser_sensitive_continued": "Continuing — the agent did not type or click this step.",
   "approval.browser_sensitive_cancelled": "Cancelled — the agent did not type or click this step.",
   "permission_mode.title": "Permission mode",
-  "permission_mode.read_only": "Read only",
-  "permission_mode.read_only_desc": "View workspace files; writes and shell mutations are rejected",
-  "permission_mode.workspace_write": "Workspace write",
-  "permission_mode.workspace_write_desc": "Edit the workspace; risky shell commands ask for approval",
   "permission_mode.full_access": "Full access",
   "permission_mode.full_access_desc": "Run anything without approval — only for trusted tasks",
   "permission_mode.full_access_confirm_title": "Enable full access?",
@@ -83,5 +79,9 @@
   "agent_loop.new_chat_desc": "The agent is still executing in this conversation. You can stop it (everything produced so far is kept), let it keep running in the background, or stay here.",
   "agent_loop.new_chat_background": "Run in background",
   "agent_loop.new_chat_terminate": "Stop & new chat",
-  "agent_loop.new_chat_cancel": "Cancel"
+  "agent_loop.new_chat_cancel": "Cancel",
+  "permission_mode.manual": "Manual approval",
+  "permission_mode.manual_desc": "Important operations ask you to confirm; project-local writes run directly",
+  "permission_mode.auto": "Auto approval",
+  "permission_mode.auto_desc": "AI reviews grey-zone commands; dangerous operations still ask you"
 }

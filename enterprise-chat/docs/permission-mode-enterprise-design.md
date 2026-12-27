@@ -180,3 +180,16 @@ shell.ts 执行命令时：
 - 审批卡、allow-run 前缀规则、hard blocklist 等既有机制不动；
 - localStorage 按浏览器隔离，企业版多用户 Web 场景天然按用户隔离；
   如需按用户/项目服务端持久化，可作为后续增强（user 表加字段 + GET/PUT 接口）。
+
+## 7. 补记：三档重构词汇映射（2026-12-27）
+
+权限模式已从 read-only / workspace-write / full-access 重构为 manual / auto / full-access
+（详见 `permission-mode-v2-design.md`），本文中的旧词汇按以下映射理解：
+
+| 旧档位 | 新档位 | 语义变化 |
+|---|---|---|
+| read-only | （移除，由 manual 覆盖） | 不再有硬拒绝档；只读保障由 explore 子代理的 `readOnly` 布尔字段承担，与档位解耦 |
+| workspace-write | manual / auto（新默认） | 项目内文件操作（mkdir/touch/cp/mv/ln 等）两档均免卡；差异收敛在灰色地带（risk=unknown）：manual 一律弹卡，auto 由 AI 审核（trust:true + 沙箱可用才免卡） |
+| full-access | full-access（不变） | 降级目标从 workspace-write 改为 manual |
+
+本文 §4、§5 中的旧档位描述均为历史记录，以本表和 v2 文档为准。

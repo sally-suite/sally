@@ -94,7 +94,7 @@ export function buildChildRunBody(args: {
   projectRoot?: string;
   projectId?: number;
   userEmail?: string;
-  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  permissionMode?: import('./permissions').ClientPermissionMode;
 }): {
   sessionId: string;
   runId: string;
@@ -111,7 +111,7 @@ export function buildChildRunBody(args: {
   projectRoot?: string;
   projectId?: number;
   userEmail?: string;
-  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  permissionMode?: import('./permissions').ClientPermissionMode;
   maxSteps: number;
   frontendTools: [];
   subTask: string;

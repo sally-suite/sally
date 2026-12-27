@@ -29,6 +29,7 @@ import {
   rememberBrowserRunApproval,
   rememberRunApproval,
   rememberablePrefixes,
+  resolvePermissionMode,
   type ApprovalDecision,
   type ApprovalToolRequest,
 } from './permissions';
@@ -299,7 +300,9 @@ export class AgentLoop {
       projectId: body.projectId,
       sessionId: this.sessionId,
       toolPool: body.tools,
-      permissionMode: body.permissionMode,
+      // Server-side governance switch: full-access downgrades to manual
+      // unless SHELL_ALLOW_FULL_ACCESS=true (real env switch).
+      permissionMode: resolvePermissionMode(body.permissionMode),
       modelSourceId: resolvedSourceId,
     };
     this.toolPool = body.tools ?? [];

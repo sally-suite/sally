@@ -31,15 +31,10 @@ function requireSession(sessionId: string | undefined): string {
   return id;
 }
 
-/** In read-only permission mode, only navigate/snapshot/close are allowed. */
-function browserInteractionBlocked(ctx: RunToolContext | undefined): string | null {
-  const mode = ctx?.permissionMode ?? 'workspace-write';
-  if (mode !== 'read-only') return null;
-  return (
-    'Error: the current session is in read-only mode. browser_click and browser_type are not allowed. ' +
-    'Use browser_navigate and browser_snapshot to read pages, or ask the user to switch permission mode ' +
-    '(e.g. Workspace write) if clicking or typing is required.'
-  );
+/** Browser interaction (click/type) is gated by the approval card in manual/auto
+ * modes; full-access skips it. There is no hard-blocking mode anymore. */
+function browserInteractionBlocked(_ctx: RunToolContext | undefined): string | null {
+  return null;
 }
 
 function bridgeOptions(ctx: RunToolContext | undefined) {
@@ -104,9 +99,8 @@ async function ensureBrowserApproved(
     risk: ApprovalRisk;
   },
 ): Promise<string | null> {
-  const mode = ctx?.permissionMode ?? 'workspace-write';
+  const mode = ctx?.permissionMode ?? 'auto';
   if (mode === 'full-access') return null;
-  if (mode === 'read-only') return 'Error: action not allowed in read-only mode.';
   if (!ctx?.requestApproval) return null;
   if (isBrowserRunApproved(ctx.sessionId)) return null;
   const decision = await ctx.requestApproval(
@@ -210,7 +204,7 @@ registerTool({
   definition: {
     name: 'browser_click',
     description:
-      'Click an element in the embedded browser by ref from browser_snapshot (e.g. e3). Not available in read-only permission mode. Runs immediately. Set sensitive true for login submit, payment confirm, or any control that would send account, password, or payment data — the click is not performed; the user is prompted to do it in the page.',
+      'Click an element in the embedded browser by ref from browser_snapshot (e.g. e3). Runs immediately unless the current permission mode requires approval. Set sensitive true for login submit, payment confirm, or any control that would send account, password, or payment data — the click is not performed; the user is prompted to do it in the page.',
     parameters: {
       type: 'object',
       properties: {
@@ -281,7 +275,7 @@ registerTool({
   definition: {
     name: 'browser_type',
     description:
-      'Type text into an input or textarea in the embedded browser by ref from browser_snapshot. Optionally press Enter after typing. Not available in read-only permission mode. Search boxes and ordinary fields run immediately, including Enter. Set sensitive true for account, password, or payment fields — do not put the secret in text; nothing is typed, and the user is prompted to enter it in the page.',
+      'Type text into an input or textarea in the embedded browser by ref from browser_snapshot. Optionally press Enter after typing. Search boxes and ordinary fields run immediately, including Enter, unless the current permission mode requires approval. Set sensitive true for account, password, or payment fields — do not put the secret in text; nothing is typed, and the user is prompted to enter it in the page.',
     parameters: {
       type: 'object',
       properties: {

@@ -52,10 +52,6 @@
   "approval.risk.system": "تغيير النظام",
   "approval.risk.unknown": "أمر غير معروف",
   "permission_mode.title": "وضع الأذونات",
-  "permission_mode.read_only": "عرض فقط",
-  "permission_mode.read_only_desc": "عرض ملفات مساحة العمل فقط؛ تُرفض عمليات الكتابة والأوامر المعدِّلة",
-  "permission_mode.workspace_write": "الكتابة داخل مساحة العمل",
-  "permission_mode.workspace_write_desc": "تعديل مساحة العمل؛ الأوامر الخطيرة تطلب الموافقة",
   "permission_mode.full_access": "صلاحية كاملة",
   "permission_mode.full_access_desc": "تنفيذ كل شيء دون موافقة — للمهام الموثوقة فقط",
   "permission_mode.full_access_confirm_title": "تفعيل الصلاحية الكاملة؟",
@@ -80,5 +76,9 @@
   "agent_loop.new_chat_desc": "لا يزال الوكيل يعمل في هذه المحادثة. يمكنك إيقافه (سيتم الاحتفاظ بكل ما تم إنشاؤه حتى الآن)، أو تركه يعمل في الخلفية، أو البقاء هنا.",
   "agent_loop.new_chat_background": "التشغيل في الخلفية",
   "agent_loop.new_chat_terminate": "إيقاف وبدء محادثة جديدة",
-  "agent_loop.new_chat_cancel": "إلغاء"
+  "agent_loop.new_chat_cancel": "إلغاء",
+  "permission_mode.manual": "موافقة يدوية",
+  "permission_mode.manual_desc": "العمليات المهمة تطلب تأكيدك؛ الكتابة داخل المشروع تُنفّذ مباشرة",
+  "permission_mode.auto": "موافقة تلقائية",
+  "permission_mode.auto_desc": "يراجع الذكاء الاصطناعي أوامر المنطقة الرمادية؛ العمليات الخطيرة ما تزال تسألك"
 }

@@ -50,10 +50,6 @@
   "approval.risk.system": "Изменение системы",
   "approval.risk.unknown": "Неизвестная команда",
   "permission_mode.title": "Режим разрешений",
-  "permission_mode.read_only": "Только чтение",
-  "permission_mode.read_only_desc": "Просмотр файлов рабочей области; запись и изменения отклоняются",
-  "permission_mode.workspace_write": "Запись в рабочей области",
-  "permission_mode.workspace_write_desc": "Изменение рабочей области; рискованные команды требуют одобрения",
   "permission_mode.full_access": "Полный доступ",
   "permission_mode.full_access_desc": "Выполнять всё без одобрения — только для доверенных задач",
   "permission_mode.full_access_confirm_title": "Включить полный доступ?",
@@ -78,5 +74,9 @@
   "agent_loop.new_chat_desc": "Агент продолжает работу в этом диалоге. Вы можете остановить его (всё созданное до этого момента сохранится), оставить работать в фоновом режиме или остаться здесь.",
   "agent_loop.new_chat_background": "Выполнять в фоне",
   "agent_loop.new_chat_terminate": "Остановить и новый чат",
-  "agent_loop.new_chat_cancel": "Отмена"
+  "agent_loop.new_chat_cancel": "Отмена",
+  "permission_mode.manual": "Ручное одобрение",
+  "permission_mode.manual_desc": "Важные операции требуют подтверждения; запись в проекте выполняется сразу",
+  "permission_mode.auto": "Авто-одобрение",
+  "permission_mode.auto_desc": "ИИ проверяет команды из серой зоны; опасные операции всё равно спрашивают"
 }

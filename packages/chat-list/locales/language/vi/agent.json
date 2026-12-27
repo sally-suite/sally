@@ -50,10 +50,6 @@
   "approval.risk.system": "Thay đổi hệ thống",
   "approval.risk.unknown": "Lệnh không xác định",
   "permission_mode.title": "Chế độ quyền",
-  "permission_mode.read_only": "Chỉ xem",
-  "permission_mode.read_only_desc": "Chỉ xem tệp trong workspace; thao tác ghi và sửa bị từ chối",
-  "permission_mode.workspace_write": "Sửa trong workspace",
-  "permission_mode.workspace_write_desc": "Có thể sửa workspace; lệnh shell rủi ro cần phê duyệt",
   "permission_mode.full_access": "Toàn quyền",
   "permission_mode.full_access_desc": "Chạy mọi thứ mà không cần phê duyệt — chỉ dành cho tác vụ đáng tin cậy",
   "permission_mode.full_access_confirm_title": "Bật toàn quyền?",
@@ -78,5 +74,9 @@
   "agent_loop.new_chat_desc": "Agent vẫn đang thực thi trong cuộc trò chuyện này. Bạn có thể dừng lại (toàn bộ nội dung đã tạo sẽ được giữ), để nó tiếp tục chạy nền, hoặc ở lại đây.",
   "agent_loop.new_chat_background": "Chạy nền",
   "agent_loop.new_chat_terminate": "Dừng & tạo cuộc trò chuyện mới",
-  "agent_loop.new_chat_cancel": "Hủy"
+  "agent_loop.new_chat_cancel": "Hủy",
+  "permission_mode.manual": "Phê duyệt thủ công",
+  "permission_mode.manual_desc": "Thao tác quan trọng yêu cầu bạn xác nhận; ghi trong dự án chạy trực tiếp",
+  "permission_mode.auto": "Tự động phê duyệt",
+  "permission_mode.auto_desc": "AI duyệt lệnh vùng xám; thao tác nguy hiểm vẫn hỏi bạn"
 }

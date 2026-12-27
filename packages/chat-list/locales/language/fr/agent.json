@@ -46,10 +46,6 @@
   "approval.risk.system": "Modification du système",
   "approval.risk.unknown": "Commande inconnue",
   "permission_mode.title": "Mode d’autorisation",
-  "permission_mode.read_only": "Lecture seule",
-  "permission_mode.read_only_desc": "Consulter les fichiers de l’espace de travail ; les écritures et modifications sont refusées",
-  "permission_mode.workspace_write": "Écriture dans l’espace de travail",
-  "permission_mode.workspace_write_desc": "Modifier l’espace de travail ; les commandes à risque demandent une approbation",
   "permission_mode.full_access": "Accès complet",
   "permission_mode.full_access_desc": "Tout exécuter sans approbation — uniquement pour des tâches de confiance",
   "permission_mode.full_access_confirm_title": "Activer l’accès complet ?",
@@ -74,5 +70,9 @@
   "agent_loop.new_chat_desc": "L'agent est toujours en cours d'exécution dans cette conversation. Vous pouvez l'arrêter (tout ce qui a été produit est conservé), le laisser continuer en arrière-plan, ou rester ici.",
   "agent_loop.new_chat_background": "Exécuter en arrière-plan",
   "agent_loop.new_chat_terminate": "Arrêter et nouvelle discussion",
-  "agent_loop.new_chat_cancel": "Annuler"
+  "agent_loop.new_chat_cancel": "Annuler",
+  "permission_mode.manual": "Approbation manuelle",
+  "permission_mode.manual_desc": "Les opérations importantes demandent votre confirmation ; les écritures dans le projet s'exécutent directement",
+  "permission_mode.auto": "Approbation auto",
+  "permission_mode.auto_desc": "L'IA examine les commandes de zone grise ; les opérations dangereuses demandent encore"
 }

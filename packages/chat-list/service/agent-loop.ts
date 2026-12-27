@@ -90,16 +90,15 @@ export interface RunAgentLoopParams {
   frontendTools?: FrontendToolDefinition[];
   /**
    * Permission preset for this run (Harness permission-presets port):
-   * 'read-only' rejects mutating shell commands, 'workspace-write' asks for
-   * approval on risky ones (default), 'full-access' runs without approval.
+   * 'manual' asks for approval on risky commands, 'auto' lets AI review
+   * grey-zone commands (default), 'full-access' runs without approval.
    */
-  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  permissionMode?: 'manual' | 'auto' | 'full-access';
   model?: string;
   provider?: string;
   temperature?: number;
   maxSteps?: number;
   projectId?: number;
-  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
   /**
    * The user turn, sent so the SERVER persists it (the run outlives the
    * client: a detached browser must not be the only writer of chat history).

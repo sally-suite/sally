@@ -158,7 +158,7 @@ Use this for file system operations (create/modify/delete files and directories)
         },
         trust: {
           type: 'boolean',
-          description: 'Optional. Declare this command is safe to run without user approval (project-local, non-destructive). Ignored for blocked commands and in read-only mode.',
+          description: 'Optional. Declare this command is safe to run without user approval (project-local, non-destructive). Ignored for blocked commands and in manual mode.',
         },
       },
       required: ['command'],
@@ -191,31 +191,43 @@ Use this for file system operations (create/modify/delete files and directories)
       return `Error: cwd "${cwd}" does not exist`;
     }
 
-    // Permission gate (Harness permission-presets semantics), branching on
-    // the run's preset:
+    // Permission gate (2026-12-27 三档重构), branching on the run's preset:
     // - full-access: skip the interactive gate (hard blocklist above still
     //   applies; approval policy 'never')
-    // - read-only: mutating commands are rejected outright, no card ('never'
-    //   ask, sandbox denies writes)
-    // - workspace-write (default): non-read-only commands ask via the
-    //   approval card, unless the model declared the command safe via
-    //   trust: true, or the unified prefix check passes (session-level
-    //   allow-run memory + persisted "always allow" prefixes, guarded by
-    //   command-substitution/redirect/all-segments rules — see
-    //   permissions.ts isRunApproved).
+    // - manual (手动审批): non-read-only commands ask via the approval card;
+    //   trust:true is IGNORED (grey-zone must go to the user)
+    // - auto (自动审批, default): non-read-only commands ask via the approval
+    //   card, UNLESS the model declared the command safe via trust:true AND the
+    //   kernel sandbox is available (Seatbelt/Landlock/ACL runner), or the
+    //   unified prefix check passes (session-level allow-run memory + persisted
+    //   "always allow" prefixes, guarded by command-substitution/redirect/
+    //   all-segments rules — see permissions.ts isRunApproved).
+    //
+    // 门控顺序（与 permissions.ts analyzeCommand 配合）：
+    //   1. 静态危险类 destructive/network/system 与命令替换/写重定向：
+    //      analyzeCommand 已判 needsApproval=true，trust 不生效（永远到得了用户）
+    //   2. 项目内文件操作（projectLocal）/只读段：needsApproval=false，免卡
+    //   3. 灰色地带（risk='unknown'）：auto 档 trust:true + 沙箱可用才免卡；
+    //      manual 档一律弹卡
+    //   4. 白名单命中（isRunApproved）：任一档免卡
     if (ctx?.requestApproval) {
       await ensureSandboxProbed();
       const analysis = analyzeCommand(command);
       if (analysis.needsApproval) {
-        const mode = ctx.permissionMode ?? 'workspace-write';
+        const mode = ctx.permissionMode ?? 'auto';
         if (mode === 'full-access') {
           // Approval policy 'never': run without asking.
-        } else if (mode === 'read-only') {
-          return `Error: the current session is in read-only mode, this command was not executed: ${command}. The command ${analysis.reason}; ask the user to switch the permission mode if it is needed.`;
-        } else if (args.trust === true && isSandboxAvailable()) {
-          // Model declared the command safe; honor that only when the kernel
-          // actually confines it (Seatbelt/Landlock/ACL runner), so trust
-          // cannot skip consent on an unsandboxed host.
+        } else if (
+          // trust 收紧：仅 auto 档 + 未知命令（灰色地带）+ 沙箱可用 才免卡。
+          // destructive/network/system 类与命令替换/写重定向段不会走到这里——
+          // analyzeCommand 已对它们置 needsApproval 且 reason 非空，
+          // 但为防御未来分类器回归，显式判断 risk==='unknown'。
+          mode === 'auto' &&
+          analysis.risk === 'unknown' &&
+          args.trust === true &&
+          isSandboxAvailable()
+        ) {
+          // AI 审核放行：模型声明项目内安全 + 内核真实包裹（写边界兜底）。
         } else if (!(await isRunApproved(command, { sessionId: ctx.sessionId, userEmail: ctx.userEmail }))) {
           const decision = await ctx.requestApproval(
             // prefixes 供审批卡展示「不再询问」将记住的具体前缀

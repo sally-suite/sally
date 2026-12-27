@@ -50,10 +50,6 @@
   "approval.risk.system": "시스템 변경",
   "approval.risk.unknown": "알 수 없는 명령",
   "permission_mode.title": "권한 모드",
-  "permission_mode.read_only": "읽기 전용",
-  "permission_mode.read_only_desc": "워크스페이스 파일만 볼 수 있으며 쓰기·변경 명령은 거부됩니다",
-  "permission_mode.workspace_write": "워크스페이스 쓰기",
-  "permission_mode.workspace_write_desc": "워크스페이스 편집 가능, 위험한 셸 명령은 승인 필요",
   "permission_mode.full_access": "전체 권한",
   "permission_mode.full_access_desc": "모든 작업을 승인 없이 실행합니다. 신뢰할 수 있는 작업에만 사용하세요",
   "permission_mode.full_access_confirm_title": "전체 권한을 사용하시겠습니까?",
@@ -78,5 +74,9 @@
   "agent_loop.new_chat_desc": "이 대화에서 에이전트가 계속 실행 중입니다. 중지하거나(지금까지 생성된 내용은 모두 유지됩니다), 백그라운드에서 계속 실행하거나, 여기에 머물 수 있습니다.",
   "agent_loop.new_chat_background": "백그라운드에서 실행",
   "agent_loop.new_chat_terminate": "중지 후 새 채팅",
-  "agent_loop.new_chat_cancel": "취소"
+  "agent_loop.new_chat_cancel": "취소",
+  "permission_mode.manual": "수동 승인",
+  "permission_mode.manual_desc": "중요한 작업은 확인을 요청합니다; 프로젝트 내 쓰기는 바로 실행",
+  "permission_mode.auto": "자동 승인",
+  "permission_mode.auto_desc": "AI가 회색 지대 명령을 심사; 위험한 작업은 여전히 확인합니다"
 }

@@ -56,11 +56,32 @@ export interface CommandAnalysis {
   needsApproval: boolean;
   reason: string;
   risk: ApprovalRisk;
+  /** 命令仅含项目内文件操作（mkdir/touch/cp/mv/ln 等，无危险/网络/系统类段）。
+   * 手动与自动两档均免卡，供审批门与审计展示区分「项目内写」与「系统级」。 */
+  projectLocal?: boolean;
 }
 
 /** Set SHELL_APPROVAL=off to disable the interactive gate (requests auto-reject). */
 export function isApprovalDisabled(): boolean {
   return process.env.SHELL_APPROVAL === 'off';
+}
+
+/** A permission preset as sent by the client with each run.
+ * 三档（2026-12-27 重构）：manual=手动审批 / auto=自动审批(默认) /
+ * full-access=完全访问。 */
+export type ClientPermissionMode = 'manual' | 'auto' | 'full-access';
+
+/**
+ * Resolve the effective permission preset for a run (desk edition).
+ * 档位归一化（2026-12-27 三档重构）：
+ * - 未传 → 'auto'（新默认，自动审批）；
+ * - 'full-access' 且 SHELL_ALLOW_FULL_ACCESS!=='true' → 降级 'manual'。
+ */
+export function resolvePermissionMode(mode?: ClientPermissionMode): ClientPermissionMode {
+  if (mode === 'full-access' && process.env.SHELL_ALLOW_FULL_ACCESS !== 'true') {
+    return 'manual';
+  }
+  return mode ?? 'auto';
 }
 
 /**
@@ -138,12 +159,21 @@ const DESTRUCTIVE_COMMANDS = new Set([
 
 /** Commands that change system state beyond the project. */
 const SYSTEM_COMMANDS = new Set([
-  'chmod', 'chown', 'chgrp', 'ln', 'launchctl', 'systemctl', 'service',
-  'defaults', 'csrutil', 'xattr', 'diskutil', 'hdiutil', 'mv', 'cp', 'mkdir', 'touch',
+  'chmod', 'chown', 'chgrp', 'launchctl', 'systemctl', 'service',
+  'defaults', 'csrutil', 'xattr', 'diskutil', 'hdiutil',
   // PowerShell/cmd equivalents
-  'new-item', 'ni', 'set-content', 'add-content', 'out-file', 'clear-content',
-  'copy-item', 'cpi', 'copy', 'move-item', 'mi', 'move', 'rename-item', 'ren',
+  'set-content', 'add-content', 'out-file', 'clear-content',
+  'rename-item', 'ren',
   'set-itemproperty', 'clear-item', 'stop-process', 'stop-service', 'restart-service',
+]);
+
+/** 项目内文件操作：写边界由内核沙箱（Landlock/Seatbelt/Windows ACL）兜底，
+ * 手动/自动两档均免卡（用户评审决定：两档差异收敛在灰色地带由谁审）。
+ * 从原 SYSTEM_COMMANDS 移出：mkdir/touch/cp/mv/ln（及 PowerShell 对应项）。 */
+const PROJECT_FILE_OPS = new Set([
+  'mkdir', 'touch', 'cp', 'mv', 'ln',
+  // PowerShell/cmd equivalents
+  'new-item', 'ni', 'copy-item', 'cpi', 'copy', 'move-item', 'mi', 'move',
 ]);
 
 /** Split a command line into simple segments on compound operators. */
@@ -209,6 +239,8 @@ export function analyzeCommand(command: string): CommandAnalysis {
   // as provably read-only); used to avoid labeling purely-unknown commands as
   // 'write' when nothing actually writes.
   let sawConcreteRisk = false;
+  // 仅含项目内文件操作（无危险/网络/系统类段）时置 true：手动/自动两档免卡。
+  let sawProjectFileOp = false;
   for (const segment of splitSegments(cmd)) {
     const { token, rest } = firstToken(segment);
     if (!token) continue;
@@ -232,6 +264,10 @@ export function analyzeCommand(command: string): CommandAnalysis {
       const cur = risk as ApprovalRisk;
       if (cur === 'write' || cur === 'unknown') risk = 'system';
       sawConcreteRisk = true;
+    } else if (PROJECT_FILE_OPS.has(key)) {
+      // 项目内文件操作：写边界由内核沙箱兜底，不弹卡。但若同时夹带其它
+      // 危险段，reason 已被危险段置位，projectLocal 不会成立。
+      sawProjectFileOp = true;
     } else {
       reason = reason || `runs a non-read-only program (${token})`;
     }
@@ -243,7 +279,10 @@ export function analyzeCommand(command: string): CommandAnalysis {
     reason = 'writes or overwrites files via redirection';
     sawConcreteRisk = true;
   }
-  if (!reason) return { needsApproval: false, reason: '', risk: 'write' };
+  if (!reason) {
+    // 纯只读段 / 项目内文件操作：免卡。projectLocal 标记供审批门区分展示。
+    return { needsApproval: false, reason: '', risk: 'write', projectLocal: sawProjectFileOp || undefined };
+  }
   // Purely-unknown commands (no write/network/system evidence): label them
   // 'unknown' instead of the misleading default 'write'.
   if (!sawConcreteRisk) risk = 'unknown';

@@ -163,3 +163,13 @@ fail-closed 归一化拒绝、审计成对落盘（模型不可见）、三级�
 - 会话内模式切换的服务端投影：前端每次 run 携带 permissionMode，等效 DSH `sandbox/mode` 事件。
 - 桌面端 landlock helper 构建（desk Linux）、SSH 远程后端、审批卡键盘快捷键（Enter/Esc）。
 - 沙箱拒绝（EACCES/EPERM）的结果会追加方言标记行，模型可据此向用户申请放宽权限，而非盲目重试。
+
+## 补记：三档重构词汇映射（2026-12-27）
+
+permission mode 已重构为 manual / auto / full-access（详见 `permission-mode-v2-design.md`）：
+read-only 档移除（explore 子代理的只读保障走独立 `readOnly` 布尔字段，与档位解耦）；
+workspace-write 拆分为 manual / auto（新默认），项目内文件操作两档均免卡，差异收敛在
+灰色地带（risk=unknown）由谁审核——manual 一律弹卡，auto 由 AI 审核（trust:true +
+沙箱可用才免卡）。本文中的 read-only / workspace-write 字样按此映射理解；
+`trust` 语义相应收紧：仅 auto 档的灰色地带命令生效（destructive/network/system 类
+与命令替换/写重定向段 trust 永远不生效），见 `permission-mode-v2-design.md` §2.2。

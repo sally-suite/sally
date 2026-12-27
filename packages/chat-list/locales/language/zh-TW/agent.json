@@ -50,10 +50,6 @@
   "approval.risk.system": "修改系統狀態",
   "approval.risk.unknown": "未知命令",
   "permission_mode.title": "權限模式",
-  "permission_mode.read_only": "僅可檢視",
-  "permission_mode.read_only_desc": "只能檢視工作區檔案，寫入與修改類指令會被拒絕",
-  "permission_mode.workspace_write": "工作區內修改",
-  "permission_mode.workspace_write_desc": "可修改工作區，風險 Shell 指令需要審批",
   "permission_mode.full_access": "完全權限",
   "permission_mode.full_access_desc": "所有操作無需審批即可執行，僅用於信任的任務",
   "permission_mode.full_access_confirm_title": "啟用完全權限？",
@@ -78,5 +74,9 @@
   "agent_loop.new_chat_desc": "目前對話中的 Agent 仍在執行。你可以停止它（已產生的內容會全部保留）、讓它在背景繼續執行，或留在目前對話。",
   "agent_loop.new_chat_background": "背景執行",
   "agent_loop.new_chat_terminate": "停止並新增對話",
-  "agent_loop.new_chat_cancel": "取消"
+  "agent_loop.new_chat_cancel": "取消",
+  "permission_mode.manual": "手動審批",
+  "permission_mode.manual_desc": "重要操作由你確認；專案內寫入直接執行",
+  "permission_mode.auto": "自動審批",
+  "permission_mode.auto_desc": "AI 審核灰色指令；危險操作仍問你"
 }
