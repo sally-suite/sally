@@ -69,10 +69,6 @@
   "approval.browser_sensitive_continued": "已继续。这一步没有由 Agent 输入或点击。",
   "approval.browser_sensitive_cancelled": "已取消。这一步没有由 Agent 输入或点击。",
   "permission_mode.title": "权限模式",
-  "permission_mode.read_only": "仅可查看",
-  "permission_mode.read_only_desc": "只能查看工作区文件，写入和修改类命令会被拒绝",
-  "permission_mode.workspace_write": "工作区内修改",
-  "permission_mode.workspace_write_desc": "可修改工作区，风险 Shell 命令需要审批",
   "permission_mode.full_access": "完全权限",
   "permission_mode.full_access_desc": "所有操作无需审批即可执行，仅用于可信任务",
   "permission_mode.full_access_confirm_title": "启用完全权限？",
@@ -83,5 +79,9 @@
   "agent_loop.new_chat_desc": "当前会话中的 Agent 仍在执行。你可以停止它（已生成的内容会全部保留）、让它在后台继续运行，或留在当前会话。",
   "agent_loop.new_chat_background": "后台运行",
   "agent_loop.new_chat_terminate": "停止并新建会话",
-  "agent_loop.new_chat_cancel": "取消"
+  "agent_loop.new_chat_cancel": "取消",
+  "permission_mode.manual": "手动审批",
+  "permission_mode.manual_desc": "重要操作由你确认；项目内写入直接执行",
+  "permission_mode.auto": "自动审批",
+  "permission_mode.auto_desc": "AI 审核灰色命令；危险操作仍问你"
 }

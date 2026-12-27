@@ -1,10 +1,17 @@
-export type PermissionMode = 'read-only' | 'workspace-write' | 'full-access';
+/** Permission mode presets (2026-12-27 三档重构):
+ * - manual: 手动审批——危险操作由用户确认，灰色地带不看 trust
+ * - auto:   自动审批（默认）——AI 审核灰色地带，trust:true + 沙箱可用则免卡
+ * - full-access: 完全访问——不经审批直接本机运行（硬黑名单兜底）
+ */
+export type PermissionMode = 'manual' | 'auto' | 'full-access';
 
 const STORAGE_KEY = 'sally-permission-mode';
 
+/** 读取 localStorage：仅认三档新值，其余一律回落 auto（新默认）。 */
 export function getPermissionMode(): PermissionMode {
   const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-  return raw === 'read-only' || raw === 'full-access' ? raw : 'workspace-write';
+  if (raw === 'manual' || raw === 'auto' || raw === 'full-access') return raw;
+  return 'auto';
 }
 
 export { STORAGE_KEY };

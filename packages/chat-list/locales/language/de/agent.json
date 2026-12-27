@@ -46,10 +46,6 @@
   "approval.risk.system": "Systemänderung",
   "approval.risk.unknown": "Unbekannter Befehl",
   "permission_mode.title": "Berechtigungsmodus",
-  "permission_mode.read_only": "Nur Lesen",
-  "permission_mode.read_only_desc": "Workspace-Dateien ansehen; Schreib- und Änderungsbefehle werden abgelehnt",
-  "permission_mode.workspace_write": "Workspace-Schreiben",
-  "permission_mode.workspace_write_desc": "Workspace bearbeiten; riskante Shell-Befehle erfragen Freigabe",
   "permission_mode.full_access": "Vollzugriff",
   "permission_mode.full_access_desc": "Alles ohne Freigabe ausführen — nur für vertrauenswürdige Aufgaben",
   "permission_mode.full_access_confirm_title": "Vollzugriff aktivieren?",
@@ -74,5 +70,9 @@
   "agent_loop.new_chat_desc": "Der Agent wird in dieser Unterhaltung noch ausgeführt. Du kannst ihn stoppen (alles bisher Erstellte bleibt erhalten), ihn im Hintergrund weiterlaufen lassen oder hier bleiben.",
   "agent_loop.new_chat_background": "Im Hintergrund ausführen",
   "agent_loop.new_chat_terminate": "Stoppen & neuer Chat",
-  "agent_loop.new_chat_cancel": "Abbrechen"
+  "agent_loop.new_chat_cancel": "Abbrechen",
+  "permission_mode.manual": "Manuelle Freigabe",
+  "permission_mode.manual_desc": "Wichtige Vorgänge bitten dich um Bestätigung; Projektschreibvorgänge laufen direkt",
+  "permission_mode.auto": "Auto-Freigabe",
+  "permission_mode.auto_desc": "KI prüft Graubefehl; gefährliche Vorgänge fragen dich trotzdem"
 }

@@ -7,7 +7,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from 'chat-list/components/ui/dialog';
 import { Button as UIButton } from 'chat-list/components/ui/button';
-import { Eye, PencilLine, ShieldAlert, ChevronDown, Check } from 'lucide-react';
+import { ShieldCheck, Bot, ShieldAlert, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { PermissionMode } from './permission-mode-util';
 export { getPermissionMode, STORAGE_KEY } from './permission-mode-util';
@@ -24,14 +24,14 @@ const MODES: {
   descKey: string; descFallback: string;
 }[] = [
   {
-    value: 'read-only', icon: <Eye className="h-4 w-4" />,
-    labelKey: 'read_only', fallback: 'Read only',
-    descKey: 'read_only_desc', descFallback: 'View workspace files; writes and shell mutations are rejected',
+    value: 'manual', icon: <ShieldCheck className="h-4 w-4" />,
+    labelKey: 'manual', fallback: 'Manual approval',
+    descKey: 'manual_desc', descFallback: 'Important operations ask you to confirm; project-local writes run directly',
   },
   {
-    value: 'workspace-write', icon: <PencilLine className="h-4 w-4" />,
-    labelKey: 'workspace_write', fallback: 'Workspace write',
-    descKey: 'workspace_write_desc', descFallback: 'Edit the workspace; risky shell commands ask for approval',
+    value: 'auto', icon: <Bot className="h-4 w-4" />,
+    labelKey: 'auto', fallback: 'Auto approval',
+    descKey: 'auto_desc', descFallback: 'AI reviews grey-zone commands; dangerous operations still ask you',
   },
   {
     value: 'full-access', icon: <ShieldAlert className="h-4 w-4" />,

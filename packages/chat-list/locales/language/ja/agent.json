@@ -50,10 +50,6 @@
   "approval.risk.system": "システム変更",
   "approval.risk.unknown": "不明なコマンド",
   "permission_mode.title": "権限モード",
-  "permission_mode.read_only": "閲覧のみ",
-  "permission_mode.read_only_desc": "ワークスペースの閲覧のみ。書き込みや変更系コマンドは拒否されます",
-  "permission_mode.workspace_write": "ワークスペース内の編集",
-  "permission_mode.workspace_write_desc": "ワークスペースは編集可能。リスクの高いコマンドは承認を求めます",
   "permission_mode.full_access": "フルアクセス",
   "permission_mode.full_access_desc": "すべての操作が承認なしで実行されます。信頼できるタスクのみに使用してください",
   "permission_mode.full_access_confirm_title": "フルアクセスを有効にしますか？",
@@ -78,5 +74,9 @@
   "agent_loop.new_chat_desc": "この会話ではエージェントがまだ実行中です。停止する（これまでに生成された内容はすべて保持されます）、バックグラウンドで実行を続ける、またはこのまま待機する、のいずれかを選べます。",
   "agent_loop.new_chat_background": "バックグラウンドで実行",
   "agent_loop.new_chat_terminate": "停止して新しいチャット",
-  "agent_loop.new_chat_cancel": "キャンセル"
+  "agent_loop.new_chat_cancel": "キャンセル",
+  "permission_mode.manual": "手動承認",
+  "permission_mode.manual_desc": "重要な操作は確認を求めます; プロジェクト内の書き込みは直接実行",
+  "permission_mode.auto": "自動承認",
+  "permission_mode.auto_desc": "AI がグレーゾーンのコマンドを審査; 危険な操作は確認します"
 }

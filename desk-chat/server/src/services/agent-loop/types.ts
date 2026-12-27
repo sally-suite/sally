@@ -61,7 +61,7 @@ export interface RunToolContext {
   /** Tool name pool declared by the client for this run (siege install pool). */
   toolPool?: string[];
   /** Permission preset chosen for this run (see AgentRunBody.permissionMode). */
-  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  permissionMode?: import('./permissions').ClientPermissionMode;
   /**
    * Ask the user to approve a sensitive action before the tool performs it
    * (shell commands that are not provably read-only). Resolves with the
@@ -300,10 +300,10 @@ export interface AgentRunBody {
   projectRoot?: string;
   /**
    * Permission preset for this run (Harness permission-presets port):
-   * 'read-only' | 'workspace-write' (default) | 'full-access'. Passed to
-   * tools via RunToolContext; the shell approval gate branches on it.
+   * 'manual' | 'auto' (default) | 'full-access'. Passed to tools via
+   * RunToolContext; the shell approval gate branches on it.
    */
-  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  permissionMode?: import('./permissions').ClientPermissionMode;
   /**
    * Authenticated user's email, injected by routes/agent-loop from the auth
    * plugin. Not client input. Passed to server tools (e.g. builtin MCP

@@ -304,9 +304,9 @@ export class AgentLoop {
       projectId: body.projectId,
       sessionId: this.sessionId,
       toolPool: body.tools,
-      // Server-side governance switch: full-access downgrades to
-      // workspace-write unless SHELL_ALLOW_FULL_ACCESS=true AND the Landlock
-      // sandbox probes as available (real syscall probe, not version string).
+      // Server-side governance switch: full-access downgrades to manual
+      // unless SHELL_ALLOW_FULL_ACCESS=true (real env switch, not version
+      // string).
       permissionMode: await resolvePermissionMode(body.permissionMode),
     };
     this.toolPool = body.tools ?? [];

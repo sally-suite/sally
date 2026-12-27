@@ -1,10 +1,10 @@
 /**
- * Permission mode selector (DeepSeek Harness ui-permission-presets port):
+ * Permission mode selector (2026-12-27 三档重构):
  * a composer dropdown bundling sandbox scope with an approval policy.
- * - read-only: non-read-only shell commands are rejected outright
- * - workspace-write: writes inside the workspace ask for approval
- * - full-access: everything runs without approval (hard safety
- *   blocklist still applies); selecting it requires a risk acknowledgement
+ * - manual: 手动审批——重要操作由你确认；灰色地带不看 trust
+ * - auto:   自动审批（默认）——AI 审核灰色地带，trust:true + 沙箱可用则免卡
+ * - full-access: 完全访问——不经审批直接本机运行（硬安全黑名单兜底），
+ *   选择时需风险确认
  *
  * The choice persists in localStorage and is read per run start by the agent
  * loop client (getPermissionMode); a running run is not affected by switching.
@@ -20,7 +20,7 @@ import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from 'chat-list/components/ui/dialog';
 import { Button as UIButton } from 'chat-list/components/ui/button';
-import { Eye, PencilLine, ShieldAlert, ChevronDown, Check } from 'lucide-react';
+import { ShieldCheck, Bot, ShieldAlert, ChevronDown, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 
@@ -36,14 +36,14 @@ const MODES: {
   descKey: string; descFallback: string;
 }[] = [
   {
-    value: 'read-only', icon: <Eye className="h-4 w-4" />,
-    labelKey: 'read_only', fallback: 'Read only',
-    descKey: 'read_only_desc', descFallback: 'View workspace files; writes and shell mutations are rejected',
+    value: 'manual', icon: <ShieldCheck className="h-4 w-4" />,
+    labelKey: 'manual', fallback: 'Manual approval',
+    descKey: 'manual_desc', descFallback: 'Important operations ask you to confirm; project-local writes run directly',
   },
   {
-    value: 'workspace-write', icon: <PencilLine className="h-4 w-4" />,
-    labelKey: 'workspace_write', fallback: 'Workspace write',
-    descKey: 'workspace_write_desc', descFallback: 'Edit the workspace; risky shell commands ask for approval',
+    value: 'auto', icon: <Bot className="h-4 w-4" />,
+    labelKey: 'auto', fallback: 'Auto approval',
+    descKey: 'auto_desc', descFallback: 'AI reviews grey-zone commands; dangerous operations still ask you',
   },
   {
     value: 'full-access', icon: <ShieldAlert className="h-4 w-4" />,
@@ -121,7 +121,7 @@ function PermissionModeSelect() {
             )}
           </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-72">
+        <DropdownMenuContent align="start" className="w-80">
           <DropdownMenuLabel>{t('permission_mode.title', 'Permission mode')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {MODES.map((m) => (
