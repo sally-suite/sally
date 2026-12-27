@@ -63,6 +63,14 @@ export interface AgentEvent {
   turn?: number;
   step?: number;
   payload: any;
+  /**
+   * Sub-agent delegation: present only on child events bridged into the parent
+   * stream. `runId` is the child run's; clients fold these into the delegate
+   * tool card (and route /respond answers to the child session).
+   */
+  childSessionId?: string;
+  parentRunId?: string;
+  depth?: number;
 }
 
 export interface FrontendToolDefinition {

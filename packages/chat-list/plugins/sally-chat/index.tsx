@@ -416,8 +416,60 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 是否已被其他端的更新 run 取代（与 status.runId 比对）。
     let sawTerminal = false;
     let liveRunId = '';
+    // ── Sub-agent delegation: child-event folding (design §6.1) ──────────────
+    // Bridged child events (childSessionId set) fold into the delegate tool card.
+    let activeForkCallId: string | undefined;
+    const childStates = new Map<string, { finished: boolean; failed: boolean }>();
+    const updateForkCardProgress = () => {
+      if (!activeForkCallId) return;
+      const handle = toolCards.get(activeForkCallId);
+      if (!handle?.setMeta) return;
+      const states = [...childStates.values()];
+      if (!states.length) return;
+      const done = states.filter((s) => s.finished).length;
+      const failed = states.filter((s) => s.failed).length;
+      handle.setMeta({
+        summary: `delegate: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
+      });
+    };
+    const onChildEvent = (event: AgentEvent) => {
+      const p: any = event.payload ?? {};
+      const childId = String(event.childSessionId);
+      if (!childStates.has(childId)) childStates.set(childId, { finished: false, failed: false });
+      switch (event.type) {
+        case 'tool.call':
+        case 'tool.result':
+          updateForkCardProgress();
+          break;
+        case 'approval.request':
+          // No interactive approval card in this build: surface the request
+          // as a notice (the server auto-rejects on the 120s timeout).
+          notice(`Sub-agent approval request: ${String(p.command ?? p.callId ?? '')}`);
+          break;
+        case 'error':
+          // Fatal child failure: reflect it on the delegate card itself, same as
+          // the enterprise twin — the card otherwise keeps spinning.
+          childStates.get(childId)!.failed = true;
+          updateForkCardProgress();
+          notice(`Sub-agent error: ${String(p.message ?? 'unknown')}`);
+          break;
+        case 'loop.done': {
+          const state = childStates.get(childId);
+          if (state) state.finished = true;
+          updateForkCardProgress();
+          break;
+        }
+        default:
+          break;
+      }
+    };
     const onEvent = (event: AgentEvent) => {
       if (event.type === 'run' && event.payload?.runId) liveRunId = String(event.payload.runId);
+      // Sub-agent delegation: child terminal events are the child's, not this run's.
+      if (event.childSessionId) {
+        onChildEvent(event);
+        return;
+      }
       if (event.type === 'loop.done' || event.type === 'error') sawTerminal = true;
       switch (event.type) {
         case 'step.start':
@@ -446,6 +498,12 @@ export class Start extends ChatPluginBase implements IChatPlugin {
               ? String((args as { url?: string }).url ?? '')
               : undefined;
             dispatchBrowserAgentNavigate(url || undefined);
+          }
+          // Sub-agent delegation: remember the active delegate card so bridged child
+          // events fold their progress into it.
+          if (name === 'delegate') {
+            activeForkCallId = String(callId);
+            childStates.clear();
           }
           // Close the pre-tool text bubble; the next text delta (usually the
           // final answer) appends a fresh bubble below the tool cards.
@@ -508,6 +566,11 @@ export class Start extends ChatPluginBase implements IChatPlugin {
               handle.setMeta?.({ result: toolResultToString(content), durationMs, status: 'success' });
             }
           }
+          // Settled → drop the handle so the run-end finalizeToolCards sweep
+          // only closes cards that never received a result; sweeping settled
+          // ones would flip them back to failed('') — every finished card
+          // rendered red with an empty error section.
+          toolCards.delete(callId);
           const idx = logIndex.get(callId);
           if (idx !== undefined) {
             toolLog[idx] += ` → ${isError ? 'ERROR' : 'ok'}: ${String(content ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
@@ -783,6 +846,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'pdf_add_comment',
             'pdf_remove_comment',
             'mcp:*',
+            'delegate',
             ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],
           // Always send a project id: 0 = default project, whose root the

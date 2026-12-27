@@ -10,7 +10,10 @@ import {
   deleteSession,
   saveSession,
   Session,
+  SubRunInfo,
 } from 'chat-list/service/session';
+import { openSubSession } from 'chat-list/service/open-sub-session';
+import { useSubRunTree } from './use-sub-run-tree';
 import imageStore from 'chat-list/utils/image';
 
 export function useSessionHistory(onClose?: () => void) {
@@ -28,6 +31,9 @@ export function useSessionHistory(onClose?: () => void) {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [loadingSessions, setLoadingSessions] = useState(false);
 
+  // Sub-agent delegation tree state is shared with the desktop nav-left list.
+  const subRunTree = useSubRunTree();
+
   const loadSessions = useCallback(async () => {
     if (!user?.email) return;
     setLoadingSessions(true);
@@ -39,7 +45,9 @@ export function useSessionHistory(onClose?: () => void) {
     } finally {
       setLoadingSessions(false);
     }
-  }, [currentProject?.id, user?.email]);
+    // Sub-agent delegation: keep expanded parents' child-run lists live.
+    subRunTree.refreshExpanded();
+  }, [currentProject?.id, user?.email, subRunTree.refreshExpanded]);
 
   useEffect(() => {
     loadSessions();
@@ -96,6 +104,16 @@ export function useSessionHistory(onClose?: () => void) {
     [loadSessions],
   );
 
+  // Open a delegated child session. v2 续聊: the composer accepts sends for
+  // '#sub-' conversation ids. Shared path with the delegate card jump links.
+  const restoreSubSession = useCallback(
+    async (parentSess: Session, sub: SubRunInfo) => {
+      await openSubSession(sub.childSessionId, parentSess.agent);
+      onClose?.();
+    },
+    [onClose],
+  );
+
   const togglePinSession = useCallback(async (sess: Session, e: React.MouseEvent) => {
     e.stopPropagation();
 
@@ -128,5 +146,10 @@ export function useSessionHistory(onClose?: () => void) {
     removeSession,
     togglePinSession,
     activeConversationId: plugin?.conversationId,
+    expandedIds: subRunTree.expandedIds,
+    toggleExpanded: subRunTree.toggleExpanded,
+    subRunsByParent: subRunTree.subRunsByParent,
+    loadingSubRunIds: subRunTree.loadingSubRunIds,
+    restoreSubSession,
   };
 }

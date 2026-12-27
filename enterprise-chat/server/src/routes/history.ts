@@ -5,6 +5,8 @@ import Session from '../models/sessions';
 import SessionMessage from '../models/session_messages';
 import SessionMemory from '../models/session_memory';
 import SessionTree from '../models/session_trees';
+import AgentSubRun from '../models/agent_sub_runs';
+import { listSubRuns } from '../services/agent-loop/sub-runs';
 import {
   saveSessionRecord,
   syncSessionRecord,
@@ -50,10 +52,33 @@ const toLightweight = (session: any) => {
     docId: data.docId,
     docName: data.docName,
     pinned: data.pinned,
+    // Sub-agent delegation: child sessions carry their parent (null = top-level).
+    parentSessionId: data.parentSessionId ?? null,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
   };
 };
+
+/**
+ * Sub-agent delegation (design §6.6): attach each top-level session's child-session
+ * count so the tree UI knows which rows are expandable without N sub_runs
+ * probes. One grouped query per list call.
+ */
+async function attachSubCounts(email: string, sessions: any[]): Promise<any[]> {
+  const ids = sessions.map((s) => (s.toJSON ? s.toJSON() : s).id);
+  if (!ids.length) return sessions.map(toLightweight);
+  const groups: any[] = await Session.findAll({
+    where: { email, parentSessionId: { [Op.in]: ids } },
+    attributes: ['parentSessionId', [sequelize.fn('COUNT', sequelize.col('id')), 'count']],
+    group: ['parentSessionId'],
+    raw: true,
+  });
+  const counts = new Map(groups.map((g) => [String(g.parentSessionId), Number(g.count)]));
+  return sessions.map((s) => ({
+    ...toLightweight(s),
+    subCount: counts.get(String((s.toJSON ? s.toJSON() : s).id)) ?? 0,
+  }));
+}
 
 /**
  * Build a full Session detail from the split tables, falling back to the legacy
@@ -164,7 +189,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { offset = 0, limit = 20, projectId, docType } = request.body as any;
+    const { offset = 0, limit = 20, projectId, docType, parentSessionId } = request.body as any;
 
     const whereClause: any = { email };
     if (projectId !== undefined && projectId !== null) {
@@ -175,6 +200,13 @@ export async function historyRoutes(fastify: FastifyInstance) {
       // docType column still show up.
       whereClause.docType = { [Op.or]: [docType, null] };
     }
+    // Sub-agent delegation (design §6.6): top-level list hides child sessions — they
+    // surface under their parent via ?parentSessionId= (conversation tree).
+    if (parentSessionId) {
+      whereClause.parentSessionId = parentSessionId;
+    } else {
+      whereClause.parentSessionId = { [Op.is]: null };
+    }
 
     const sessions = await Session.findAll({
       where: whereClause,
@@ -186,7 +218,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       offset: Number(offset),
     });
 
-    return { code: 0, data: sessions.map(toLightweight), message: '' };
+    return { code: 0, data: await attachSubCounts(email, sessions), message: '' };
   });
 
   // GET /api/history/get_sessions — Also support GET
@@ -196,7 +228,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
     }
 
-    const { offset = 0, limit = 20, projectId, docType } = request.query as any;
+    const { offset = 0, limit = 20, projectId, docType, parentSessionId } = request.query as any;
 
     const whereClause: any = { email };
     if (projectId !== undefined && projectId !== null) {
@@ -204,6 +236,12 @@ export async function historyRoutes(fastify: FastifyInstance) {
     }
     if (docType) {
       whereClause.docType = { [Op.or]: [docType, null] };
+    }
+    // Sub-agent delegation: same child-session semantics as the POST variant.
+    if (parentSessionId) {
+      whereClause.parentSessionId = parentSessionId;
+    } else {
+      whereClause.parentSessionId = { [Op.is]: null };
     }
 
     const sessions = await Session.findAll({
@@ -216,7 +254,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       offset: Number(offset),
     });
 
-    return { code: 0, data: sessions.map(toLightweight), message: '' };
+    return { code: 0, data: await attachSubCounts(email, sessions), message: '' };
   });
 
   // POST /api/history/search_sessions — Search sessions by keyword
@@ -239,6 +277,9 @@ export async function historyRoutes(fastify: FastifyInstance) {
     if (docType) {
       whereClause.docType = { [Op.or]: [docType, null] };
     }
+    // Sub-agent delegation: search covers top-level sessions only (children stay
+    // folded under their parent in the tree).
+    whereClause.parentSessionId = { [Op.is]: null };
 
     // SQLite uses LIKE for case-insensitive search
     if (keyword.trim()) {
@@ -265,11 +306,18 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
+    // Sub-agent delegation: deleting a parent cascades to its child sessions
+    // (design §6.6 — Session/SessionMessage/SessionMemory rows).
+    const childRows = await Session.findAll({ where: { email, parentSessionId: id }, attributes: ['id'] });
+    const childIds = childRows.map((r) => String(r.getDataValue('id')));
+    const allIds = [id, ...childIds];
+
     await sequelize.transaction(async (t) => {
-      await Session.destroy({ where: { id, email }, transaction: t });
-      await SessionMessage.destroy({ where: { sessionId: id }, transaction: t });
-      await SessionMemory.destroy({ where: { sessionId: id }, transaction: t });
-      await SessionTree.destroy({ where: { sessionId: id }, transaction: t });
+      await Session.destroy({ where: { id: { [Op.in]: allIds }, email }, transaction: t });
+      await SessionMessage.destroy({ where: { sessionId: { [Op.in]: allIds } }, transaction: t });
+      await SessionMemory.destroy({ where: { sessionId: { [Op.in]: allIds } }, transaction: t });
+      await SessionTree.destroy({ where: { sessionId: { [Op.in]: allIds } }, transaction: t });
+      await AgentSubRun.destroy({ where: { email, parentSessionId: id }, transaction: t });
     });
     return { code: 0, data: null, message: 'Session deleted' };
   });
@@ -292,6 +340,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       await SessionMessage.destroy({ where: { sessionId: { [Op.in]: ids } }, transaction: t });
       await SessionMemory.destroy({ where: { sessionId: { [Op.in]: ids } }, transaction: t });
       await SessionTree.destroy({ where: { sessionId: { [Op.in]: ids } }, transaction: t });
+      await AgentSubRun.destroy({ where: { email }, transaction: t });
     });
     return { code: 0, data: null, message: 'All sessions cleared' };
   });
@@ -309,6 +358,9 @@ export async function historyRoutes(fastify: FastifyInstance) {
     if (docType) {
       whereClause.docType = { [Op.or]: [docType, null] };
     }
+    // Sub-agent delegation: child sessions are folded under their parents, not synced
+    // as top-level entries.
+    whereClause.parentSessionId = { [Op.is]: null };
 
     const sessions = await Session.findAll({
       where: whereClause,
@@ -316,6 +368,25 @@ export async function historyRoutes(fastify: FastifyInstance) {
     });
 
     return { code: 0, data: sessions.map(toLightweight), message: '' };
+  });
+
+  // GET /api/history/sub_runs?parentSessionId=... — delegated sub-agent runs of
+  // one parent session (conversation-tree badges: agent name, task, status,
+  // summary; avoids the tree UI doing repeated lookupRun probes).
+  fastify.get('/sub_runs', async (request, reply) => {
+    const email = request.userEmail;
+    if (!email) {
+      return reply.code(401).send({ code: 401, data: null, message: 'Unauthorized' });
+    }
+    const { parentSessionId } = request.query as any;
+    if (!parentSessionId) {
+      return reply.code(400).send({ code: 400, data: null, message: 'parentSessionId is required' });
+    }
+    const parent = await Session.findOne({ where: { id: parentSessionId, email } });
+    if (!parent) {
+      return reply.code(404).send({ code: 404, data: null, message: 'Session not found' });
+    }
+    return { code: 0, data: await listSubRuns(parentSessionId, email), message: '' };
   });
 
   // ─────────────────────────────────────────────────────────────────────

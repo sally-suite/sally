@@ -496,10 +496,13 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
     // 回放：request 与 decision 先后重放）用缓存 payload 把卡片原地更新为
     // 已结算终态，避免恢复视图里出现一张可点击但 /respond 已结算的死卡。
     const approvalRequests = new Map<string, any>();
-    const buildApprovalCardMsg = (event: AgentEvent, p: any, decision?: 'allowed' | 'rejected') => {
+    const buildApprovalCardMsg = (event: AgentEvent, p: any, decision?: 'allowed' | 'rejected', respondSessionId?: string) => {
       const msg = this.buildChatMessage(
         <ShellApprovalCard
-          sessionId={event.sessionId}
+          // Sub-agent delegation: bridged approval cards must answer against the
+          // CHILD session (pending key lives on the child's run), not the
+          // parent stream the event arrived on.
+          sessionId={respondSessionId ?? event.sessionId}
           runId={event.runId}
           callId={String(p.callId ?? '')}
           toolName={String(p.tool ?? 'shell')}
@@ -522,11 +525,83 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
       return msg;
     };
 
+    // ── Sub-agent delegation: child-event folding (design §6.1) ──────────────
+    // Child events arrive on the parent SSE carrying childSessionId; they
+    // render as progress on the delegate tool card (not as separate bubbles).
+    let activeForkCallId: string | undefined;
+    const childStates = new Map<string, { runId: string; finished: boolean; failed: boolean }>();
+    const updateForkCardProgress = () => {
+      if (!activeForkCallId) return;
+      const handle = toolCards.get(activeForkCallId);
+      if (!handle?.setMeta) return;
+      const states = [...childStates.values()];
+      if (!states.length) return;
+      const done = states.filter((s) => s.finished).length;
+      const failed = states.filter((s) => s.failed).length;
+      handle.setMeta({
+        summary: `delegate: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
+      });
+    };
+    const onChildEvent = (event: AgentEvent) => {
+      const childId = String(event.childSessionId);
+      const p: any = event.payload ?? {};
+      if (!childStates.has(childId)) {
+        childStates.set(childId, { runId: event.runId, finished: false, failed: false });
+      }
+      switch (event.type) {
+        case 'tool.call':
+        case 'tool.result':
+          // Child tool activity only refreshes the delegate card's spinner —
+          // the child conversation keeps its own full tool cards.
+          updateForkCardProgress();
+          break;
+        case 'approval.request':
+          // Child approval cards route the /respond answer to the CHILD
+          // session (sessionId + runId are the child's in the bridged event).
+          approvalRequests.set(String(p.callId ?? ''), p);
+          guardedAppend(buildApprovalCardMsg(event, p, undefined, childId));
+          break;
+        case 'approval.decision': {
+          const callId = String(p.callId ?? '');
+          const req = approvalRequests.get(callId);
+          if (req) {
+            const decision = p.decision === 'reject' ? 'rejected' as const : 'allowed' as const;
+            guardedUpdate(`approval-${callId}`, buildApprovalCardMsg(event, req, decision, childId) as any);
+          }
+          break;
+        }
+        case 'error':
+          // Fatal child failure: reflect it on the delegate card itself (not just
+          // the notice bubble) — the card otherwise keeps spinning until every
+          // child settles, which reads as "stuck".
+          childStates.get(childId)!.failed = true;
+          updateForkCardProgress();
+          notice(`Sub-agent error: ${String(p.message ?? 'unknown')}`);
+          break;
+        case 'loop.done': {
+          const state = childStates.get(childId);
+          if (state) state.finished = true;
+          updateForkCardProgress();
+          break;
+        }
+        default:
+          break;
+      }
+    };
+
     const onEvent = (event: AgentEvent) => {
       // Any arriving event proves the stream is alive — restart the idle
       // watchdog so typing only shows after real silence.
       resetIdleWatchdog();
       if (event.type === 'run' && event.payload?.runId) liveRunId = String(event.payload.runId);
+      // Sub-agent delegation: bridged child events (childSessionId set) are folded
+      // into the delegate tool card instead of the main message flow — the child
+      // conversation is a separate session the user can open from the tree.
+      // Their terminal events are the child's, NOT this run's.
+      if (event.childSessionId) {
+        onChildEvent(event);
+        return;
+      }
       if (event.type === 'loop.done' || event.type === 'error') sawTerminal = true;
       switch (event.type) {
         case 'step.start':
@@ -561,6 +636,12 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
               ? String((args as { url?: string }).url ?? '')
               : undefined;
             dispatchBrowserAgentNavigate(url || undefined);
+          }
+          // Sub-agent delegation: remember the active delegate card so bridged child
+          // events fold their progress into it.
+          if (name === 'delegate') {
+            activeForkCallId = String(callId);
+            childStates.clear();
           }
           runningToolCalls += 1;
           syncRunState({ activity: null });
@@ -653,6 +734,11 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
               handle.setMeta?.({ result: toolResultToString(content), durationMs, status: 'success' });
             }
           }
+          // Settled → drop the handle so the run-end finalizeToolCards sweep
+          // only closes cards that never received a result; sweeping settled
+          // ones would flip them back to failed('') — every finished card
+          // rendered red with an empty error section.
+          toolCards.delete(callId);
           const idx = logIndex.get(callId);
           if (idx !== undefined) {
             toolLog[idx] += ` → ${isError ? 'ERROR' : 'ok'}: ${String(content ?? '').replace(/\s+/g, ' ').slice(0, 300)}`;
@@ -947,6 +1033,7 @@ export abstract class SallyServerAgentLoop extends ChatPluginBase implements ICh
             'pdf_add_comment',
             'pdf_remove_comment',
             'mcp:*',
+            'delegate',
             ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],
           // Always send a project id: 0 = default project, whose root the

@@ -80,6 +80,33 @@ export interface RunToolContext {
    * implementations must not throw into the tool.
    */
   emitSandboxFact?: (fact: { tool: string; backend: string; denied?: boolean }) => void;
+  /**
+   * Sub-agent delegation coordination handle (design §6.1), provided by the parent
+   * loop to the `delegate` tool: bridge a child-run event into the parent's event
+   * stream (parent seq stamping — the delegate tool tags childSessionId etc.).
+   */
+  delegate?: {
+    /** Parent run id (children carry it for cascade-cancel / attribution). */
+    parentRunId: string;
+    /** Parent session id (synthetic child sessionId derives from it). */
+    parentSessionId: string;
+    /** Parent run nesting depth (children get depth + 1). */
+    depth: number;
+    /** Model the child body inherits. */
+    model?: string;
+    /** Provider the child body inherits. */
+    provider?: string;
+    /** Project root for the child's sandbox (shared with the parent run). */
+    projectRoot?: string;
+    /**
+     * Assembled recent-user-messages block from the parent conversation
+     * (loop-side, already capped). Injected into every child prompt so the
+     * user's own constraints survive even when the model omits `context`.
+     */
+    parentConversation?: string;
+    /** Bridge one child event into the parent run's event stream. */
+    adoptChildEvent: (event: AgentEvent) => void;
+  };
 }
 
 /** How a tool is executed. `server` runs in-process; `frontend` round-trips to the browser. */
@@ -98,12 +125,25 @@ export interface AgentEvent<P = unknown> {
   turn?: number;
   step?: number;
   payload: P;
+  /**
+   * Sub-agent delegation: present only on events BRIDGED from a child run into the
+   * parent's stream (see tools/delegate.ts). `seq` is the parent stream's seq;
+   * `sessionId` is the parent's; `runId` is the CHILD run's. Clients use
+   * `childSessionId` to fold these events into the delegate tool card.
+   */
+  childSessionId?: string;
+  /** Parent run id (set on both child-run and bridged events). */
+  parentRunId?: string;
+  /** Sub-agent nesting depth (0 = main run, 1 = delegated child). */
+  depth?: number;
 }
 
 export interface RunStartPayload {
   model: string;
   tools: string[];
   maxSteps: number;
+  /** Whether this run is a delegated sub-agent run ('main' when omitted). */
+  runKind?: 'main' | 'sub';
 }
 
 export interface MessageDeltaPayload {
@@ -273,6 +313,34 @@ export interface AgentRunBody {
    */
   treeSnapshot?: any;
   treeTurnId?: string | null;
+  /**
+   * Sub-agent delegation (design: docs/agent-loop-sub-agent-delegate-design.md). The
+   * run kind gates manager/persister/usage behavior: 'sub' runs are delegated
+   * child runs on synthetic session ids (`${parentSessionId}#sub-<runId8>`)
+   * that behave as ordinary runs everywhere else.
+   */
+  runKind?: 'main' | 'sub';
+  /** For 'sub' runs: the parent session the child session hangs under. */
+  parentSessionId?: string;
+  /** For 'sub' runs: the parent run id (usage attribution, cascade cancel). */
+  parentRunId?: string;
+  /** Sub-agent nesting depth (0 = main run). */
+  depth?: number;
+  /**
+   * Pre-allocated run id. The delegate tool allocates the child run id BEFORE
+   * starting the child so the synthetic sessionId formula (which embeds the
+   * run id prefix) is deterministic. Ignored for normal client runs.
+   */
+  runId?: string;
+  /** For 'sub' runs: the sub-agent preset name (explore/worker). */
+  subAgent?: string;
+  /**
+   * For 'sub' runs: the raw task string (NOT the rendered child prompt).
+   * Stored to agent_sub_runs.task so the sidebar tree shows the bare task
+   * the parent agent delegated (matching the delegate card), instead of the
+   * full "You are a delegated sub-agent…" prompt wrapper.
+   */
+  subTask?: string;
 }
 
 /** Body of POST /api/agent-loop/respond (answer to a frontend tool request). */
@@ -290,3 +358,73 @@ export interface AgentRespondBody {
 }
 
 export const DEFAULT_MAX_STEPS = 50;
+
+// ── Sub-agent delegation (design §6.5 容量与成本闸) ──────────────────────────────
+
+/** Max tasks in one delegate call (tool schema maxItems). */
+export const DELEGATE_MAX_TASKS = 5;
+/** Sub-agent nesting depth cap (v1: depth = 1, no grand-children). */
+export const DELEGATE_MAX_DEPTH = Number(process.env.AGENT_LOOP_DELEGATE_MAX_DEPTH ?? 1) || 1;
+/** Step budget for a delegated child run. */
+export const SUB_MAX_STEPS = Number(process.env.AGENT_LOOP_SUB_MAX_STEPS ?? 20) || 20;
+/** How long the parent's synchronous join may wait before cancelling children. */
+export const DELEGATE_JOIN_TIMEOUT_MS = Number(process.env.AGENT_LOOP_DELEGATE_JOIN_TIMEOUT_MS ?? 15 * 60_000) || 15 * 60_000;
+/** Local delegate slots per instance before jobs go to the Redis queue. */
+export const DELEGATE_SLOTS = Number(process.env.AGENT_LOOP_DELEGATE_SLOTS ?? 4) || 4;
+/** Parent-context injection (§5.3): how many recent user messages reach the child prompt. */
+export const DELEGATE_PARENT_CONTEXT_MAX_MESSAGES = 5;
+/** Parent-context injection: per-message truncation cap (chars). */
+export const DELEGATE_PARENT_CONTEXT_MAX_CHARS = 1500;
+/** Parent-context injection: total cap for the assembled block (chars). */
+export const DELEGATE_PARENT_CONTEXT_TOTAL_CHARS = 6000;
+/** Delegate placement: auto (local-first then queue) | local only | sticky (queue on parent instance). */
+export type DelegatePlacement = 'auto' | 'local' | 'sticky';
+export function getDelegatePlacement(): DelegatePlacement {
+  const v = process.env.AGENT_LOOP_DELEGATE_PLACEMENT;
+  return v === 'local' || v === 'sticky' ? v : 'auto';
+}
+
+/** One task of a delegate tool call (§5.1). */
+export interface DelegateTask {
+  agent: string;
+  task: string;
+  context?: string;
+}
+
+/** The job enqueued onto the Redis delegate queue (§4.3). */
+export interface DelegateJob {
+  childSessionId: string;
+  childRunId: string;
+  parentSessionId: string;
+  parentRunId: string;
+  parentInstanceId: string;
+  agent: string;
+  task: string;
+  context?: string;
+  /** Recent parent-conversation user messages (see RunToolContext.delegate). */
+  parentConversation?: string;
+  depth: number;
+  model?: string;
+  provider?: string;
+  projectRoot?: string;
+  projectId?: number;
+  userEmail?: string;
+  permissionMode?: 'read-only' | 'workspace-write' | 'full-access';
+  maxSteps: number;
+  enqueuedAt: string;
+}
+
+/**
+ * A built-in sub-agent preset (§5.2). v1 hardcodes explore/worker; the v2
+ * `agent_definitions` table replaces this registry.
+ */
+export interface SubAgentDefinition {
+  name: string;
+  description: string;
+  /** Tool name pool exposed to the child run. */
+  tools: string[];
+  /** Read-only gate: only tools that cannot mutate the workspace. */
+  readOnly?: boolean;
+  systemPrompt: string;
+  maxSteps?: number;
+}

@@ -1,9 +1,19 @@
 import React from 'react';
-import { MessageSquare, Trash2, Pin, Loader2, X } from 'lucide-react';
+import {
+  MessageSquare,
+  Trash2,
+  Pin,
+  Loader2,
+  X,
+  ChevronDown,
+  ChevronRight,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from 'chat-list/lib/utils';
 import { useSessionHistory } from './use-session-history';
+import { SubRunStatusIcon } from './sub-run-status-icon';
 import { useSessionRunningIndicator } from 'chat-list/hook/useSessionRunningIndicator';
+import { SubRunInfo } from 'chat-list/service/session';
 
 interface SessionHistoryListProps {
   onClose?: () => void;
@@ -28,6 +38,11 @@ export default function SessionHistoryList({
     removeSession,
     togglePinSession,
     activeConversationId,
+    expandedIds,
+    toggleExpanded,
+    subRunsByParent,
+    loadingSubRunIds,
+    restoreSubSession,
   } = useSessionHistory(onClose);
   // 会话「运行中」标记：本地 per-session 实时状态优先，服务端 /statuses
   // 快照兜底（页面刷新后本地 Map 为空），详见 hook 内说明。
@@ -80,9 +95,13 @@ export default function SessionHistoryList({
                   ? sess.messages[0].content
                   : 'New conversation';
               const isActive = activeConversationId === sess.id;
+              const subCount = sess.subCount ?? 0;
+              const isExpanded = expandedIds.includes(sess.id);
+              const subRuns = subRunsByParent[sess.id];
+              const loadingSubRuns = loadingSubRunIds.includes(sess.id);
               return (
+                <React.Fragment key={sess.id}>
                 <div
-                  key={sess.id}
                   onClick={() => restoreSession(sess)}
                   className={cn(
                     'group relative flex flex-row items-center justify-between gap-2 px-2.5 py-2 rounded-lg text-xs text-left cursor-pointer transition-all duration-150',
@@ -91,6 +110,21 @@ export default function SessionHistoryList({
                       : 'text-gray-600 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
                   )}
                 >
+                  {/* Sub-agent delegation tree: expand chevron only when the session has child runs */}
+                  {subCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleExpanded(sess);
+                      }}
+                      className="flex-shrink-0 p-0.5 rounded text-gray-400 hover:text-gray-600 dark:text-muted-foreground dark:hover:text-foreground transition-colors"
+                      title={t('common.sub_runs_toggle', 'Sub-agent runs')}
+                      aria-expanded={isExpanded}
+                    >
+                      {isExpanded ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                    </button>
+                  )}
                   {/* Agent 运行中标记：本地实时状态优先，服务端兜底（刷新后）；运行中时会话图标替换为旋转 Loading */}
                   {isSessionRunning(sess.id) ? (
                     <Loader2
@@ -139,6 +173,40 @@ export default function SessionHistoryList({
                     </>
                   )}
                 </div>
+                {isExpanded && (
+                  <div className="ml-7 border-l border-gray-200 dark:border-border pl-1.5 flex flex-col gap-0.5 py-0.5">
+                    {/* Spinner only on first load — background refreshes keep the previous list visible */}
+                    {loadingSubRuns && !subRuns ? (
+                      <div className="flex items-center justify-center py-1.5">
+                        <Loader2 className="animate-spin h-3 w-3 text-gray-400" />
+                      </div>
+                    ) : !subRuns || subRuns.length === 0 ? (
+                      <span className="px-2 py-1 text-[11px] text-gray-400 italic dark:text-muted-foreground">
+                        {t('common.sub_runs_empty', 'No sub-agent runs')}
+                      </span>
+                    ) : (
+                      subRuns.map((sub) => (
+                        <div
+                          key={sub.childSessionId}
+                          onClick={() => restoreSubSession(sess, sub)}
+                          className={cn(
+                            'group flex flex-row items-center gap-1.5 px-2 py-1.5 rounded-md text-[11px] text-left cursor-pointer transition-colors duration-150',
+                            activeConversationId === sub.childSessionId
+                              ? 'bg-gray-200/70 text-gray-900 dark:bg-accent dark:text-foreground'
+                              : 'text-gray-500 hover:bg-gray-150 hover:text-gray-900 dark:text-muted-foreground dark:hover:bg-accent dark:hover:text-foreground',
+                          )}
+                        >
+                          <SubRunStatusIcon status={sub.status} />
+                          <span className="truncate flex-1 leading-tight">{sub.task}</span>
+                          <span className="flex-shrink-0 px-1 py-px rounded bg-gray-200/80 text-[9px] uppercase tracking-wide text-gray-500 dark:bg-accent dark:text-muted-foreground">
+                            {sub.agent}
+                          </span>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                )}
+                </React.Fragment>
               );
             })
           )}

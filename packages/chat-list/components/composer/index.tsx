@@ -58,6 +58,12 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   const platform = useMemo(() => getPlatform(), []);
   const navigate = useNavigate();
   const { t } = useTranslation();
+  // Sub-agent delegation (design §6.6 v2): synthetic child session ids embed '#sub-'.
+  // v1 was read-only; v2 续聊 opens the composer — sending starts a fresh main
+  // run on the childSessionId (server treats it as runKind='main', no orphan
+  // watcher, no agent_sub_runs row). usage still attributes via the child's
+  // Session.parentSessionId for billing aggregation.
+  const isSubSessionView = String(plugin?.conversationId ?? '').includes('#sub-');
   const [toolbars, setToolbars] = useState([]);
   const inputPanelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef(null);
@@ -70,6 +76,9 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
   };
 
   const onSendMessage = async (type: string, content: string) => {
+    // Sub-agent delegation (design §6.6 v2): child sessions now allow 续聊 — sending
+    // starts a fresh main run on childSessionId. The server treats it as a
+    // normal session run (runKind='main'), so no orphan watcher / sub-run row.
     setText('');
     if (type === 'text') {
       await onSend(type, content);
@@ -212,7 +221,11 @@ export default React.memo(function ChatComposer(props: IChatComposerProps) {
           {...rest}
           fileConfig={plugin?.fileConfig}
           text={text}
-          placeholder={placeholder}
+          placeholder={
+            isSubSessionView
+              ? t('common.sub_session_continue_hint', 'Continue the sub-agent conversation…')
+              : placeholder
+          }
           rightActions={rightActions}
           leftActions={leftActions}
           recorder={{

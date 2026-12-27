@@ -154,6 +154,7 @@ const api = {
   deleteSession: 'POST /history/delete_session',
   clearSessions: 'POST /history/clear_sessions',
   getAllSessions: 'GET /history/get_all_sessions',
+  subRuns: 'GET /history/sub_runs',
 
   // Enterprise split-table session APIs (declared for type-compat; used only by
   // the enterprise build via session.enter.ts, which resolves @api to the app's

@@ -737,7 +737,12 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
       doAppend(msg);
       const apply = (partial: Partial<ToolMessageMeta>) => {
         meta = { ...meta, ...partial };
-        doUpdate(msg._id, build());
+        // buildChatMessage stamps a fresh uuid on every call; pin the target id
+        // or session-store.updateMsg (makeMsg prefers payload _id) would swap
+        // the entry's _id on the first write and every later write would
+        // silently no-op — delegate cards (multi-write: progress folds then
+        // tool.result) froze at "0/N running" because of exactly this.
+        doUpdate(msg._id, { ...build(), _id: msg._id });
       };
       return {
         delete() {

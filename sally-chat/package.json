@@ -19,7 +19,7 @@
     "build:mobile": "rm -rf ../mobile-app/www && cross-env NODE_ENV=production node ./script/build-mobile.mjs",
     "build": "rm -rf ../web-chat/public/sally-chat && cross-env NODE_ENV=production node ./script/build-cdn.mjs",
     "build:dev": "cross-env NODE_ENV=development node ./script/build-cdn.mjs",
-    "build:desk": "rm -rf ../desk-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-desk.mjs",
+    "build:desk": "node -e \"require('fs').rmSync('../desk-chat/server/public/sally-chat',{recursive:true,force:true})\" && cross-env NODE_ENV=production  node ./script/build-desk.mjs",
     "build:enter": "rm -rf ../enterprise-chat/server/public/sally-chat && cross-env NODE_ENV=production  node ./script/build-enter.mjs",
     "cdn": "cross-env NODE_ENV=production node ./script/build-cdn.mjs",
     "push": "cross-env NODE_ENV=production npm run build && git commit -am release && git push",

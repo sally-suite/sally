@@ -19,6 +19,8 @@ export class SessionModel extends Model {
     public pinned?: boolean;
     public tree?: string;
     public source?: string;
+    /** Sub-agent delegation: the parent session this child session hangs under (null = top-level). */
+    public parentSessionId?: string | null;
     public createdAt?: Date;
     public updatedAt?: Date;
 }
@@ -162,6 +164,14 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
             allowNull: true,
             defaultValue: 'chat',
         },
+        // Sub-agent delegation (docs/agent-loop-sub-agent-delegate-design.md §6.2): the
+        // parent session id of a delegated child session. NULL for all
+        // top-level sessions. The conversation list filters these out of the
+        // top level and exposes them via ?parentSessionId=.
+        parentSessionId: {
+            type: DataTypes.STRING,
+            allowNull: true,
+        },
         createdAt: {
             type: DataTypes.DATE,
             defaultValue: DataTypes.NOW,
@@ -179,6 +189,8 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
             { name: "sessions_email_created", fields: ["email", "created_at"] },
             // 更新时间排序的分页查询
             { name: "sessions_email_updated", fields: ["email", "updated_at"] },
+            // 主子会话树：按父会话拉取子会话（get_sessions?parentSessionId=）
+            { name: "sessions_parent_session", fields: ["parent_session_id"] },
         ],
     }
 );

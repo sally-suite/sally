@@ -12,6 +12,8 @@ export class SessionModel extends Model {
     public images?: string;
     public tasks?: string;
     public projectId?: number;
+    /** Sub-agent delegation: parent session id for delegated child sessions (NULL = top-level). */
+    public parentSessionId?: string | null;
     public pinned?: boolean;
     public tree?: string;
     public createdAt?: Date;
@@ -106,6 +108,10 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
         },
         projectId: {
             type: DataTypes.INTEGER,
+            allowNull: true,
+        },
+        parentSessionId: {
+            type: DataTypes.STRING,
             allowNull: true,
         },
         pinned: {

@@ -70,6 +70,11 @@ export async function saveSessionRecord(email: string, sessionData: any): Promis
     projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
     pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
     tree: metadataOnly && existingData ? existingData.tree : (sessionData.tree || null),
+    // Sub-agent delegation: child sessions carry their parent session id (NULL =
+    // top-level). Preserved on metadata-only re-saves.
+    parentSessionId: sessionData.parentSessionId !== undefined
+      ? sessionData.parentSessionId
+      : (existing?.getDataValue('parentSessionId') ?? null),
   };
 
   if (existing) {
@@ -96,6 +101,9 @@ export async function syncSessionRecord(email: string, sessionData: any): Promis
     projectId: sessionData.projectId !== undefined && sessionData.projectId !== null ? sessionData.projectId : null,
     pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
     tree: sessionData.tree || null,
+    parentSessionId: sessionData.parentSessionId !== undefined
+      ? sessionData.parentSessionId
+      : (existing?.getDataValue('parentSessionId') ?? null),
   };
   if (existing) {
     record.createdAt = existing.getDataValue('createdAt');

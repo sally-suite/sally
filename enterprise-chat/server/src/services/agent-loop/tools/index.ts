@@ -16,10 +16,12 @@ import './analyze-image';
 import './create-images';
 import './siege';
 import './pdf-comments';
+import './delegate';
 
 /** Tool names exposed to the model by default. */
 export const BUILTIN_TOOL_NAMES = [
   'file_read', 'file_map', 'file_edit', 'shell',
   'pdf_to_image', 'analyze_image', 'create_images',
   'pdf_list_comments', 'pdf_add_comment', 'pdf_remove_comment',
+  'delegate',
 ];

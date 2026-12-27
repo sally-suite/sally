@@ -88,6 +88,11 @@ export async function saveSessionRecord(email: string, sessionData: any): Promis
     pinned: sessionData.pinned !== undefined ? sessionData.pinned : (existing?.getDataValue('pinned') || false),
     tree: sessionData.tree || null,
     source: sessionData.source || existing?.getDataValue('source') || 'chat',
+    // Sub-agent delegation: child sessions carry their parent session id (NULL =
+    // top-level). Preserved on metadata-only re-saves.
+    parentSessionId: sessionData.parentSessionId !== undefined
+      ? sessionData.parentSessionId
+      : (existing?.getDataValue('parentSessionId') ?? null),
   };
   if (existing) {
     record.createdAt = existing.getDataValue('createdAt');

@@ -11,6 +11,7 @@ import authPlugin from './plugins/auth';
 import { registerRoutes } from './routes/index';
 import { startNotificationDispatcher } from './service/dispatcher-role';
 import { startRelayTransitCleanup } from './service/relay-transit';
+import { startDelegateQueueConsumer } from './services/agent-loop/delegate-queue';
 import { authRoutes } from './routes/auth';
 import { logoRoutes } from './routes/site';
 import { workspaceRoutes } from './routes/workspace';
@@ -395,6 +396,10 @@ async function start() {
 
   // Relay cloud transit TTL cleanup (docs §6.5)
   startRelayTransitCleanup();
+
+  // Sub-agent delegation queue consumer (multi-instance delegate job pickup;
+  // no-op without REDIS_URL — single-instance delegation stays local-only).
+  startDelegateQueueConsumer();
 
   try {
     await app.listen({ port: PORT, host: HOST });
