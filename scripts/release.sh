@@ -47,9 +47,12 @@ fi
 # ---- 0. Preflight ----
 step "preflight: version $TAG"
 
-if ! git diff --quiet || ! git diff --cached --quiet; then
+# Tolerate a previous interrupted run that already bumped the two package.json
+# files: step 1 rewrites them deterministically, so they are safe to keep dirty.
+DIRTY="$(git status --porcelain | grep -vE ' (desk-chat|enterprise-chat)/package\.json$' || true)"
+if [ -n "$DIRTY" ]; then
   err "working tree has uncommitted changes, commit or stash them first (git status):"
-  git status --short >&2
+  printf '%s\n' "$DIRTY" >&2
   exit 1
 fi
 
