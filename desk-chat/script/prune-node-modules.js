@@ -32,6 +32,10 @@ const BASE_EXTERNAL_MODULES = [
   'module-alias',
   // Native canvas JS wrapper (used by pdf-to-image tool).
   '@napi-rs/canvas',
+  // ESM-only, imported at runtime through a Function wrapper (invisible to
+  // esbuild): used by file_read PDF extraction and pdf_add_comment quote
+  // locating. Must stay in node_modules after bundling.
+  'pdfjs-dist',
 ];
 
 // Platform-specific canvas binaries (each is ~30MB). A universal macOS build
@@ -277,6 +281,37 @@ console.log(`\n🔢 Packages to keep (including transitive deps): ${keepSet.size
 
 console.log('\n🔍 Pruning node_modules...\n');
 pruneNodeModules(nodeModulesDir, keepSet);
+
+// Packages imported at runtime through a Function-wrapped dynamic import
+// (`new Function('s','return import(s)')`) are invisible to esbuild and must
+// exist in server/node_modules in the packaged app. npm may hoist them out of
+// server/node_modules into a parent workspace node_modules, so copy them in
+// explicitly (skipping sourcemaps and type files to keep the app lean).
+const RUNTIME_DYNAMIC_MODULES = ['pdfjs-dist'];
+for (const mod of RUNTIME_DYNAMIC_MODULES) {
+  const dest = path.join(nodeModulesDir, ...mod.split('/'));
+  if (fs.existsSync(dest)) {
+    console.log(`  ✅ ${mod} already present in server/node_modules`);
+    continue;
+  }
+  let src;
+  try {
+    src = path.dirname(require.resolve(path.join(mod, 'package.json'), { paths: [serverDir] }));
+  } catch {
+    console.warn(`  ⚠️ ${mod} not found via require.resolve - it will be MISSING at runtime`);
+    continue;
+  }
+  fs.cpSync(src, dest, {
+    recursive: true,
+    filter: (srcPath) => {
+      const base = path.basename(srcPath);
+      if (base.endsWith('.map') || base.endsWith('.d.ts')) return false;
+      if (base === 'types' && fs.statSync(srcPath).isDirectory()) return false;
+      return true;
+    },
+  });
+  console.log(`  📦 Copied ${mod} (${formatBytes(getSize(dest))}) from ${path.relative(serverDir, src)}`);
+}
 
 // Dead symlinks anywhere under node_modules (e.g. nested .bin) break universal mac builds.
 let deadSymlinks = 0;
