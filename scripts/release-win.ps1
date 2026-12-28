@@ -7,7 +7,8 @@
 #
 #  Usage:
 #     git pull
-#     npm run release:win
+#     npm run release:win               # version read from desk-chat/package.json
+#     npm run release:win -- 1.37.7     # explicit version (must match the Mac-side release)
 #
 #  Flow:
 #     1. Read the version from desk-chat/package.json (written by the Mac side release)
@@ -16,6 +17,8 @@
 #     3. npm run pack:win builds and packs Sally-<version>-windows-x64.zip
 #     4. Upload it to the same GitHub Release (sally-suite/sally)
 # ============================================================
+param([string]$Version)
+
 $ErrorActionPreference = "Stop"
 
 $ReleaseRepo = "sally-suite/sally"
@@ -30,15 +33,20 @@ if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   Err "gh CLI is not installed, install it and run gh auth login: https://cli.github.com/"
 }
 
-# 1. Read the version
-$version = (Get-Content "$Root/desk-chat/package.json" -Raw | ConvertFrom-Json).version
-$tag = "v$version"
-Info "version: $tag"
+# 1. Resolve the version: explicit argument takes precedence, otherwise read desk-chat/package.json
+if (-not $Version) {
+  $Version = (Get-Content "$Root/desk-chat/package.json" -Raw | ConvertFrom-Json).version
+  $VersionSource = "desk-chat/package.json"
+} else {
+  $VersionSource = "argument"
+}
+$tag = "v$Version"
+Info "version: $tag (from $VersionSource)"
 
 # 2. Make sure the target Release exists (created by the Mac side)
 gh release view $tag --repo $ReleaseRepo | Out-Null
 if ($LASTEXITCODE -ne 0) {
-  Err "GitHub Release $tag does not exist, run npm run release -- $version on the Mac side first"
+  Err "GitHub Release $tag does not exist, run npm run release -- $Version on the Mac side first"
 }
 
 # 3. Build frontend bundles (frontend bundles under server/public are not committed to git)
