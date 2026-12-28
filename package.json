@@ -40,7 +40,9 @@
     "build:enter-docker":"cd enterprise-chat && npm run build:amd64",
     "build:android":"cd mobile-app && npm run build:android",
     "build:mac":"cd desk-chat && npm run pack:mac",
-    "build:all": "npm run build:desk && npm run build:enter && npm run build:mobile && npm run build:enter-docker && npm run build:android && npm run build:mac"
+    "build:all": "npm run build:desk && npm run build:enter && npm run build:mobile && npm run build:enter-docker && npm run build:android && npm run build:mac",
+    "release": "bash scripts/release.sh",
+    "release:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-win.ps1"
   },
   "workspaces": {
     "packages": [

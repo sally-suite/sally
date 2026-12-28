@@ -195,8 +195,10 @@ CLAUDE.md
 # Open-source branch: local-only mcp-server (untracked)
 /mcp-server
 
-# Open-source branch: local scripts directory (not published)
-/scripts
+# Open-source branch: local scripts directory (not published, except release scripts)
+/scripts/*
+!/scripts/release.sh
+!/scripts/release-win.ps1
 
 # File Viewer WASM/worker bundle (generated: npm run file-viewer:assets in sally-chat)
 sally-chat/static/_file-viewer/
@@ -210,3 +212,4 @@ enterprise-chat/server/public/file-viewer/
 .trae*
 .screenshots
 .qoder
+release-out/
