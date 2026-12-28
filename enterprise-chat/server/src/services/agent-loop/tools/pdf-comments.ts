@@ -385,7 +385,7 @@ registerTool({
         name: 'pdf_add_comment',
         description: `Add an AI-generated annotation to a PDF file. The annotation is rendered as a blue highlight in the user's preview. You MUST provide the page number and copy the quote VERBATIM from the output of file_read (do not paraphrase, translate, or fix typos - the server locates the text on the page to place the highlight). Optional prefix/suffix around the quote helps disambiguate when the same text appears multiple times.
 
-The tool result reports "located": true/false. If it is false, the quote was not found in the PDF text, so no highlight will be shown - re-read the page with file_read and retry with an exact substring.
+The tool result reports "located": true/false. If it is false, the quote was not found in the PDF text, so the annotation is saved without a highlight (the preview falls back to a text search). The annotation is still kept - do NOT delete and re-add it. If the highlight matters, add a NEW annotation with a different (shorter) exact substring copied verbatim from the file_read output; retrying the exact same page + quote + body is skipped as a duplicate.
 
 Example usage:
 { "path": "docs/paper.pdf", "page": 3, "quote": "This method achieves state-of-the-art results", "prefix": "On page 3, the authors claim ", "body": "State-of-the-art results should be verified against the latest benchmarks." }`,
@@ -490,14 +490,25 @@ Example usage:
             });
 
             const inserted = updated.some((c: any) => c.id === comment.id);
+            // On duplicate, surface the existing annotation so the agent does
+            // not delete + re-add in a loop to "fix" it.
+            const existing = !inserted
+                ? updated.find((c: any) =>
+                    c?.author === 'agent'
+                    && c.page === effectivePage
+                    && c.quote === comment.quote
+                    && c.body === comment.body
+                )
+                : undefined;
             const actionMsg = !inserted
-                ? 'Skipped duplicate annotation (same page, quote, and body already exists).'
+                ? `Skipped duplicate annotation (same page, quote, and body already exists${existing?.rects?.length ? ', already highlighted' : ', without highlight'}). Do NOT delete and re-add the same annotation; it already has id ${existing?.id}. Only add a new annotation with a different quote or body.`
                 : located
                     ? `Added annotation to "${filePath}" page ${effectivePage}${located.corrected ? ` (the quote is actually on page ${effectivePage}, not page ${page})` : ''}.`
-                    : `Saved annotation to "${filePath}" page ${effectivePage}, but the quote was NOT found in the PDF text, so no highlight will be shown. Re-read the page with file_read and retry with an exact substring if the highlight matters.`;
+                    : `Saved annotation to "${filePath}" page ${effectivePage}, but the quote was NOT found in the PDF text, so no highlight will be shown (the annotation itself is kept). If the highlight matters, add a NEW annotation (not the same quote + body, which is skipped as duplicate) with a shorter exact substring copied verbatim from file_read output.`;
             return JSON.stringify({
                 success: true,
                 ...(inserted ? { commentId: comment.id } : {}),
+                ...(existing?.id ? { existingCommentId: existing.id } : {}),
                 page: effectivePage,
                 located: Boolean(located),
                 totalComments: updated.length,
