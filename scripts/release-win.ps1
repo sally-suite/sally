@@ -9,6 +9,9 @@
 #     git pull
 #     npm run release:win               # version read from desk-chat/package.json
 #     npm run release:win -- 1.37.7     # explicit version (must match the Mac-side release)
+#     npm run release:win -- -SkipFrontend   # skip frontend builds (only rebuild the server),
+#                                       # or set SKIP_FRONTEND=1; reuse the existing
+#                                       # server/public bundles as-is
 #
 #  Flow:
 #     1. Read the version from desk-chat/package.json (written by the Mac side release)
@@ -17,7 +20,10 @@
 #     3. npm run pack:win builds and packs Sally-<version>-windows-x64.zip
 #     4. Upload it to the same GitHub Release (sally-suite/sally)
 # ============================================================
-param([string]$Version)
+param(
+  [string]$Version,
+  [switch]$SkipFrontend
+)
 
 $ErrorActionPreference = "Stop"
 
@@ -27,6 +33,7 @@ Set-Location $Root
 
 function Step($msg) { Write-Host "[STEP] $msg" -ForegroundColor Blue }
 function Info($msg) { Write-Host "[INFO] $msg" -ForegroundColor Green }
+function Warn($msg) { Write-Host "[WARN] $msg" -ForegroundColor Yellow }
 function Err($msg)  { Write-Host "[ERROR] $msg" -ForegroundColor Red; exit 1 }
 
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
@@ -49,14 +56,20 @@ if ($LASTEXITCODE -ne 0) {
   Err "GitHub Release $tag does not exist, run npm run release -- $Version on the Mac side first"
 }
 
-# 3. Build frontend bundles (frontend bundles under server/public are not committed to git)
-Step "build frontend bundles (build:web)"
-Push-Location "$Root/desk-chat"
-try {
-  npm run build:web
-  if ($LASTEXITCODE -ne 0) { throw "build:web failed" }
-} finally {
-  Pop-Location
+# 3. Build frontend bundles (frontend bundles under server/public are not committed to git).
+#    Skip with -SkipFrontend / SKIP_FRONTEND=1 when server/public is already up to date.
+$skipFrontend = $SkipFrontend -or ($env:SKIP_FRONTEND -eq "1")
+if ($skipFrontend) {
+  Warn "SKIP_FRONTEND=1, skipping frontend builds (server/public is reused as-is)"
+} else {
+  Step "build frontend bundles (build:web)"
+  Push-Location "$Root/desk-chat"
+  try {
+    npm run build:web
+    if ($LASTEXITCODE -ne 0) { throw "build:web failed" }
+  } finally {
+    Pop-Location
+  }
 }
 
 # 4. Build the Windows package
