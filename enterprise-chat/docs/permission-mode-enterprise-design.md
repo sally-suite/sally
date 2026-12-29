@@ -189,7 +189,7 @@ shell.ts 执行命令时：
 | 旧档位 | 新档位 | 语义变化 |
 |---|---|---|
 | read-only | （移除，由 manual 覆盖） | 不再有硬拒绝档；只读保障由 explore 子代理的 `readOnly` 布尔字段承担，与档位解耦 |
-| workspace-write | manual / auto（新默认） | 项目内文件操作（mkdir/touch/cp/mv/ln 等）两档均免卡；差异收敛在灰色地带（risk=unknown）：manual 一律弹卡，auto 由 AI 审核（trust:true + 沙箱可用才免卡） |
+| workspace-write | manual / auto（新默认） | 项目内文件操作（mkdir/touch/cp/mv/ln 等）两档均免卡；差异收敛在灰色地带（risk=unknown）：manual 一律弹卡，auto 默认沙箱内直接执行、模型显式 `trust:false` 才弹卡（2026-12-28 修订，见 v2 文档 §2.1） |
 | full-access | full-access（不变） | 降级目标从 workspace-write 改为 manual |
 
 本文 §4、§5 中的旧档位描述均为历史记录，以本表和 v2 文档为准。
