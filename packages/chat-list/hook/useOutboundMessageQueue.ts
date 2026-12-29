@@ -97,46 +97,14 @@ export function useOutboundMessageQueue({
     setOutboundQueue(next);
   }, []);
 
-  const keepInterruptedInQueue = useCallback(
-    (queueId: string, message: IChatMessage) => {
-      const list = queueRef.current;
-      const existing = list.find((item) => item.id === queueId);
-      if (existing) {
-        syncQueue(
-          list.map((item) =>
-            item.id === queueId
-              ? { ...item, status: 'pending', interrupted: true }
-              : item
-          )
-        );
-        return;
-      }
-      syncQueue([
-        ...list,
-        {
-          id: queueId,
-          message,
-          status: 'pending',
-          interrupted: true,
-          shownInChat: true,
-          createdAt: Date.now(),
-        },
-      ]);
-    },
-    [syncQueue]
-  );
-
   const runPublish = useCallback(
     async (message: IChatMessage, queueId: string, intent: RunPublishIntent = 'drain') => {
       runningIdRef.current = queueId;
       syncQueue(
         queueRef.current.map((item) =>
-          item.id === queueId
-            ? { ...item, status: 'running', interrupted: false }
-            : item
+          item.id === queueId ? { ...item, status: 'running' } : item
         )
       );
-      let turnResult: UserTurnResult = 'cancelled';
       try {
         const current = queueRef.current.find((item) => item.id === queueId);
         if (!current?.shownInChat) {
@@ -147,19 +115,18 @@ export function useOutboundMessageQueue({
             )
           );
         }
-        turnResult = await runUserTurnRef.current(message, intent, {
+        await runUserTurnRef.current(message, intent, {
           isDispatchPaused: () => dispatchPausedRef.current,
         });
       } finally {
         runningIdRef.current = null;
-        if (turnResult === 'completed' || turnResult === 'muted') {
-          syncQueue(queueRef.current.filter((item) => item.id !== queueId));
-        } else {
-          keepInterruptedInQueue(queueId, message);
-        }
+        // Every terminal outcome drops the item. A 'cancelled' turn (Stop /
+        // abort) must NOT be parked back into the queue: surfaces without a
+        // queue panel would keep an invisible, never-resumed entry around.
+        syncQueue(queueRef.current.filter((item) => item.id !== queueId));
       }
     },
-    [keepInterruptedInQueue, syncQueue]
+    [syncQueue]
   );
 
   const drainNext = useCallback(async () => {
@@ -255,13 +222,10 @@ export function useOutboundMessageQueue({
   const pauseDispatch = useCallback(() => {
     dispatchPausedRef.current = true;
     setOutboundDispatchPaused(true);
-    syncQueue(
-      queueRef.current.map((item) =>
-        item.status === 'running'
-          ? { ...item, status: 'pending', interrupted: true }
-          : item
-      )
-    );
+    // Stop drops the in-flight message entirely (stop = discard) instead of
+    // parking it as interrupted — no invisible residue on surfaces without a
+    // queue panel. Pure pending items stay parked for explicit resume.
+    syncQueue(queueRef.current.filter((item) => item.status !== 'running'));
     runningIdRef.current = null;
     drainingRef.current = false;
   }, [syncQueue]);
