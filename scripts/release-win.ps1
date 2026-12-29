@@ -10,8 +10,10 @@
 #     npm run release:win               # version read from desk-chat/package.json
 #     npm run release:win -- 1.37.7     # explicit version (must match the Mac-side release)
 #     npm run release:win -- -SkipFrontend   # skip frontend builds (only rebuild the server),
-#                                       # or set SKIP_FRONTEND=1; reuse the existing
-#                                       # server/public bundles as-is
+#                                       # reuse the existing server/public bundles as-is
+#
+#  PowerShell 5.1 note: the -SkipFrontend switch is the way to skip frontend builds;
+#  environment variables like "SKIP_FRONTEND=1 npm run ..." do not work on Windows.
 #
 #  Flow:
 #     1. Read the version from desk-chat/package.json (written by the Mac side release)
@@ -57,10 +59,9 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 # 3. Build frontend bundles (frontend bundles under server/public are not committed to git).
-#    Skip with -SkipFrontend / SKIP_FRONTEND=1 when server/public is already up to date.
-$skipFrontend = $SkipFrontend -or ($env:SKIP_FRONTEND -eq "1")
-if ($skipFrontend) {
-  Warn "SKIP_FRONTEND=1, skipping frontend builds (server/public is reused as-is)"
+#    Skip with -SkipFrontend when server/public is already up to date.
+if ($SkipFrontend) {
+  Warn "-SkipFrontend given, skipping frontend builds (server/public is reused as-is)"
 } else {
   Step "build frontend bundles (build:web)"
   Push-Location "$Root/desk-chat"
@@ -83,7 +84,7 @@ try {
 }
 
 # 5. Upload to the Release
-$zip = "desk-chat/pack/windows/Sally-$version-windows-x64.zip"
+$zip = "desk-chat/pack/windows/Sally-$Version-windows-x64.zip"
 if (-not (Test-Path "$Root/$zip")) {
   Err "Windows package was not produced: $zip"
 }
