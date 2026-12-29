@@ -31,7 +31,7 @@
     "spreadsheet-openxml",
     "typst"
   ],
-  "installedAt": "2026-12-28T06:43:27.436Z",
+  "installedAt": "2026-11-26T06:58:49.163Z",
   "files": [
     {
       "path": "flyfish-viewer-manifest.json",
@@ -26408,5 +26408,5 @@
       ]
     }
   ],
-  "assetManifestSha256": "69d08069bcaf1dad616229afd3f56caf5834cf7ae4739258443ce941d6479b13"
+  "assetManifestSha256": "cc17c9e8aaef784ec7816414d4b8065de05020249ba807e69d58e0ea0753a548"
 }
