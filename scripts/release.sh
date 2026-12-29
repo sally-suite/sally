@@ -5,7 +5,8 @@
 #  Usage:
 #     npm run release -- 1.37.6        # release unified version 1.37.6
 #     npm run release -- v1.37.6       # v prefix is accepted too
-#     SKIP_BUILD=1 npm run release -- 1.37.6   # skip frontend builds (rerun release with artifacts already in place)
+#     SKIP_FRONTEND=1 npm run release -- 1.37.6   # skip frontend builds (only rebuild the server),
+#                                                 # reuse the existing server/public bundles as-is
 #
 #  Flow:
 #     1. Write the unified version into desk-chat / enterprise-chat package.json
@@ -46,9 +47,12 @@ fi
 # ---- 0. Preflight ----
 step "preflight: version $TAG"
 
-if ! git diff --quiet || ! git diff --cached --quiet; then
+# Tolerate a previous interrupted run that already bumped the two package.json
+# files: step 1 rewrites them deterministically, so they are safe to keep dirty.
+DIRTY="$(git status --porcelain | grep -vE ' (desk-chat|enterprise-chat)/package\.json$' || true)"
+if [ -n "$DIRTY" ]; then
   err "working tree has uncommitted changes, commit or stash them first (git status):"
-  git status --short >&2
+  printf '%s\n' "$DIRTY" >&2
   exit 1
 fi
 
@@ -84,13 +88,13 @@ for (const p of ["desk-chat/package.json", "enterprise-chat/package.json"]) {
 ' "$VERSION"
 
 # ---- 2. Frontend builds ----
-if [ "${SKIP_BUILD:-0}" != "1" ]; then
+if [ "${SKIP_FRONTEND:-0}" != "1" ]; then
   step "build desktop frontends (build:desk)"
   npm run build:desk
   step "build enterprise frontends (build:enter)"
   npm run build:enter
 else
-  warn "SKIP_BUILD=1, skipping frontend builds"
+  warn "SKIP_FRONTEND=1, skipping frontend builds"
 fi
 
 # ---- 3. Enterprise offline container bundle ----

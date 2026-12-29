@@ -169,7 +169,8 @@ fail-closed 归一化拒绝、审计成对落盘（模型不可见）、三级�
 permission mode 已重构为 manual / auto / full-access（详见 `permission-mode-v2-design.md`）：
 read-only 档移除（explore 子代理的只读保障走独立 `readOnly` 布尔字段，与档位解耦）；
 workspace-write 拆分为 manual / auto（新默认），项目内文件操作两档均免卡，差异收敛在
-灰色地带（risk=unknown）由谁审核——manual 一律弹卡，auto 由 AI 审核（trust:true +
-沙箱可用才免卡）。本文中的 read-only / workspace-write 字样按此映射理解；
-`trust` 语义相应收紧：仅 auto 档的灰色地带命令生效（destructive/network/system 类
-与命令替换/写重定向段 trust 永远不生效），见 `permission-mode-v2-design.md` §2.2。
+灰色地带（risk=unknown）由谁审核——manual 一律弹卡，auto 默认沙箱内直接执行，
+模型显式 `trust:false` 才弹卡（2026-12-28 修订）。本文中的 read-only / workspace-write
+字样按此映射理解；`trust` 语义相应调整：auto 档灰色地带默认免卡（沙箱兜底），
+`trust:false` 是「升级给用户审批」的显式标记（destructive/network/system 类与
+命令替换/写重定向段 trust 永远不生效），见 `permission-mode-v2-design.md` §2.2。

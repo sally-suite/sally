@@ -1,0 +1,1 @@
+!function(){var e;void 0!==window.Office?Office.onReady((function(){var e;e=new URLSearchParams(window.location.search).get("key"),Office.context.ui.messageParent(JSON.stringify({key:e}))})):(e=new URLSearchParams(window.location.search).get("key"),window.opener.postMessage(JSON.stringify({key:e}),"*"))}();

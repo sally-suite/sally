@@ -166,14 +166,14 @@ enterprise-chat/server/public/admin/*
 
 # desk-chat build artifacts (untracked — rebuilt from source on each platform,
 # see desk-chat/package.json build:web / prebuild:win)
-desk-chat/server/public/only-chat/*
-desk-chat/server/public/office-chat/*
-desk-chat/server/public/outlook-chat/*
-desk-chat/server/public/wps-doc/*
-desk-chat/server/public/wps-sheet/*
-desk-chat/server/public/wps-slide/*
-desk-chat/server/public/sally-chat/*
-desk-chat/server/public/admin/*
+# desk-chat/server/public/only-chat/*
+# desk-chat/server/public/office-chat/*
+# desk-chat/server/public/outlook-chat/*
+# desk-chat/server/public/wps-doc/*
+# desk-chat/server/public/wps-sheet/*
+# desk-chat/server/public/wps-slide/*
+# desk-chat/server/public/sally-chat/*
+# desk-chat/server/public/admin/*
 
 .github/
 .vscode/

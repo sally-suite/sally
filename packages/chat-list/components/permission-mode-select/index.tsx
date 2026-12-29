@@ -2,7 +2,7 @@
  * Permission mode selector (2026-12-27 三档重构):
  * a composer dropdown bundling sandbox scope with an approval policy.
  * - manual: 手动审批——重要操作由你确认；灰色地带不看 trust
- * - auto:   自动审批（默认）——AI 审核灰色地带，trust:true + 沙箱可用则免卡
+ * - auto:   自动审批（默认）——灰色地带沙箱内直接执行，模型显式 trust:false 才弹卡
  * - full-access: 完全访问——不经审批直接本机运行（硬安全黑名单兜底），
  *   选择时需风险确认
  *

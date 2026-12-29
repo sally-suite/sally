@@ -2,13 +2,13 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { ChatMessageType, IChatMessage } from 'chat-list/types/message';
 import Composer from 'chat-list/components/composer';
 import TaskProgressBar from 'chat-list/components/task-progress-bar';
+import MessageOutboundQueue from 'chat-list/components/message-outbound-queue';
 
 import ReactMarkdown from 'chat-list/components/markdown';
 import CardProgress from 'chat-list/components/card-progress';
 import { useAgentStore } from 'chat-list/store/chat-core/agent-store';
 import { useComposerStore } from 'chat-list/store/chat-core/composer-store';
 import { useSessionStore } from 'chat-list/store/chat-core/session-store';
-import { useActiveRunStatus } from 'chat-list/store/chat-core/run-store';
 import { useUserStore } from 'chat-list/store/user-core/user-store';
 import { chatActions } from 'chat-list/store/chat-adapter';
 import { platform as getPlatform } from 'chat-list/utils';
@@ -86,7 +86,6 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
   const loading = useAgentStore((s) => s.loading);
   const plugin = useAgentStore((s) => s.plugin);
   const plugins = useAgentStore((s) => s.plugins);
-  const { status, typing } = useActiveRunStatus();
   const text = useComposerStore((s) => s.text);
   const setText = useComposerStore((s) => s.setText);
   const placeholder = useComposerStore((s) => s.placeholder);
@@ -330,6 +329,7 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
   const composerBlock = (
     <>
       {docType === 'chat' && <ComposerContextBar />}
+      <MessageOutboundQueue />
       <Composer
         context={<RenderContext />}
         canRecord={false}
@@ -343,7 +343,6 @@ export default function ChatRenderCore(props: ChatRenderCoreProps) {
         onChange={setText}
         inputOptions={{
           rows: 2,
-          disabled: typing || status !== 'done',
           autoSize: true,
         }}
         rightActions={composerActions.rightActions}

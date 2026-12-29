@@ -13,7 +13,7 @@
  *
  * Tools:
  * - pdf_list_comments: list existing annotations of a PDF
- * - pdf_add_comment: add one annotation with author='agent'
+ * - pdf_add_comments: add one or several annotations with author='agent'
  * - pdf_remove_comment: remove an annotation
  * @module services/agent-loop/tools/pdf-comments
  */
@@ -41,6 +41,9 @@ interface PdfRect {
 /** Max pages for the whole-document fallback scan when the quote is not on the given page (keeps huge PDFs from stalling the tool). */
 const MAX_SCAN_PAGES = 200;
 
+/** Max annotations per pdf_add_comments call (keeps a single tool call from stalling on pathological batches). */
+const MAX_BATCH_COMMENTS = 20;
+
 /** Standard fonts dir bundled with pdfjs-dist; missing it only causes extraction warnings, text results are unaffected. */
 function getStandardFontDataUrl(): string | undefined {
   try {
@@ -63,10 +66,22 @@ interface PageTextIndex {
   text: string;
   /** Index into items for each character of text. */
   charItem: number[];
+  /** Offset of each character within its item's own string (-1 for synthetic inter-item spaces). */
+  charRaw: number[];
   items: any[];
   transform: number[];
   width: number;
   height: number;
+  /** Per-font metrics from getTextContent styles (ascent/descent, per em). */
+  styles: Record<string, any>;
+  /** Per-font glyph advance widths (font units, 1000/em); filled by enrichGlyphWidths. */
+  fontWidths?: Map<string, FontWidths>;
+}
+
+/** Glyph advance widths of one font: modal width per char + the average for unknown chars. */
+interface FontWidths {
+  charW: Map<string, number>;
+  avg: number;
 }
 
 /**
@@ -91,21 +106,44 @@ async function loadPageTextIndex(
     );
     let text = '';
     const charItem: number[] = [];
+    const charRaw: number[] = [];
     let prevSpace = false;
     items.forEach((item, index) => {
-      const raw = `${item.str || ''}${item.hasEOL ? ' ' : ''}`;
-      for (const ch of raw) {
+      const str = item.str || '';
+      let rawOffset = 0;
+      for (const ch of str) {
         const isSpace = /\s/.test(ch);
         if (isSpace) {
-          if (prevSpace) continue;
+          if (prevSpace) {
+            rawOffset += ch.length;
+            continue;
+          }
           text += ' ';
           charItem.push(index);
+          charRaw.push(rawOffset);
           prevSpace = true;
         } else {
           text += ch;
-          charItem.push(index);
+          // One map entry per UTF-16 unit: astral code points (math glyphs
+          // like 𝑥) add 2 units to text but were pushed as one entry, which
+          // desynchronized every charItem[charIndex] lookup after them. The
+          // second unit maps to rawOffset + 1 so glyph-width interpolation
+          // still covers the whole code point.
+          for (let unit = 0; unit < ch.length; unit += 1) {
+            charItem.push(index);
+            charRaw.push(rawOffset + unit);
+          }
           prevSpace = false;
         }
+        rawOffset += ch.length;
+      }
+      if (item.hasEOL && !prevSpace) {
+        // Synthetic line-break space: not a real glyph of the item, so mark it
+        // with -1 to keep it out of sub-item highlight windows.
+        text += ' ';
+        charItem.push(index);
+        charRaw.push(-1);
+        prevSpace = true;
       }
     });
     page.cleanup?.();
@@ -113,14 +151,165 @@ async function loadPageTextIndex(
     return {
       text,
       charItem,
+      charRaw,
       items,
       transform: viewport.transform,
       width: viewport.width,
       height: viewport.height,
+      styles: (content as any).styles || {},
     };
   } catch {
     return null;
   }
+}
+
+/**
+ * Build per-font glyph advance widths for a page from the operator list, so
+ * highlight rects interpolate by real glyph metrics instead of character
+ * counts (setFont carries the same font ids as textContent items). Best
+ * effort: on failure the index stays unenriched and rectsForRange falls back
+ * to equal-split interpolation.
+ */
+async function enrichGlyphWidths(doc: any, pdfjsLib: any, pageNumber: number, index: PageTextIndex): Promise<void> {
+  if (index.fontWidths) return;
+  try {
+    const OPS = pdfjsLib.OPS;
+    const page = await doc.getPage(pageNumber);
+    const opList = await page.getOperatorList();
+    const { fnArray, argsArray } = opList;
+    const perFont = new Map<string, Map<string, number[]>>();
+    let font = '';
+    for (let i = 0; i < fnArray.length; i += 1) {
+      const fn = fnArray[i];
+      if (fn === OPS.setFont) {
+        font = String(argsArray[i]?.[0] ?? '');
+        continue;
+      }
+      if (fn !== OPS.showText && fn !== OPS.showSpacedText) continue;
+      const arg = argsArray[i];
+      const glyphs = Array.isArray(arg?.[0]) ? arg[0] : arg;
+      if (!Array.isArray(glyphs)) continue;
+      let bucket = perFont.get(font);
+      if (!bucket) {
+        bucket = new Map();
+        perFont.set(font, bucket);
+      }
+      for (const glyph of glyphs) {
+        const width = Number(glyph?.width);
+        const uni = typeof glyph?.unicode === 'string' ? glyph.unicode : '';
+        if (!(width > 0) || !uni) continue;
+        for (const ch of uni.normalize('NFKC')) {
+          const list = bucket.get(ch);
+          if (list) list.push(width);
+          else bucket.set(ch, [width]);
+        }
+      }
+    }
+    page.cleanup?.();
+    const fontWidths = new Map<string, FontWidths>();
+    for (const [name, bucket] of perFont) {
+      if (!bucket.size) continue;
+      const charW = new Map<string, number>();
+      let sum = 0;
+      for (const [ch, list] of bucket) {
+        // Modal width: a char maps to one glyph of this font, so repeated
+        // samples agree; the mode rejects stray TJ-adjusted values.
+        const counts = new Map<number, number>();
+        let best = 0;
+        let bestN = 0;
+        for (const w of list) {
+          const n = (counts.get(w) || 0) + 1;
+          counts.set(w, n);
+          if (n > bestN) {
+            bestN = n;
+            best = w;
+          }
+        }
+        charW.set(ch, best);
+        sum += best;
+      }
+      fontWidths.set(name, { charW, avg: sum / charW.size });
+    }
+    if (fontWidths.size) index.fontWidths = fontWidths;
+  } catch {
+    // Keep the equal-split fallback.
+  }
+}
+
+/** Punctuation + case folding for tolerant matching (curly quotes, dashes, NFKC ligatures/superscripts). */
+function foldChar(ch: string): string {
+    switch (ch) {
+        case '’':
+        case '‘':
+            return "'";
+        case '“':
+        case '”':
+            return '"';
+        case '–':
+        case '—':
+            return '-';
+        default:
+            return ch.normalize('NFKC').toLowerCase();
+    }
+}
+
+/** Folded match key: key[i] corresponds to text[map[i]] (NFKC expansion maps every folded char to the same source index). */
+interface MatchKey {
+    key: string;
+    map: number[];
+}
+
+/**
+ * Build a match key that ignores whitespace and hyphens and folds case/punctuation.
+ * Dropping hyphens heals line-break de-hyphenation ("em- powers" vs a quoted
+ * "empowers"); dropping whitespace heals spacing variance between text items;
+ * NFKC + case folding heals ligatures (ﬁ vs fi) and small-caps extraction.
+ */
+function buildMatchKey(text: string): MatchKey {
+    const chars: string[] = [];
+    const map: number[] = [];
+    for (let i = 0; i < text.length; i += 1) {
+        for (const raw of text[i].normalize('NFKC')) {
+            const ch = foldChar(raw);
+            if (/\s/.test(ch) || ch === '-') continue;
+            chars.push(ch);
+            map.push(i);
+        }
+    }
+    return { key: chars.join(''), map };
+}
+
+/** Key-space quote search with the same prefix/suffix disambiguation as findQuoteRange; maps hits back to original text positions. */
+function findQuoteRangeInKey(
+    matchKey: MatchKey,
+    quote: string,
+    prefix?: string,
+    suffix?: string,
+): { start: number; end: number } | null {
+    const { key, map } = matchKey;
+    const quoteKey = buildMatchKey(quote).key;
+    if (!quoteKey) return null;
+    const prefixKey = prefix ? buildMatchKey(prefix).key : '';
+    const suffixKey = suffix ? buildMatchKey(suffix).key : '';
+
+    let kStart = -1;
+    if (prefixKey) {
+        const prefixIdx = key.indexOf(prefixKey);
+        if (prefixIdx >= 0) {
+            kStart = key.indexOf(quoteKey, prefixIdx + prefixKey.length);
+        }
+    }
+    if (kStart < 0 && suffixKey) {
+        const suffixIdx = key.lastIndexOf(suffixKey);
+        if (suffixIdx >= 0) {
+            const candidate = key.lastIndexOf(quoteKey, suffixIdx);
+            if (candidate >= 0) kStart = candidate;
+        }
+    }
+    if (kStart < 0) kStart = key.indexOf(quoteKey);
+    if (kStart < 0 || kStart >= map.length) return null;
+    const kEnd = Math.min(key.length, kStart + quoteKey.length);
+    return { start: map[kStart], end: map[kEnd - 1] + 1 };
 }
 
 /** Locate the quote in page text (prefix/suffix disambiguate repeated text). */
@@ -150,8 +339,57 @@ function findQuoteRange(
     }
   }
   if (start < 0) start = text.indexOf(normalizedQuote);
-  if (start < 0) return null;
+  if (start < 0) {
+    // Tolerant fallback: folded, whitespace/hyphen-insensitive matching.
+    return findQuoteRangeInKey(buildMatchKey(text), quote, prefix, suffix);
+  }
   return { start, end: Math.min(text.length, start + normalizedQuote.length) };
+}
+
+/**
+ * Fractions of the item advance width at the start/end of the covered char
+ * window. With per-font glyph widths (enrichGlyphWidths) the interpolation
+ * follows real glyph advances; otherwise chars split the width equally.
+ */
+function matchedFractions(
+  index: PageTextIndex,
+  item: any,
+  firstRaw: number,
+  lastRaw: number,
+): { startFrac: number; endFrac: number } {
+  const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+  const str = String(item.str || '');
+  const strLen = Math.max(1, str.length);
+  const fw = index.fontWidths?.get(item.fontName);
+  if (!fw) {
+    return { startFrac: clamp01(firstRaw / strLen), endFrac: clamp01(lastRaw / strLen) };
+  }
+  // Per UTF-16 unit weight: glyph advance distributed over its normalized chars.
+  const weights: number[] = [];
+  for (let i = 0; i < str.length; ) {
+    const cp = String.fromCodePoint(str.codePointAt(i)!);
+    // Space glyphs carry no advance in the operator list (word spacing), so
+    // fall back to a typical serif space; other unknown chars use the font avg.
+    const w = fw.charW.get(cp) ?? (cp === ' ' ? 250 : fw.avg);
+    const perUnit = w / cp.length;
+    for (let j = 0; j < cp.length; j += 1) weights.push(perUnit);
+    i += cp.length;
+  }
+  const total = weights.reduce((a, b) => a + b, 0);
+  if (!(total > 0)) {
+    return { startFrac: clamp01(firstRaw / strLen), endFrac: clamp01(lastRaw / strLen) };
+  }
+  const first = Math.min(firstRaw, weights.length);
+  const last = Math.min(lastRaw, weights.length);
+  let cum = 0;
+  const cumAt: number[] = [];
+  for (const w of weights) {
+    cumAt.push(cum);
+    cum += w;
+  }
+  const startFrac = clamp01(cumAt[first] / total);
+  const endFrac = clamp01((last >= weights.length ? total : cumAt[last]) / total);
+  return { startFrac, endFrac: Math.max(startFrac, endFrac) };
 }
 
 /** Convert the matched char range into ratio-coordinate rects (adjacent items on the same line merge into one highlight). */
@@ -160,29 +398,52 @@ function rectsForRange(
   index: PageTextIndex,
   range: { start: number; end: number },
 ): PdfRect[] {
-  const covered = new Set<number>();
+  // Per-item covered window of its own string, so the highlight starts/ends
+  // inside the item instead of covering the whole line when the quote only
+  // matches part of it (PDF items are often entire lines).
+  const itemSpan = new Map<number, { first: number; last: number }>();
   for (let i = range.start; i < range.end; i += 1) {
     const itemIndex = index.charItem[i];
-    if (typeof itemIndex === 'number') covered.add(itemIndex);
+    const rawOffset = index.charRaw[i];
+    if (typeof itemIndex !== 'number' || typeof rawOffset !== 'number' || rawOffset < 0) continue;
+    const span = itemSpan.get(itemIndex);
+    if (!span) {
+      itemSpan.set(itemIndex, { first: rawOffset, last: rawOffset + 1 });
+    } else {
+      span.first = Math.min(span.first, rawOffset);
+      span.last = Math.max(span.last, rawOffset + 1);
+    }
   }
-  if (covered.size === 0) return [];
+  if (itemSpan.size === 0) return [];
 
   const rects: PdfRect[] = [];
-  for (const itemIndex of [...covered].sort((a, b) => a - b)) {
+  for (const itemIndex of [...itemSpan.keys()].sort((a, b) => a - b)) {
     const item = index.items[itemIndex];
     if (!item?.transform) continue;
     const tx = pdfjsLib.Util.transform(index.transform, item.transform);
     const fontHeight = Math.hypot(tx[2], tx[3]) || Math.abs(Number(item.height) || 0) || 10;
-    const width = Math.abs(Number(item.width) || 0);
-    if (!(width > 0) || !(fontHeight > 0)) continue;
-    // tx[5] is the baseline: the glyph box sits ~0.82 font-heights above it and ~0.18 below.
-    const left = tx[4];
-    const top = tx[5] - fontHeight * 0.82;
+    const itemWidth = Math.abs(Number(item.width) || 0);
+    if (!(itemWidth > 0) || !(fontHeight > 0)) continue;
+    // Interpolate the matched window across the item advance width using real
+    // glyph advances when enrichGlyphWidths succeeded (exact for CJK and
+    // proportional fonts alike); falls back to equal char split.
+    const { first: firstRaw, last: lastRaw } = itemSpan.get(itemIndex)!;
+    const { startFrac, endFrac } = matchedFractions(index, item, firstRaw, lastRaw);
+    // tx[5] is the baseline: box the real glyph ascent/descent of the item's
+    // font when known, else the generic ~0.82/0.18 baseline split.
+    const style = index.styles?.[item.fontName];
+    const ascent = Number(style?.ascent);
+    const descent = Number(style?.descent);
+    const fontBox = Number.isFinite(ascent) && ascent > 0 && ascent < 1.5
+      && Number.isFinite(descent) && descent >= -1 && descent < 0;
+    const left = tx[4] + itemWidth * startFrac;
+    const top = fontBox ? tx[5] - fontHeight * ascent : tx[5] - fontHeight * 0.82;
+    const rectHeight = fontBox ? fontHeight * (ascent - descent) : fontHeight;
     const rect: PdfRect = {
       x: left / index.width,
       y: top / index.height,
-      w: width / index.width,
-      h: fontHeight / index.height,
+      w: (itemWidth * (endFrac - startFrac)) / index.width,
+      h: rectHeight / index.height,
     };
     // Clamp to page bounds
     rect.x = Math.max(0, Math.min(1, rect.x));
@@ -193,7 +454,9 @@ function rectsForRange(
 
     const last = rects[rects.length - 1];
     const sameLine = last && Math.abs(last.y - rect.y) < 0.012;
-    const adjacent = last && Math.abs(rect.x - (last.x + last.w)) < 0.012;
+    // Merge also on slight overlap: formula items carry negative kerning, so
+    // adjacent item boxes can overlap instead of leaving a gap.
+    const adjacent = last && rect.x - (last.x + last.w) < 0.02;
     if (sameLine && adjacent) {
       last.w = Math.max(last.w, rect.x + rect.w - last.x);
     } else {
@@ -201,6 +464,28 @@ function rectsForRange(
     }
   }
   return rects;
+}
+
+/** Open a PDF with pdfjs (import + parse); returns null when either fails. */
+async function openPdfDocument(absPdfPath: string): Promise<{ pdfjsLib: any; doc: any } | null> {
+  let pdfjsLib: any;
+  try {
+    pdfjsLib = await _esmImport('pdfjs-dist/legacy/build/pdf.mjs');
+  } catch {
+    return null;
+  }
+  try {
+    const data = new Uint8Array(await fs.readFile(absPdfPath));
+    const standardFontDataUrl = getStandardFontDataUrl();
+    const doc = await pdfjsLib.getDocument({
+      data,
+      useSystemFonts: false,
+      ...(standardFontDataUrl ? { standardFontDataUrl } : {}),
+    }).promise;
+    return { pdfjsLib, doc };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -211,38 +496,20 @@ function rectsForRange(
  * Returns null when the quote is nowhere in the PDF (usually the model
  * paraphrased or rewrote the original text).
  */
-async function locateQuote(
-  absPdfPath: string,
+async function locateQuoteInDoc(
+  pdfjsLib: any,
+  doc: any,
   pageNumber: number,
   quote: string,
   prefix?: string,
   suffix?: string,
 ): Promise<{ page: number; rects: PdfRect[]; corrected: boolean } | null> {
-  let pdfjsLib: any;
-  try {
-    pdfjsLib = await _esmImport('pdfjs-dist/legacy/build/pdf.mjs');
-  } catch {
-    return null;
-  }
-
-  let doc: any;
-  try {
-    const data = new Uint8Array(await fs.readFile(absPdfPath));
-    const standardFontDataUrl = getStandardFontDataUrl();
-    doc = await pdfjsLib.getDocument({
-      data,
-      useSystemFonts: false,
-      ...(standardFontDataUrl ? { standardFontDataUrl } : {}),
-    }).promise;
-  } catch {
-    return null;
-  }
-
   try {
     const target = await loadPageTextIndex(doc, pdfjsLib, pageNumber);
     if (target) {
       const range = findQuoteRange(target.text, quote, prefix, suffix);
       if (range) {
+        await enrichGlyphWidths(doc, pdfjsLib, pageNumber, target);
         const rects = rectsForRange(pdfjsLib, target, range);
         if (rects.length > 0) return { page: pageNumber, rects, corrected: false };
       }
@@ -255,14 +522,54 @@ async function locateQuote(
       if (!index) continue;
       const range = findQuoteRange(index.text, quote, prefix, suffix);
       if (!range) continue;
+      await enrichGlyphWidths(doc, pdfjsLib, page, index);
       const rects = rectsForRange(pdfjsLib, index, range);
       if (rects.length > 0) return { page, rects, corrected: true };
     }
     return null;
   } catch {
     return null;
-  } finally {
-    await doc.destroy?.();
+  }
+}
+
+/**
+ * Page-text snippets around the quote's most distinctive words, used in the
+ * pdf_add_comments failure message so the model can pick a correct exact
+ * substring in a single retry instead of guessing.
+ */
+async function getQuoteHintsInDoc(
+  pdfjsLib: any,
+  doc: any,
+  pageNumber: number,
+  quote: string,
+): Promise<string[]> {
+  try {
+    const index = await loadPageTextIndex(doc, pdfjsLib, pageNumber);
+    if (!index) return [];
+    const lower = index.text.toLowerCase();
+    // Distinctive words first: longest words are the least likely to appear
+    // by accident elsewhere on the page.
+    const words = [...new Set(
+      normalizeWhitespace(quote.toLowerCase()).split(' ')
+        .map((w) => w.replace(/[^\p{L}\p{N}]/gu, ''))
+        .filter((w) => w.length >= 6),
+    )].sort((a, b) => b.length - a.length);
+    const snippets: string[] = [];
+    for (const word of words) {
+      let at = lower.indexOf(word);
+      while (at >= 0 && snippets.length < 2) {
+        const start = Math.max(0, at - 60);
+        const snippet = index.text.slice(start, at + quote.length + 60).trim();
+        if (snippet && !snippets.some((s) => s.includes(snippet))) {
+          snippets.push(`…${snippet}…`);
+        }
+        at = lower.indexOf(word, at + word.length);
+      }
+      if (snippets.length >= 2) break;
+    }
+    return snippets;
+  } catch {
+    return [];
   }
 }
 
@@ -379,16 +686,11 @@ registerTool({
     },
 });
 
-// ─── Tool 2: pdf_add_comment ────────────────────────────────────────────────
+// ─── Tool 2: pdf_add_comments ───────────────────────────────────────────────
 registerTool({
     definition: {
-        name: 'pdf_add_comment',
-        description: `Add an AI-generated annotation to a PDF file. The annotation is rendered as a blue highlight in the user's preview. You MUST provide the page number and copy the quote VERBATIM from the output of file_read (do not paraphrase, translate, or fix typos - the server locates the text on the page to place the highlight). Optional prefix/suffix around the quote helps disambiguate when the same text appears multiple times.
-
-The tool result reports "located": true/false. If it is false, the quote was not found in the PDF text, so no highlight will be shown - re-read the page with file_read and retry with an exact substring.
-
-Example usage:
-{ "path": "docs/paper.pdf", "page": 3, "quote": "This method achieves state-of-the-art results", "prefix": "On page 3, the authors claim ", "body": "State-of-the-art results should be verified against the latest benchmarks." }`,
+        name: 'pdf_add_comments',
+        description: `Add AI-generated annotations to a PDF file (one item per annotation; pass several items to add them in a single call - the PDF is parsed once instead of once per annotation). Each annotation is rendered as a blue highlight in the user's preview. Every item requires page (1-indexed) and quote (copied VERBATIM from the file_read output - do not paraphrase, translate, or fix typos) and body (the annotation text). Optional prefix/suffix disambiguate repeated text. The result reports per-item "located" status: items whose quote was not found are saved without a highlight and include the closest matching page text so you can correct the quote; duplicates (same page + quote + body) are skipped. Do NOT delete and re-add annotations. Max ${MAX_BATCH_COMMENTS} items per call.`,
         parameters: {
             type: 'object',
             properties: {
@@ -396,50 +698,49 @@ Example usage:
                     type: 'string',
                     description: 'The PDF file path (e.g. "docs/paper.pdf").',
                 },
-                page: {
-                    type: 'number',
-                    description: 'Page number (1-indexed). Use the [Page N] markers in file_read output to find the correct page.',
-                    minimum: 1,
-                },
-                quote: {
-                    type: 'string',
-                    description: 'The exact text to annotate (copy verbatim from the PDF text). The preview will search for this text on the specified page to position the highlight.',
-                },
-                body: {
-                    type: 'string',
-                    description: 'Your annotation text (what you want to say about this passage).',
-                },
-                prefix: {
-                    type: 'string',
-                    description: 'Optional. A few words BEFORE the quote to help disambiguate when the same quote appears multiple times on the page. E.g. "In section 2, we show that "',
-                },
-                suffix: {
-                    type: 'string',
-                    description: 'Optional. A few words AFTER the quote to help disambiguate. E.g. " which is important for the evaluation."',
+                comments: {
+                    type: 'array',
+                    minItems: 1,
+                    maxItems: MAX_BATCH_COMMENTS,
+                    description: 'Annotations to add.',
+                    items: {
+                        type: 'object',
+                        properties: {
+                            page: {
+                                type: 'number',
+                                description: 'Page number (1-indexed).',
+                                minimum: 1,
+                            },
+                            quote: {
+                                type: 'string',
+                                description: 'The exact text to annotate (copy verbatim from the PDF text).',
+                            },
+                            body: {
+                                type: 'string',
+                                description: 'Your annotation text (what you want to say about this passage).',
+                            },
+                            prefix: {
+                                type: 'string',
+                                description: 'Optional. A few words BEFORE the quote to disambiguate repeated text.',
+                            },
+                            suffix: {
+                                type: 'string',
+                                description: 'Optional. A few words AFTER the quote to disambiguate.',
+                            },
+                        },
+                        required: ['page', 'quote', 'body'],
+                    },
                 },
             },
-            required: ['path', 'page', 'quote', 'body'],
+            required: ['path', 'comments'],
         },
     },
     mode: 'server',
     execute: async (args, signal) => {
         void signal;
         const filePath = String(args.path ?? '');
-        const page = Number(args.page);
-        const quote = String(args.quote ?? '');
-        const body = String(args.body ?? '');
-        const prefix = args.prefix ? String(args.prefix) : undefined;
-        const suffix = args.suffix ? String(args.suffix) : undefined;
-
         if (!filePath.trim()) return 'Error: path is required';
         if (!/\.pdf$/i.test(filePath)) return `Error: "${filePath}" is not a PDF file`;
-        if (!Number.isInteger(page) || page < 1) return 'Error: page must be a positive integer';
-        if (!quote.trim()) return 'Error: quote is required';
-        if (!body.trim()) return 'Error: body (your annotation text) is required';
-
-        // Quote length guard: too short mismatches easily, too long is usually an LLM hallucination
-        if (quote.length < 4) return 'Error: quote is too short (min 4 chars) to reliably locate the text';
-        if (quote.length > 1000) return 'Error: quote is too long (max 1000 chars); quote should be a concise passage, not the whole page';
 
         try {
             validatePathSafe(filePath);
@@ -447,7 +748,6 @@ Example usage:
             return `Error: invalid path "${filePath}"`;
         }
 
-        // Check the PDF exists (early error so the agent learns the path is wrong)
         let absPdfPath: string;
         try {
             absPdfPath = validatePathSafe(filePath);
@@ -456,55 +756,97 @@ Example usage:
             return `Error: PDF file not found at "${filePath}". Make sure the file exists in the project.`;
         }
 
-        // Locate the text server-side via pdfjs and compute ratio coordinates: the annotation is saved with coordinates, so the preview highlights it right away.
-        const located = await locateQuote(absPdfPath, page, quote, prefix, suffix);
-        const effectivePage = located?.page ?? page;
+        const rawItems: any[] = Array.isArray(args.comments) ? args.comments : [];
+        if (rawItems.length === 0) return 'Error: comments array is required';
+        const items = rawItems.slice(0, MAX_BATCH_COMMENTS);
 
-        // Build the annotation (rects left empty when locating fails; the frontend falls back to a quote search at render time)
-        const comment = {
-            id: randomUUID(),
-            page: effectivePage,
-            rects: located?.rects ?? [],
-            quote: quote.trim(),
-            prefix: prefix?.trim(),
-            suffix: suffix?.trim(),
-            body: body.trim(),
-            author: 'agent' as const,
-            createdAt: new Date().toISOString(),
-        };
+        // Validate every item up front so one bad entry does not discard the batch silently
+        const validationErrors: string[] = [];
+        items.forEach((item, i) => {
+            const page = Number(item?.page);
+            const quote = String(item?.quote ?? '');
+            const body = String(item?.body ?? '');
+            if (!Number.isInteger(page) || page < 1) validationErrors.push(`#${i + 1}: page must be a positive integer`);
+            else if (!quote.trim()) validationErrors.push(`#${i + 1}: quote is required`);
+            else if (!body.trim()) validationErrors.push(`#${i + 1}: body is required`);
+            else if (quote.length < 4) validationErrors.push(`#${i + 1}: quote is too short (min 4 chars)`);
+            else if (quote.length > 1000) validationErrors.push(`#${i + 1}: quote is too long (max 1000 chars)`);
+        });
+        if (validationErrors.length > 0) {
+            return `Error: invalid comments (nothing was saved): ${validationErrors.join('; ')}${rawItems.length > MAX_BATCH_COMMENTS ? `. Only the first ${MAX_BATCH_COMMENTS} items are processed per call` : ''}`;
+        }
+
+        // Parse the PDF once and locate every quote against the open document
+        const opened = await openPdfDocument(absPdfPath);
+        if (!opened) {
+            return `Error: failed to open PDF "${filePath}" (text extraction unavailable), nothing was saved`;
+        }
+        const results: any[] = [];
+        const newComments: any[] = [];
+        try {
+            for (let i = 0; i < items.length; i += 1) {
+                const item = items[i];
+                const page = Number(item.page);
+                const quote = String(item.quote).trim();
+                const body = String(item.body).trim();
+                const prefix = item.prefix ? String(item.prefix) : undefined;
+                const suffix = item.suffix ? String(item.suffix) : undefined;
+
+                const located = await locateQuoteInDoc(opened.pdfjsLib, opened.doc, page, quote, prefix, suffix);
+                const effectivePage = located?.page ?? page;
+                const comment = {
+                    id: randomUUID(),
+                    page: effectivePage,
+                    rects: located?.rects ?? [],
+                    quote,
+                    prefix: prefix?.trim(),
+                    suffix: suffix?.trim(),
+                    body,
+                    author: 'agent' as const,
+                    createdAt: new Date().toISOString(),
+                };
+                newComments.push(comment);
+                const itemResult: any = { index: i, page: effectivePage, located: Boolean(located) };
+                if (located?.corrected) itemResult.note = `the quote is actually on page ${effectivePage}, not page ${page}`;
+                if (!located) {
+                    const hints = await getQuoteHintsInDoc(opened.pdfjsLib, opened.doc, effectivePage, quote);
+                    itemResult.message = hints.length
+                        ? `Quote not found - saved without highlight. Closest text on page ${effectivePage}: ${hints.join(' | ')}`
+                        : 'Quote not found - saved without highlight. Re-read the page with file_read for an exact substring.';
+                }
+                results.push(itemResult);
+            }
+        } finally {
+            await opened.doc.destroy?.();
+        }
 
         try {
             const updated = await enqueueWrite(filePath, async () => {
                 const current = await readSidecar(filePath);
-                // Dedupe: skip when an agent annotation with the same page + quote + body already exists
-                const duplicate = current.some((c: any) =>
-                    c?.author === 'agent'
-                    && c.page === effectivePage
-                    && c.quote === comment.quote
-                    && c.body === comment.body
-                );
-                if (duplicate) return current;
-                const next = [...current, comment];
+                const next = [...current];
+                for (const comment of newComments) {
+                    const duplicate = next.some((c: any) =>
+                        c?.author === 'agent'
+                        && c.page === comment.page
+                        && c.quote === comment.quote
+                        && c.body === comment.body
+                    );
+                    if (!duplicate) next.push(comment);
+                    else results[newComments.indexOf(comment)].duplicate = true;
+                }
                 await writeSidecar(filePath, next);
                 return next;
             });
-
-            const inserted = updated.some((c: any) => c.id === comment.id);
-            const actionMsg = !inserted
-                ? 'Skipped duplicate annotation (same page, quote, and body already exists).'
-                : located
-                    ? `Added annotation to "${filePath}" page ${effectivePage}${located.corrected ? ` (the quote is actually on page ${effectivePage}, not page ${page})` : ''}.`
-                    : `Saved annotation to "${filePath}" page ${effectivePage}, but the quote was NOT found in the PDF text, so no highlight will be shown. Re-read the page with file_read and retry with an exact substring if the highlight matters.`;
+            const added = results.filter((r) => !r.duplicate).length;
             return JSON.stringify({
                 success: true,
-                ...(inserted ? { commentId: comment.id } : {}),
-                page: effectivePage,
-                located: Boolean(located),
+                added,
+                skippedDuplicates: results.length - added,
                 totalComments: updated.length,
-                message: actionMsg,
+                results,
             });
         } catch (error: any) {
-            return `Error saving annotation: ${String(error?.message ?? error)}`;
+            return `Error saving annotations: ${String(error?.message ?? error)}`;
         }
     },
 });

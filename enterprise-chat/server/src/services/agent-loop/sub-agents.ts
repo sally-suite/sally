@@ -28,7 +28,7 @@ export const SUB_AGENTS: Record<string, SubAgentDefinition> = {
       'General-purpose worker: can read/write project files and run commands. Use for delegated implementation or bulk subtasks.',
     tools: [
       'file_read', 'file_map', 'file_edit', 'shell', 'create_images',
-      'pdf_list_comments', 'pdf_add_comment', 'pdf_remove_comment',
+      'pdf_list_comments', 'pdf_add_comments', 'pdf_remove_comment',
       'markdown_to_word', 'pdf_to_image', 'analyze_image', 'mcp:*',
     ],
     maxSteps: SUB_MAX_STEPS,
