@@ -26,7 +26,7 @@ export interface PdfAnnotationTarget {
     /**
      * Quick AI actions on a selection (explain / translate / summarize): the annotation
      * layer builds the prompt from the selection and sends it to the agent, which writes
-     * results back as comments via pdf_add_comment. Hide the toolbar entry when unset.
+     * results back as comments via pdf_add_comments. Hide the toolbar entry when unset.
      */
     quickAction?: (anchor: PdfSelectionAnchor, action: PdfQuickActionKind, options?: PdfQuickActionOptions) => void;
 }
@@ -97,33 +97,68 @@ function normalizeWhitespace(text: string | undefined | null): string {
     return (text || '').replace(/\s+/g, ' ').trim();
 }
 
-/** A textLayer span and its on-screen rect. */
+/** A textLayer span (with normalized→raw char offsets) and its on-screen rect. */
 interface SpanEntry {
+    /** Normalized span text (whitespace collapsed). */
     text: string;
+    /** Normalized char index → offset in the span's raw textContent. */
+    rawOffsets: number[];
+    /** The span element, for building DOM Ranges over its text nodes. */
+    element: HTMLElement;
     rect: DOMRect;
 }
 
+/** Collapse whitespace runs of a span and record the raw offset of every kept char. */
+function buildSpanText(rawText: string): { text: string; rawOffsets: number[] } {
+    let text = '';
+    const rawOffsets: number[] = [];
+    let pendingSpace = -1;
+    let seenNonSpace = false;
+    for (let i = 0; i < rawText.length; i += 1) {
+        if (/\s/.test(rawText[i])) {
+            if (seenNonSpace && pendingSpace < 0) pendingSpace = i;
+            continue;
+        }
+        if (pendingSpace >= 0) {
+            text += ' ';
+            rawOffsets.push(pendingSpace);
+            pendingSpace = -1;
+        }
+        seenNonSpace = true;
+        text += rawText[i];
+        rawOffsets.push(i);
+    }
+    return { text, rawOffsets };
+}
+
 /**
- * Join span texts with the given separator, recording the owning span index per char.
+ * Join span texts with the given separator, recording the owning span index and
+ * normalized offset within that span per char.
  *
  * textLayer segments by text item: adjacent English spans often lack space chars
  * (positioned layout), and Chinese never has them. No single join style matches
  * every document, so callers try `''` and `' '` in turn.
  */
-function buildTextIndex(spans: SpanEntry[], joiner: '' | ' '): { text: string; charSpan: number[] } {
+function buildTextIndex(
+    spans: SpanEntry[],
+    joiner: '' | ' ',
+): { text: string; charSpan: number[]; charOffset: number[] } {
     let text = '';
     const charSpan: number[] = [];
+    const charOffset: number[] = [];
     spans.forEach((span, index) => {
         if (joiner && text) {
             text += joiner;
             charSpan.push(index);
+            charOffset.push(-1);
         }
-        for (const ch of span.text) {
-            text += ch;
+        for (let j = 0; j < span.text.length; j += 1) {
+            text += span.text[j];
             charSpan.push(index);
+            charOffset.push(j);
         }
     });
-    return { text, charSpan };
+    return { text, charSpan, charOffset };
 }
 
 /** Locate `quote` in the joined text (prefix/suffix disambiguate repeated occurrences). */
@@ -194,11 +229,51 @@ function mergeRowRects(covered: DOMRect[]): RowRect[] {
 }
 
 /**
+ * Glyph-precise rects for the char range [start, end) within a span's textContent.
+ *
+ * A DOM Range over the actual text nodes returns per-line rects that only cover
+ * the matched characters, unlike the span's own rect which spans the whole item.
+ */
+function rectsForCharOffsets(span: HTMLElement, start: number, end: number): DOMRect[] {
+    try {
+        const walker = document.createTreeWalker(span, NodeFilter.SHOW_TEXT);
+        let pos = 0;
+        let startContainer: Text | null = null;
+        let startOffset = 0;
+        let endContainer: Text | null = null;
+        let endOffset = 0;
+        let node = walker.nextNode();
+        while (node) {
+            const textNode = node as Text;
+            const len = textNode.length;
+            if (!startContainer && pos + len > start) {
+                startContainer = textNode;
+                startOffset = start - pos;
+            }
+            if (startContainer && pos + len >= end) {
+                endContainer = textNode;
+                endOffset = end - pos;
+                break;
+            }
+            pos += len;
+            node = walker.nextNode();
+        }
+        if (!startContainer || !endContainer) return [];
+        const domRange = document.createRange();
+        domRange.setStart(startContainer, startOffset);
+        domRange.setEnd(endContainer, endOffset);
+        return Array.from(domRange.getClientRects()).filter((rect) => rect.width > 0 && rect.height > 0);
+    } catch {
+        return [];
+    }
+}
+
+/**
  * Search the page textLayer for `quote` (plus optional prefix/suffix) and return
  * normalized ratio-coord rects; empty array when not found.
  *
  * Fallback for "server could not locate" cases (empty rects, e.g. legacy data or a
- * quote that differs from the PDF text); normally pdf_add_comment already computes
+ * quote that differs from the PDF text); normally pdf_add_comments already computes
  * coords server-side.
  */
 export function findQuoteRects(
@@ -217,28 +292,50 @@ export function findQuoteRects(
     // Collect text and rect from every span (empty spans hold no locatable text)
     const spans: SpanEntry[] = [];
     layer.querySelectorAll('span').forEach((span) => {
-        const text = normalizeWhitespace(span.textContent);
-        if (!text) return;
+        if (!normalizeWhitespace(span.textContent)) return;
         const rect = span.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0) return;
-        spans.push({ text, rect });
+        const normalized = buildSpanText(span.textContent || '');
+        spans.push({
+            text: normalized.text,
+            rawOffsets: normalized.rawOffsets,
+            element: span as HTMLElement,
+            rect,
+        });
     });
     if (spans.length === 0) return [];
 
     // Try both join styles: no separator (Chinese / positioned English) and space-joined (English across spans)
     for (const joiner of ['', ' '] as const) {
-        const { text, charSpan } = buildTextIndex(spans, joiner);
+        const { text, charSpan, charOffset } = buildTextIndex(spans, joiner);
         if (!text) continue;
         const range = findQuoteRange(text, quote, prefix, suffix);
         if (!range) continue;
 
-        const covered: DOMRect[] = [];
-        const seen = new Set<number>();
+        // Per-span covered window of normalized chars (the match may start/end
+        // mid-span, and one highlight should not cover the whole span).
+        const windows = new Map<number, { start: number; end: number }>();
         for (let i = range.start; i < range.end; i += 1) {
             const spanIndex = charSpan[i];
-            if (typeof spanIndex !== 'number' || seen.has(spanIndex)) continue;
-            seen.add(spanIndex);
-            covered.push(spans[spanIndex].rect);
+            const offset = charOffset[i];
+            if (typeof spanIndex !== 'number' || offset < 0) continue;
+            const win = windows.get(spanIndex);
+            if (!win) {
+                windows.set(spanIndex, { start: offset, end: offset + 1 });
+            } else {
+                win.start = Math.min(win.start, offset);
+                win.end = Math.max(win.end, offset + 1);
+            }
+        }
+        if (windows.size === 0) continue;
+
+        // Resolve each window to precise glyph rects via a DOM Range over the span.
+        const covered: DOMRect[] = [];
+        for (const [spanIndex, win] of windows) {
+            const span = spans[spanIndex];
+            const rawStart = span.rawOffsets[win.start];
+            const rawEnd = span.rawOffsets[win.end - 1] + 1;
+            covered.push(...rectsForCharOffsets(span.element, rawStart, rawEnd));
         }
         if (covered.length === 0) continue;
 

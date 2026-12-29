@@ -33,7 +33,7 @@ const BASE_EXTERNAL_MODULES = [
   // Native canvas JS wrapper (used by pdf-to-image tool).
   '@napi-rs/canvas',
   // ESM-only, imported at runtime through a Function wrapper (invisible to
-  // esbuild): used by file_read PDF extraction and pdf_add_comment quote
+  // esbuild): used by file_read PDF extraction and pdf_add_comments quote
   // locating. Must stay in node_modules after bundling.
   'pdfjs-dist',
 ];

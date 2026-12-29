@@ -22,6 +22,6 @@ import './delegate';
 export const BUILTIN_TOOL_NAMES = [
   'file_read', 'file_map', 'file_edit', 'shell',
   'pdf_to_image', 'analyze_image', 'create_images',
-  'pdf_list_comments', 'pdf_add_comment', 'pdf_remove_comment',
+  'pdf_list_comments', 'pdf_add_comments', 'pdf_remove_comment',
   'delegate',
 ];

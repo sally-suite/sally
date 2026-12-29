@@ -555,7 +555,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           // right away. Can't rely on file_watch alone — the agent's first write creates
           // the comments/<dir>/ directory, and fs.watch often misses events under a
           // newly created directory.
-          if (!isError && (name === 'pdf_add_comment' || name === 'pdf_remove_comment')) {
+          if (!isError && (name === 'pdf_add_comments' || name === 'pdf_remove_comment')) {
             window.dispatchEvent(new CustomEvent('pdf_comments_changed'));
           }
           const handle = toolCards.get(callId);
@@ -843,7 +843,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'analyze_image',
             'create_images',
             'pdf_list_comments',
-            'pdf_add_comment',
+            'pdf_add_comments',
             'pdf_remove_comment',
             'mcp:*',
             'delegate',

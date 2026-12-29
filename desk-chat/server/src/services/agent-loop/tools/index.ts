@@ -29,7 +29,7 @@ export const BUILTIN_TOOL_NAMES = [
   'analyze_image',
   'create_images',
   'pdf_list_comments',
-  'pdf_add_comment',
+  'pdf_add_comments',
   'pdf_remove_comment',
   'delegate',
 ];
