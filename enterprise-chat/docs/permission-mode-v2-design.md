@@ -99,7 +99,7 @@ auto / manual 档审批门：
 （manual 行为），属于可接受的退化。类型 union 仅含三档新值。
 
 类型 union 更新点：`RunToolContext.permissionMode`、`AgentRunBody.permissionMode`、
-delegate 透传类型（`tools/delegate.ts`、`sub-agents.ts`，两端）。
+fork 透传类型（`tools/fork.ts`、`sub-agents.ts`，两端）。
 
 ### 4.2 前端 localStorage（`permission-mode-util.ts`）
 
@@ -114,7 +114,7 @@ key `sally-permission-mode` 不变，仅认三档新值，其余一律回落 `au
    `SYSTEM_COMMANDS` 拆分 `PROJECT_FILE_OPS` + `analyzeCommand` 产出 projectLocal 标记；
 3. `tools/shell.ts`（两端）：按 §2.2 顺序重写审批门，移除 read-only 分支；
 4. desk `tools/browser.ts`：mode 分支对齐（移除 read-only 分支，manual/auto 走审批卡）；
-5. `tools/delegate.ts` / `sub-agents.ts`：类型透传，无逻辑改动。
+5. `tools/fork.ts` / `sub-agents.ts`：类型透传，无逻辑改动。
 
 **前端（packages/chat-list）**
 

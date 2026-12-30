@@ -1,13 +1,13 @@
 /**
- * Built-in sub-agent presets for the delegate tool (design:
- * docs/agent-loop-sub-agent-delegate-design.md §5.2/§5.3).
+ * Built-in sub-agent presets for the fork tool (design:
+ * docs/agent-loop-sub-agent-fork-design.md §5.2/§5.3).
  *
  * v1 hardcodes `explore` (read-only) and `worker` (full server tools minus
- * delegate); the v2 `agent_definitions` DB table replaces this registry.
+ * fork); the v2 `agent_definitions` DB table replaces this registry.
  * @module services/agent-loop/sub-agents
  */
 
-import { SUB_MAX_STEPS, type DelegateJob, type SubAgentDefinition } from './types';
+import { SUB_MAX_STEPS, type ForkJob, type LoopMessage, type SubAgentDefinition, type ToolDefinition } from './types';
 
 export const SUB_AGENTS: Record<string, SubAgentDefinition> = {
   explore: {
@@ -25,7 +25,7 @@ export const SUB_AGENTS: Record<string, SubAgentDefinition> = {
   worker: {
     name: 'worker',
     description:
-      'General-purpose worker: can read/write project files and run commands. Use for delegated implementation or bulk subtasks.',
+      'General-purpose worker: can read/write project files and run commands. Use for forked implementation or bulk subtasks.',
     tools: [
       'file_read', 'file_map', 'file_edit', 'shell', 'create_images',
       'pdf_list_comments', 'pdf_add_comments', 'pdf_remove_comment',
@@ -33,7 +33,7 @@ export const SUB_AGENTS: Record<string, SubAgentDefinition> = {
     ],
     maxSteps: SUB_MAX_STEPS,
     systemPrompt:
-      'You are a task-execution sub-agent. Complete the delegated task precisely and report back. ' +
+      'You are a task-execution sub-agent. Complete the forked task precisely and report back. ' +
       'Write large outputs to files under the project root and return only file references plus a concise summary of what you did. ' +
       'Stay inside the task boundary: do not start related-but-unrequested work.',
   },
@@ -44,41 +44,32 @@ export function getSubAgent(name: string): SubAgentDefinition | undefined {
 }
 
 /**
- * Compose the child run's single user message (design §5.3: fresh context —
- * no parent assistant/tool messages and no parent system prompt. A capped
- * block of the parent's recent USER messages is injected so the user's own
- * constraints survive even when the model omits `context`; the task prompt
- * must still be self-contained: objective / output format / tool guidance /
- * boundary).
+ * Compose the child run's task message (design §5.3 v2.2): under fork semantics
+ * the child INHERITS the parent's full context (buildForkMessages snapshot is
+ * prepended by buildChildRunBody), so this message only needs to state the
+ * fork role, the task (objective / output format / tool guidance / boundary)
+ * and the summary-only reply contract.
  */
 export function buildChildTaskPrompt(
   task: string,
   context?: string,
   agentName?: string,
-  parentConversation?: string,
 ): string {
   const lines = [
-    `You are a delegated sub-agent${agentName ? ` (${agentName})` : ''} working inside the parent agent's project directory.`,
-    'Complete the following task and reply with your final summary — this reply is the ONLY thing the parent agent will see.',
+    `You are a forked copy of the parent agent${agentName ? ` (${agentName} preset: you see the parent's full tool list, but can only execute the preset's tools)` : ''}, working inside the same project directory. Your context above is the parent's full conversation history — use it; do not redo work it already shows as done.`,
+    'Any "[Step budget]" messages in that history belong to the parent run (kept verbatim for cache alignment) — ignore them for your own step budget.',
+    'Execute ONLY the task below and reply with your final summary — this reply is the ONLY thing the parent agent will see.',
     '',
     '## Task',
     task,
   ];
-  if (parentConversation) {
-    lines.push(
-      '',
-      '## Parent conversation (recent user messages)',
-      'The user said the following to the parent agent — honor these constraints within your task boundary:',
-      parentConversation,
-    );
-  }
   if (context) {
     lines.push('', '## Parent-provided context', context);
   }
   return lines.join('\n');
 }
 
-/** AgentRunBody for one delegated child run (local placement or queue worker). */
+/** AgentRunBody for one forked child run (local placement or queue worker). */
 export function buildChildRunBody(args: {
   childSessionId: string;
   childRunId: string;
@@ -88,7 +79,19 @@ export function buildChildRunBody(args: {
   agentName: string;
   task: string;
   context?: string;
-  parentConversation?: string;
+  /**
+   * Fork-context snapshot (§5.3 v2.2, buildForkMessages output): system
+   * message + parent history. Prepended verbatim; the task message is
+   * appended after it. When absent/empty, fall back to the preset
+   * systemPrompt so the child still gets a system message.
+   */
+  forkMessages?: LoopMessage[];
+  /**
+   * v2.4 fork cache alignment: the parent's model-visible tool definitions,
+   * replayed verbatim as the child's visible set (AgentRunBody.inheritTools).
+   * Execution is still gated to the preset whitelist by the child loop.
+   */
+  inheritTools?: ToolDefinition[];
   model?: string;
   provider?: string;
   projectRoot?: string;
@@ -103,9 +106,10 @@ export function buildChildRunBody(args: {
   depth: number;
   runKind: 'sub';
   subAgent: string;
-  messages: { role: 'user'; content: string }[];
-  instruction: string;
+  messages: LoopMessage[];
+  instruction?: string;
   tools: string[];
+  inheritTools?: ToolDefinition[];
   model?: string;
   provider?: string;
   projectRoot?: string;
@@ -117,6 +121,7 @@ export function buildChildRunBody(args: {
   subTask: string;
 } {
   const def = getSubAgent(args.agentName) ?? SUB_AGENTS.worker;
+  const forkContext = args.forkMessages && args.forkMessages.length ? args.forkMessages : undefined;
   return {
     sessionId: args.childSessionId,
     runId: args.childRunId,
@@ -126,12 +131,18 @@ export function buildChildRunBody(args: {
     runKind: 'sub',
     subAgent: args.agentName,
     subTask: args.task,
-    messages: [{
-      role: 'user',
-      content: buildChildTaskPrompt(args.task, args.context, args.agentName, args.parentConversation),
-    }],
-    instruction: def.systemPrompt,
+    messages: [
+      ...(forkContext ?? []),
+      {
+        role: 'user',
+        content: buildChildTaskPrompt(args.task, args.context, args.agentName),
+      },
+    ],
+    // fork 模式不设 instruction：历史首位已带父 system 消息（再设会双 system）。
+    // 无 fork 快照时回落预设 systemPrompt，保证子 run 仍有 system 消息。
+    ...(forkContext ? {} : { instruction: def.systemPrompt }),
     tools: def.tools,
+    ...(args.inheritTools?.length ? { inheritTools: args.inheritTools } : {}),
     ...(args.model ? { model: args.model } : {}),
     ...(args.provider ? { provider: args.provider } : {}),
     ...(args.projectRoot ? { projectRoot: args.projectRoot } : {}),
@@ -143,8 +154,8 @@ export function buildChildRunBody(args: {
   };
 }
 
-/** Map a queued DelegateJob onto the child run body (queue-worker side). */
-export function childBodyFromJob(job: DelegateJob) {
+/** Map a queued ForkJob onto the child run body (queue-worker side). */
+export function childBodyFromJob(job: ForkJob) {
   return buildChildRunBody({
     childSessionId: job.childSessionId,
     childRunId: job.childRunId,
@@ -154,7 +165,8 @@ export function childBodyFromJob(job: DelegateJob) {
     agentName: job.agent,
     task: job.task,
     ...(job.context ? { context: job.context } : {}),
-    ...(job.parentConversation ? { parentConversation: job.parentConversation } : {}),
+    ...(job.messages?.length ? { forkMessages: job.messages } : {}),
+    ...(job.inheritTools?.length ? { inheritTools: job.inheritTools } : {}),
     ...(job.model ? { model: job.model } : {}),
     ...(job.provider ? { provider: job.provider } : {}),
     ...(job.projectRoot ? { projectRoot: job.projectRoot } : {}),

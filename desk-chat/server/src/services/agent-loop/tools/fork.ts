@@ -1,8 +1,8 @@
 /**
- * The `delegate` tool: spawn sub-agent runs for delegated tasks (design:
- * docs/agent-loop-sub-agent-delegate-design.md).
+ * The `fork` tool: spawn sub-agent runs for forked tasks (design:
+ * docs/agent-loop-sub-agent-fork-design.md).
  *
- * One call carries a `tasks` array (max DELEGATE_MAX_TASKS) — N independent child
+ * One call carries a `tasks` array (max FORK_MAX_TASKS) — N independent child
  * runs, each on its own synthetic session (`${parent}#sub-<runId8>`), fanned
  * out in parallel (§2.7: the ordered scheduler stays untouched; batching is
  * in the tool). The tool PARKS (§6.7 v1: park, not busy-wait) until every
@@ -14,12 +14,12 @@
  * `BUFFER_MAX` would then evict the parent's own events on reconnect replay).
  *
  * Desk edition: single-instance, local placement only (no Redis run-bus /
- * delegate queue). @module services/agent-loop/tools/delegate
+ * fork queue). @module services/agent-loop/tools/fork
  */
 
 import { randomUUID } from 'node:crypto';
 import { registerTool } from '../registry';
-import type { LoopHandle } from '../loop';
+import { buildForkMessages, type LoopHandle } from '../loop';
 import {
   startRun,
   subscribe,
@@ -29,8 +29,8 @@ import {
   getMaxRunsPerUser,
 } from '../manager';
 import { buildChildRunBody, getSubAgent, SUB_AGENTS } from '../sub-agents';
-import type { AgentEvent, DelegateTask, RunToolContext } from '../types';
-import { DELEGATE_JOIN_TIMEOUT_MS, DELEGATE_MAX_DEPTH, DELEGATE_MAX_TASKS, SUB_MAX_STEPS } from '../types';
+import type { AgentEvent, ForkTask, RunToolContext } from '../types';
+import { FORK_JOIN_TIMEOUT_MS, FORK_MAX_DEPTH, FORK_MAX_TASKS, SUB_MAX_STEPS } from '../types';
 
 /** Event types bridged from child runs into the parent stream (§6.1 whitelist). */
 const BRIDGED_EVENT_TYPES = new Set<string>([
@@ -76,15 +76,15 @@ function statusFromReason(reason: unknown, sawFatalError: boolean): ChildStatus 
 
 registerTool({
   definition: {
-    name: 'delegate',
+    name: 'fork',
     description:
-      'Spawn one or more sub-agent runs to work on delegated tasks. Each sub-agent runs with an independent context and returns only a final summary. Use for parallel research, bulk exploration, or isolated subtasks. Sub-agents share the project directory: have them write large outputs to files and return only file references plus a short summary.',
+      'Fork yourself into one or more sub-agent runs to execute tasks in parallel. Each sub-agent INHERITS your full current context (system prompt + conversation history + tool list, assembled server-side) and returns only a final summary — including the plan/outline you wrote BEFORE this call, so for large deliverables agree on the outline (with the user) first, then fork. State the division of labor in the call text / per-task fields so siblings do not duplicate work. Use for parallel research, bulk exploration, or isolated subtasks. Sub-agents share the project directory: have them write large outputs to files and return only file references plus a short summary.',
     parameters: {
       type: 'object',
       properties: {
         tasks: {
           type: 'array',
-          maxItems: DELEGATE_MAX_TASKS,
+          maxItems: FORK_MAX_TASKS,
           description: `Sub-agent tasks. Agent types: ${Object.values(SUB_AGENTS)
             .map((a) => `${a.name} — ${a.description}`)
             .join(' | ')}`,
@@ -107,32 +107,44 @@ registerTool({
   },
   mode: 'server',
   execute: async (args: Record<string, unknown>, signal: AbortSignal, _ui, ctx?: RunToolContext) => {
-    const delegate = ctx?.delegate;
-    if (!delegate || !ctx) {
-      return JSON.stringify({ error: 'delegate is only available inside a running agent loop' });
+    const fork = ctx?.fork;
+    if (!fork || !ctx) {
+      return JSON.stringify({ error: 'fork is only available inside a running agent loop' });
     }
-    const parentSessionId = delegate.parentSessionId;
-    const parentRunId = delegate.parentRunId;
-    const depth = delegate.depth + 1;
+    const parentSessionId = fork.parentSessionId;
+    const parentRunId = fork.parentRunId;
+    const depth = fork.depth + 1;
 
-    // Depth gate (§6.5): the sub-agent pools omit `delegate`, so children cannot
+    // Fork-context snapshot (§5.3 v2.2): ONE copy of the parent's current
+    // messages per fork call, shared by all tasks in this call. Cut/filters/
+    // caps are applied by buildForkMessages (see loop.ts).
+    const forkSnapshot = fork.forkMessages?.length ? buildForkMessages(fork.forkMessages) : undefined;
+
+    // v2.4 cache alignment: the parent's EXACT model-visible tool definitions,
+    // read at execute time (live view) and copied so the child body owns its
+    // own array. The child replays them verbatim so its first request
+    // serializes byte-identically to the parent's last call (prompt-cache
+    // prefix match); execution stays whitelist-gated (executeCall).
+    const inheritTools = fork.getTools?.() ?? [];
+
+    // Depth gate (§6.5): the sub-agent pools omit `fork`, so children cannot
     // call it anyway — this is the belt to that braces.
-    if (depth > DELEGATE_MAX_DEPTH) {
-      return JSON.stringify({ error: `delegate nesting depth ${depth} exceeds the cap (${DELEGATE_MAX_DEPTH})` });
+    if (depth > FORK_MAX_DEPTH) {
+      return JSON.stringify({ error: `fork nesting depth ${depth} exceeds the cap (${FORK_MAX_DEPTH})` });
     }
 
     const rawTasks = args.tasks;
-    const taskList: DelegateTask[] = Array.isArray(rawTasks)
-      ? (rawTasks as DelegateTask[])
+    const taskList: ForkTask[] = Array.isArray(rawTasks)
+      ? (rawTasks as ForkTask[])
       : rawTasks
-        ? [rawTasks as DelegateTask]
+        ? [rawTasks as ForkTask]
         : [];
     const tasks = taskList.filter((t) => t && typeof t.task === 'string' && t.task.trim());
     if (!tasks.length) {
       return JSON.stringify({ error: 'no valid tasks' });
     }
-    if (tasks.length > DELEGATE_MAX_TASKS) {
-      return JSON.stringify({ error: `too many tasks (${tasks.length} > ${DELEGATE_MAX_TASKS})` });
+    if (tasks.length > FORK_MAX_TASKS) {
+      return JSON.stringify({ error: `too many tasks (${tasks.length} > ${FORK_MAX_TASKS})` });
     }
     for (const t of tasks) {
       if (!getSubAgent(String(t.agent))) {
@@ -156,7 +168,7 @@ registerTool({
 
     const children: ChildHandle[] = [];
 
-    const spawnChild = (task: DelegateTask): ChildHandle => {
+    const spawnChild = (task: ForkTask): ChildHandle => {
       const childRunId = randomUUID();
       const childSessionId = childSessionIdFor(parentSessionId, childRunId);
       const agentName = String(task.agent);
@@ -181,7 +193,7 @@ registerTool({
           depth,
         } as AgentEvent;
         try {
-          delegate.adoptChildEvent(bridged);
+          fork.adoptChildEvent(bridged);
         } catch {
           // bridging must never break the join
         }
@@ -227,10 +239,11 @@ registerTool({
         agentName,
         task: task.task,
         ...(task.context ? { context: task.context } : {}),
-        ...(delegate.parentConversation ? { parentConversation: delegate.parentConversation } : {}),
-        ...(delegate.model ? { model: delegate.model } : {}),
-        ...(delegate.provider ? { provider: delegate.provider } : {}),
-        ...(delegate.projectRoot ? { projectRoot: delegate.projectRoot } : {}),
+        ...(forkSnapshot ? { forkMessages: forkSnapshot } : {}),
+        ...(inheritTools.length ? { inheritTools } : {}),
+        ...(fork.model ? { model: fork.model } : {}),
+        ...(fork.provider ? { provider: fork.provider } : {}),
+        ...(fork.projectRoot ? { projectRoot: fork.projectRoot } : {}),
         ...(ctx.projectId != null ? { projectId: ctx.projectId } : {}),
         ...(ctx.userEmail ? { userEmail: ctx.userEmail } : {}),
         ...(ctx.permissionMode ? { permissionMode: ctx.permissionMode } : {}),
@@ -265,11 +278,11 @@ registerTool({
 
       const joinAll = Promise.all(children.map((c) => c.promise));
       const timedOut = new Promise<'timeout'>((resolve) => {
-        timeoutTimer = setTimeout(() => resolve('timeout'), DELEGATE_JOIN_TIMEOUT_MS);
+        timeoutTimer = setTimeout(() => resolve('timeout'), FORK_JOIN_TIMEOUT_MS);
         timeoutTimer.unref?.();
       });
       const aborted = new Promise<never>((_, reject) => {
-        const onAbort = () => reject(Object.assign(new Error('delegate join aborted'), { name: 'AbortError' }));
+        const onAbort = () => reject(Object.assign(new Error('fork join aborted'), { name: 'AbortError' }));
         if (signal.aborted) onAbort();
         else signal.addEventListener('abort', onAbort, { once: true });
       });
@@ -295,7 +308,7 @@ registerTool({
               task: child.task,
               agent: child.agent,
               status: 'partial',
-              summary: `join timed out after ${DELEGATE_JOIN_TIMEOUT_MS / 60000} min — cancelled`,
+              summary: `join timed out after ${FORK_JOIN_TIMEOUT_MS / 60000} min — cancelled`,
               childSessionId: child.childSessionId,
             });
           }

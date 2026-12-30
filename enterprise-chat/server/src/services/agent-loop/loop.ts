@@ -45,7 +45,7 @@ import type {
   ToolCallBlock,
   ToolDefinition,
 } from './types';
-import { DEFAULT_MAX_STEPS, DELEGATE_PARENT_CONTEXT_MAX_CHARS, DELEGATE_PARENT_CONTEXT_MAX_MESSAGES, DELEGATE_PARENT_CONTEXT_TOTAL_CHARS } from './types';
+import { DEFAULT_MAX_STEPS, FORK_CONTEXT_MAX_MESSAGES, FORK_CONTEXT_MAX_TOTAL_CHARS } from './types';
 import { SAFETY_SECTION, OUTPUT_FORMAT_SECTION } from './prompt-modules';
 
 const DEFAULT_MODEL = process.env.AGENT_LOOP_MODEL || 'deepseek-chat';
@@ -121,21 +121,60 @@ export function compactToolResults(messages: LoopMessage[]): void {
 }
 
 /**
- * Assemble the parent-conversation block handed to delegated children (§5.3):
- * the most recent user messages, capped per message and in total. The child
- * prompt must be self-contained — this guarantees the user's own spoken
- * constraints (plan choices, exclusions, style rules) reach the child even
- * when the parent model forgets to write them into `task`/`context`.
+ * Build the fork snapshot handed to forked children (design §5.3): a copy
+ * of the parent run's CURRENT message array — system message + full history —
+ * with the task message appended later (buildChildTaskPrompt). Rules:
+ *
+ * 1. TRAILING CUT: drop everything from the last assistant(tool_calls) message
+ *    onward — that message is the in-flight fork call itself (plus any same-turn
+ *    tool results pushed before it executed). OpenAI protocol requires tool_calls
+ *    to be followed by their tool messages; copying them without the results
+ *    would produce an invalid sequence. The cut yields exactly the clean history
+ *    as of the end of the previous turn. v2.3: the dispatch message's TEXT is
+ *    preserved (tool_calls stripped) — models typically write the plan/overview
+ *    ("dispatching agents for sections 2/3/4…") alongside the fork call, and
+ *    that overview is exactly what forked children must inherit.
+ * 2. KEEP everything else verbatim — including assistant `reasoning_content`
+ *    and `[Step budget]` nudges (v2.4 cache alignment). Both are part of the
+ *    parent's cached request prefix; stripping either forks the prefix at its
+ *    first occurrence and forfeits the child's first-call prompt-cache hit.
+ *    The task prompt (buildChildTaskPrompt) tells the child the nudges belong
+ *    to the parent run. The source array is already compacted in place by
+ *    compactToolResults before each model call, so tool results arrive squeezed.
+ * 3. CAP: drop oldest non-system messages beyond FORK_CONTEXT_MAX_MESSAGES /
+ *    FORK_CONTEXT_MAX_TOTAL_CHARS.
  */
-export function buildParentConversation(messages: LoopMessage[]): string | undefined {
-  const userContents = messages
-    .filter((m) => m.role === 'user' && typeof m.content === 'string' && m.content.trim())
-    .map((m) => truncateToolContent(m.content as string, DELEGATE_PARENT_CONTEXT_MAX_CHARS))
-    .slice(-DELEGATE_PARENT_CONTEXT_MAX_MESSAGES);
-  if (!userContents.length) return undefined;
-  const block = userContents.join('\n\n---\n\n');
-  if (block.length <= DELEGATE_PARENT_CONTEXT_TOTAL_CHARS) return block;
-  return truncateToolContent(block, DELEGATE_PARENT_CONTEXT_TOTAL_CHARS);
+export function buildForkMessages(messages: LoopMessage[]): LoopMessage[] {
+  // 1. trailing cut
+  let end = messages.length;
+  for (let i = messages.length - 1; i >= 0; i--) {
+    if (messages[i].role === 'assistant' && messages[i].tool_calls?.length) {
+      end = i;
+      break;
+    }
+  }
+  let forked = messages.slice(0, end);
+  // v2.3: keep the dispatch message's text content (tool_calls stripped — an
+  // assistant message with plain content is protocol-valid). Without this the
+  // "output the overview/outline BEFORE dispatching" pattern breaks whenever
+  // the model writes the overview in the same message as the fork call.
+  const dispatchContent = end < messages.length ? messages[end]?.content : undefined;
+  if (
+    (typeof dispatchContent === 'string' && dispatchContent.trim()) ||
+    (Array.isArray(dispatchContent) && dispatchContent.length)
+  ) {
+    forked = [...forked, { role: 'assistant', content: dispatchContent }];
+  }
+  // 2. verbatim (reasoning_content + step-budget nudges stay — see JSDoc)
+  // 3. caps (system message at index 0 is kept)
+  let body = forked.filter((m) => m.role !== 'system');
+  const system = forked.filter((m) => m.role === 'system');
+  if (body.length > FORK_CONTEXT_MAX_MESSAGES) body = body.slice(-FORK_CONTEXT_MAX_MESSAGES);
+  const totalChars = () => body.reduce((n, m) => n + String(m.content ?? '').length, 0);
+  while (body.length > 1 && totalChars() > FORK_CONTEXT_MAX_TOTAL_CHARS) {
+    body = body.slice(1);
+  }
+  return [...system, ...body];
 }
 
 type Subscriber = (event: AgentEvent) => void;
@@ -155,11 +194,15 @@ export class AgentLoop {
   private toolDefinitions: ToolDefinition[] = [];
   /** Name pool declared by the client for this run (siege install pool). */
   private toolPool: string[] = [];
+  /** v2.4 fork cache alignment: names this run may EXECUTE (resolved whitelist). */
+  private allowedToolNames: Set<string> = new Set();
+  /** v2.4 fork cache alignment: visible defs are the inherited parent set (forked child). */
+  private inheritToolsMode = false;
   /** Per-run user email, used to attribute usage records. */
   private userEmail: string | undefined;
-  /** Sub-agent delegation: 'sub' runs are delegated children (usage attribution, prompt rules). */
+  /** Sub-agent fork: 'sub' runs are forked children (usage attribution, prompt rules). */
   private runKind: 'main' | 'sub' = 'main';
-  /** Sub-agent delegation: nesting depth of this run (0 = main). */
+  /** Sub-agent fork: nesting depth of this run (0 = main). */
   private depth = 0;
   /**
    * Persisted-message id allocation. The loop is the single source of truth
@@ -268,7 +311,7 @@ export class AgentLoop {
   }
 
   /**
-   * Sub-agent delegation (design §6.1): stamp one externally-produced (child-run)
+   * Sub-agent fork (design §6.1): stamp one externally-produced (child-run)
    * event into THIS run's stream — allocate the parent-stream seq, rewrite the
    * sessionId, push to the live subscriber. Deliberately does NOT append to
    * the parent trace (the child instance writes its own trace file) and does
@@ -387,6 +430,23 @@ export class AgentLoop {
     const frontendDefs = body.frontendTools ?? [];
     const frontendByName = new Map(frontendDefs.map((definition) => [definition.name, definition]));
 
+    // v2.4 fork cache alignment: executable set = what this run's own pool
+    // resolution yields (captured BEFORE the inherited override below — for
+    // forked children this is the preset whitelist that executeCall gates on).
+    this.allowedToolNames = new Set(this.toolDefinitions.map((d) => d.name));
+    // Forked children replay the parent's EXACT model-visible tool definitions
+    // so their first request serializes byte-identically to the parent's last
+    // call (prompt-cache prefix match). Visibility ≠ executability: non-preset
+    // tools are rejected by the whitelist gate in executeCall.
+    if (Array.isArray(body.inheritTools) && body.inheritTools.length) {
+      this.inheritToolsMode = true;
+      this.toolDefinitions = [...body.inheritTools];
+      console.log(
+        `[agent-loop] fork-inherited tool definitions: exposed=${this.toolDefinitions.length} ` +
+        `(execution whitelist: ${this.allowedToolNames.size})`
+      );
+    }
+
     const messages: LoopMessage[] = [];
     if (body.instruction) {
       messages.push({ role: 'system', content: await this.buildSystemPrompt(body) });
@@ -408,18 +468,24 @@ export class AgentLoop {
       this.emit('loop.done', { reason: 'aborted', steps: 0, content: '', msgId: this.currentBubbleId ?? undefined, noticeMsgId: this.nextUiCardId() }, turn);
       return;
     }
-    // Sub-agent delegation: hand the delegate tool the parent-run coordination handles
+    // Sub-agent fork: hand the fork tool the parent-run coordination handles
     // (bridge into this run's event stream + the model/sandbox context the
-    // child body inherits). projectRoot is resolved by this point.
-    const parentConversation = buildParentConversation(messages);
-    toolCtx.delegate = {
+    // child body inherits). projectRoot is resolved by this point. The LIVE
+    // messages array is passed by reference — the fork tool snapshots it at
+    // execute time (buildForkMessages), so the copy reflects everything the
+    // parent has learned this run, and the trailing assistant(tool_calls)
+    // message (the fork call itself) is cut there.
+    toolCtx.fork = {
       parentRunId: this.runId,
       parentSessionId: this.sessionId,
       depth: this.depth,
       model,
       provider: body.provider,
       projectRoot: body.projectRoot,
-      ...(parentConversation ? { parentConversation } : {}),
+      forkMessages: messages,
+      // Live view, read at fork-execute time so mid-run siege refreshes are
+      // reflected — the child replays it verbatim for prefix-cache alignment.
+      getTools: () => [...this.toolDefinitions, ...frontendDefs],
       adoptChildEvent: (event: AgentEvent) => this.adoptExternalEvent(event),
     };
     const agentStore = {
@@ -609,24 +675,25 @@ export class AgentLoop {
     if (this.memorySummarySection) prompt += `\n\n${this.memorySummarySection}`;
     // Shared prompt modules (prompt-modules.ts): safety rules + output-format
     // conventions (LaTeX / Mermaid / ECharts / SVG), maintained server-side
-    // and appended to EVERY run — main and delegated sub-agents alike. The
+    // and appended to EVERY run — main and forked sub-agents alike. The
     // client prompt bases no longer carry these sections; never re-add them
     // there (double injection).
     prompt += `\n\n${SAFETY_SECTION}`;
     prompt += `\n\n${OUTPUT_FORMAT_SECTION}`;
-    // Sub-agent delegation effort rules (design §6.5): delegate is expensive (~15x
+    // Sub-agent fork effort rules (design §6.5): fork is expensive (~15x
     // tokens); only parallelizable research/bulk work justifies it.
-    if (this.toolDefinitions.some((d) => d.name === 'delegate')) {
+    if (this.toolDefinitions.some((d) => d.name === 'fork')) {
       prompt +=
-        `\n\n## Sub-Agent Delegation (delegate tool)\n` +
-        `You can delegate tasks to sub-agents with the \`delegate\` tool. Each sub-agent runs in a fresh context (it does NOT see this conversation) and returns only a final summary, so the task prompt must be self-contained: objective, expected output format, tool guidance, and task boundary. Sub-agents share this project directory — have them write large outputs to files and return file references plus a short summary.\n` +
-        `Effort scaling — delegate sparingly:\n` +
-        `- Do NOT delegate simple, single-step, or quick lookup tasks: answer them directly (delegation costs ~15x the tokens of doing it yourself).\n` +
-        `- Do NOT delegate subtasks that depend on each other's results: sub-agents run independently and CANNOT see each other's output — run dependent steps yourself, sequentially.\n` +
-        `- Do NOT delegate tasks that need the user's input or confirmation mid-way: sub-agents cannot interact with the user — keep user-facing decisions in this conversation.\n` +
-        `- Delegate when a task splits into 2-5 independent parallelizable subtasks (e.g. searching several unrelated areas, reviewing multiple files at depth, comparing distinct options).\n` +
-        `- Prefer 2-3 sub-agents for research-type work; batch them in ONE delegate call so they run in parallel.\n` +
-        `- The result of a delegate call is only the sub-agents' summaries — synthesize them into your own answer; do not re-verify their work with more tools unless something is inconsistent.`;
+        `\n\n## Sub-Agent Fork (fork tool)\n` +
+        `You can fork yourself into sub-agents with the \`fork\` tool. Each sub-agent INHERITS this conversation's full context (system prompt + history, assembled server-side) and returns only a final summary; its tool set is restricted by the chosen agent preset (explore = read-only, worker = full tools minus fork). Sub-agents share this project directory — have them write large outputs to files and return file references plus a short summary.\n` +
+        `Overview before dispatch: everything you output as a message BEFORE calling \`fork\` is inherited by every sub-agent — for multi-part deliverables (long documents, plans), write the outline/plan as a message first (confirm it with the user when the deliverable is large), then fork. State the division of labor (what each sub-agent covers, what NOT to duplicate) in the fork call's accompanying text or per-task fields, so each sub-agent knows where its task fits.\n` +
+        `Effort scaling — fork sparingly:\n` +
+        `- Do NOT fork simple, single-step, or quick lookup tasks: answer them directly (fork costs ~15x the tokens of doing it yourself — each sub-agent replays the full context).\n` +
+        `- Do NOT fork subtasks that depend on each other's results: sub-agents run independently and CANNOT see each other's output — run dependent steps yourself, sequentially.\n` +
+        `- Do NOT fork tasks that need the user's input or confirmation mid-way: sub-agents cannot interact with the user — keep user-facing decisions in this conversation.\n` +
+        `- Fork when a task splits into 2-5 independent parallelizable subtasks (e.g. searching several unrelated areas, reviewing multiple files at depth, comparing distinct options).\n` +
+        `- Prefer 2-3 sub-agents for research-type work; batch them in ONE fork call so they run in parallel.\n` +
+        `- The result of a fork call is only the sub-agents' summaries — synthesize them into your own answer; do not re-verify their work with more tools unless something is inconsistent.`;
     }
     if (this.stepBudget > 0) {
       prompt +=
@@ -712,6 +779,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
     const state = getDynamicState(this.sessionId);
     const { definitions } = resolveToolsForSession(this.toolPool, state);
     this.toolDefinitions = definitions;
+    this.allowedToolNames = new Set(definitions.map((d) => d.name));
     if (body.instruction && messages.length > 0 && messages[0].role === 'system') {
       messages[0].content = await this.buildSystemPrompt(body);
     }
@@ -767,7 +835,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
         email: this.userEmail ?? '',
         provider: provider ?? '',
         model,
-        agent: this.runKind === 'sub' ? 'sally-agent-loop:delegate' : 'sally-agent-loop',
+        agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
         latencyMs: Date.now() - startedAt,
         stream: true,
         status: 'error',
@@ -804,7 +872,7 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
       email: this.userEmail ?? '',
       provider: provider ?? '',
       model,
-      agent: this.runKind === 'sub' ? 'sally-agent-loop:delegate' : 'sally-agent-loop',
+      agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
       promptTokens: usage?.prompt_tokens,
       completionTokens: usage?.completion_tokens,
       totalTokens: usage?.total_tokens,
@@ -928,7 +996,20 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
     }, turn, step);
 
     let result: { content: string; isError: boolean };
-    if (isFrontend) {
+    // v2.4 fork cache alignment gate: forked children SEE the parent's full
+    // tool definitions (byte-identical prompt-cache prefix) but may execute
+    // only what their preset whitelist resolves to — the same protection
+    // definition-filtering used to provide (no fork in children, read-only
+    // presets, no client-side frontend tools without a client).
+    if (this.inheritToolsMode && !this.allowedToolNames.has(name)) {
+      result = {
+        content:
+          `Error: tool "${name}" is not available to this sub-agent ` +
+          `(allowed: ${[...this.allowedToolNames].join(', ') || 'none'}). ` +
+          'Continue the task with the allowed tools.',
+        isError: true,
+      };
+    } else if (isFrontend) {
       result = await this.executeFrontendTool(call, argsRaw, signal);
     } else {
       const tool = getTool(name);

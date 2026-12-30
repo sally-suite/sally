@@ -1,6 +1,6 @@
 /**
  * Shared prompt modules served to EVERY agent-loop run — main runs and
- * delegated sub-agent runs alike (server-side single source of truth).
+ * forked sub-agent runs alike (server-side single source of truth).
  *
  * These sections used to live in the client prompt bases
  * (packages/chat-list/plugins/sally-chat/prompt/instruction.{enter,desk}.md);

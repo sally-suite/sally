@@ -2,10 +2,10 @@ import { DataTypes, Model, Optional } from "sequelize";
 import sequelize from "./db";
 
 /**
- * Delegated sub-agent run index (design: docs/agent-loop-sub-agent-delegate-design.md
- * §6.2). One row per delegated child run: audit trail, conversation-tree status
+ * Forkd sub-agent run index (design: docs/agent-loop-sub-agent-fork-design.md
+ * §6.2). One row per forked child run: audit trail, conversation-tree status
  * badges, and orphan bookkeeping. Child sessions also exist as `sessions` rows
- * (parentSessionId column); this table carries delegate-specific metadata.
+ * (parentSessionId column); this table carries fork-specific metadata.
  */
 interface AgentSubRunAttributes {
   childSessionId: string;

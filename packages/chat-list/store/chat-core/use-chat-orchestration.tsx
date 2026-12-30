@@ -740,7 +740,7 @@ const ChatCoreProvider = ({ config, plugins: insidePlugins, children }: ChatCore
         // buildChatMessage stamps a fresh uuid on every call; pin the target id
         // or session-store.updateMsg (makeMsg prefers payload _id) would swap
         // the entry's _id on the first write and every later write would
-        // silently no-op — delegate cards (multi-write: progress folds then
+        // silently no-op — fork cards (multi-write: progress folds then
         // tool.result) froze at "0/N running" because of exactly this.
         doUpdate(msg._id, { ...build(), _id: msg._id });
       };

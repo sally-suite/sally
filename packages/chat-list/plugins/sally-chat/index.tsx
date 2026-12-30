@@ -416,8 +416,8 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     // 是否已被其他端的更新 run 取代（与 status.runId 比对）。
     let sawTerminal = false;
     let liveRunId = '';
-    // ── Sub-agent delegation: child-event folding (design §6.1) ──────────────
-    // Bridged child events (childSessionId set) fold into the delegate tool card.
+    // ── Sub-agent fork: child-event folding (design §6.1) ──────────────
+    // Bridged child events (childSessionId set) fold into the fork tool card.
     let activeForkCallId: string | undefined;
     const childStates = new Map<string, { finished: boolean; failed: boolean }>();
     const updateForkCardProgress = () => {
@@ -429,7 +429,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
       const done = states.filter((s) => s.finished).length;
       const failed = states.filter((s) => s.failed).length;
       handle.setMeta({
-        summary: `delegate: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
+        summary: `fork: ${done}/${states.length} sub-agent${states.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`,
       });
     };
     const onChildEvent = (event: AgentEvent) => {
@@ -447,7 +447,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
           notice(`Sub-agent approval request: ${String(p.command ?? p.callId ?? '')}`);
           break;
         case 'error':
-          // Fatal child failure: reflect it on the delegate card itself, same as
+          // Fatal child failure: reflect it on the fork card itself, same as
           // the enterprise twin — the card otherwise keeps spinning.
           childStates.get(childId)!.failed = true;
           updateForkCardProgress();
@@ -465,7 +465,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
     };
     const onEvent = (event: AgentEvent) => {
       if (event.type === 'run' && event.payload?.runId) liveRunId = String(event.payload.runId);
-      // Sub-agent delegation: child terminal events are the child's, not this run's.
+      // Sub-agent fork: child terminal events are the child's, not this run's.
       if (event.childSessionId) {
         onChildEvent(event);
         return;
@@ -499,9 +499,9 @@ export class Start extends ChatPluginBase implements IChatPlugin {
               : undefined;
             dispatchBrowserAgentNavigate(url || undefined);
           }
-          // Sub-agent delegation: remember the active delegate card so bridged child
+          // Sub-agent fork: remember the active fork card so bridged child
           // events fold their progress into it.
-          if (name === 'delegate') {
+          if (name === 'fork') {
             activeForkCallId = String(callId);
             childStates.clear();
           }
@@ -846,7 +846,7 @@ export class Start extends ChatPluginBase implements IChatPlugin {
             'pdf_add_comments',
             'pdf_remove_comment',
             'mcp:*',
-            'delegate',
+            'fork',
             ...(canRegisterDeskBrowserTools() ? DESK_BROWSER_TOOL_NAMES : []),
           ],
           // Always send a project id: 0 = default project, whose root the

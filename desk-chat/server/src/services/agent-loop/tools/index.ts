@@ -17,7 +17,7 @@ import './create-images';
 import './siege';
 import './browser';
 import './pdf-comments';
-import './delegate';
+import './fork';
 
 /** Tool names exposed to the model by default. */
 export const BUILTIN_TOOL_NAMES = [
@@ -31,5 +31,5 @@ export const BUILTIN_TOOL_NAMES = [
   'pdf_list_comments',
   'pdf_add_comments',
   'pdf_remove_comment',
-  'delegate',
+  'fork',
 ];

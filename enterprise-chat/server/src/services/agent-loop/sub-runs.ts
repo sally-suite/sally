@@ -1,11 +1,11 @@
 /**
- * Bookkeeping for delegated sub-agent runs (design:
- * docs/agent-loop-sub-agent-delegate-design.md §6.2 `agent_sub_runs`).
+ * Bookkeeping for forked sub-agent runs (design:
+ * docs/agent-loop-sub-agent-fork-design.md §6.2 `agent_sub_runs`).
  *
- * One row per delegated child run, written by the instance that OWNS the child
- * run (local placement or delegate-queue consumer). Serves:
+ * One row per forked child run, written by the instance that OWNS the child
+ * run (local placement or fork-queue consumer). Serves:
  * - the conversation tree's status badges (running/completed/failed),
- * - admin audit (what was delegated, by which parent run, outcome),
+ * - admin audit (what was forked, by which parent run, outcome),
  * - orphan判定 (rows stuck in 'running' after an instance crash).
  * @module services/agent-loop/sub-runs
  */
@@ -22,7 +22,7 @@ export interface SubRunRecord {
   task: string;
 }
 
-/** Register a delegated child run as soon as it starts (status='running'). */
+/** Register a forked child run as soon as it starts (status='running'). */
 export async function createSubRun(rec: SubRunRecord): Promise<void> {
   try {
     await AgentSubRun.upsert({

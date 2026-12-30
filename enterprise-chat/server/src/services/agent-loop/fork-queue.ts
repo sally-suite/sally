@@ -1,14 +1,14 @@
 /**
- * Delegate job queue (design docs/agent-loop-sub-agent-delegate-design.md §4.2/§4.3):
- * a single Redis Stream `agentloop:delegate:queue` drained by a consumer group
+ * Fork job queue (design docs/agent-loop-sub-agent-fork-design.md §4.2/§4.3):
+ * a single Redis Stream `agentloop:fork:queue` drained by a consumer group
  * spanning every instance. Local-first placement keeps most jobs in-process;
- * overflow jobs land here so delegate load spreads across instances.
+ * overflow jobs land here so fork load spreads across instances.
  *
  * Failure semantics (§4.4): NO retries. A crashed worker's entries go stale in
  * the pending list; XAUTOCLAIM hands them to a healthy instance, which checks
  * `lookupRun(childSessionId)`: alive → ack only (someone else runs it), dead →
  * synthesize the terminal event back to the parent and mark the sub run failed.
- * @module services/agent-loop/delegate-queue
+ * @module services/agent-loop/fork-queue
  */
 
 import * as runBus from './run-bus';
@@ -16,10 +16,10 @@ import { getRedis } from './run-bus';
 import { startRun } from './manager';
 import { childBodyFromJob } from './sub-agents';
 import { finishSubRun } from './sub-runs';
-import type { AgentEvent, DelegateJob } from './types';
+import type { AgentEvent, ForkJob } from './types';
 
-const STREAM_KEY = 'agentloop:delegate:queue';
-const GROUP_NAME = 'delegate-workers';
+const STREAM_KEY = 'agentloop:fork:queue';
+const GROUP_NAME = 'fork-workers';
 /** Consumer name: one per instance (entries land in this instance's PEL). */
 const CONSUMER_NAME = runBus.INSTANCE_ID;
 /** Pending entries idle longer than this are claimable by other instances. */
@@ -31,8 +31,8 @@ const READ_BATCH = 5;
 
 let consumerStarted = false;
 
-/** Enqueue one delegate job for cross-instance pickup (no-op when bus disabled). */
-export async function enqueueDelegateJob(job: DelegateJob): Promise<string | null> {
+/** Enqueue one fork job for cross-instance pickup (no-op when bus disabled). */
+export async function enqueueForkJob(job: ForkJob): Promise<string | null> {
   const c = getRedis();
   if (!c) return null;
   const id = await c.xadd(STREAM_KEY, '*', 'job', JSON.stringify(job));
@@ -40,7 +40,7 @@ export async function enqueueDelegateJob(job: DelegateJob): Promise<string | nul
 }
 
 /** Start the background consumer (idempotent; no-op without REDIS_URL). */
-export function startDelegateQueueConsumer(): void {
+export function startForkQueueConsumer(): void {
   if (consumerStarted || !runBus.busEnabled()) return;
   consumerStarted = true;
   void ensureGroup();
@@ -56,24 +56,24 @@ async function ensureGroup(): Promise<void> {
   } catch (err: any) {
     // BUSYGROUP: the group already exists (another boot created it) — fine.
     if (!String(err?.message ?? '').includes('BUSYGROUP')) {
-      console.warn('[delegate-queue] xgroup create failed:', err?.message ?? err);
+      console.warn('[fork-queue] xgroup create failed:', err?.message ?? err);
     }
   }
 }
 
 /** Deliver a NEW job (from XREADGROUP) — start the child run locally. */
-async function processJob(job: DelegateJob): Promise<void> {
+async function processJob(job: ForkJob): Promise<void> {
   const running = await runBus.lookupRun(job.childSessionId, job.userEmail);
   if (running) {
     // Another instance already started this child (redelivery race): never
     // double-start — the existing run keeps ownership.
-    console.log(`[delegate-queue] job for ${job.childSessionId} already running — skipping`);
+    console.log(`[fork-queue] job for ${job.childSessionId} already running — skipping`);
     return;
   }
   const body = childBodyFromJob(job);
   startRun(body);
   console.log(
-    `[delegate-queue] child run started: child=${job.childSessionId} agent=${job.agent} parent=${job.parentSessionId}`,
+    `[fork-queue] child run started: child=${job.childSessionId} agent=${job.agent} parent=${job.parentSessionId}`,
   );
 }
 
@@ -82,13 +82,13 @@ async function processJob(job: DelegateJob): Promise<void> {
  * dead. Never re-run: the child either runs elsewhere (ack and leave it be)
  * or is gone — synthesize its terminal event so the parent's join resolves.
  */
-async function processClaimedJob(job: DelegateJob): Promise<void> {
+async function processClaimedJob(job: ForkJob): Promise<void> {
   const running = await runBus.lookupRun(job.childSessionId, job.userEmail);
   if (running) {
-    console.log(`[delegate-queue] claimed job ${job.childSessionId} still running elsewhere — leaving it`);
+    console.log(`[fork-queue] claimed job ${job.childSessionId} still running elsewhere — leaving it`);
     return;
   }
-  console.warn(`[delegate-queue] claimed job ${job.childSessionId} is dead — synthesizing terminal event`);
+  console.warn(`[fork-queue] claimed job ${job.childSessionId} is dead — synthesizing terminal event`);
   const synthetic: AgentEvent = {
     seq: Number.MAX_SAFE_INTEGER,
     sessionId: job.childSessionId,
@@ -128,9 +128,9 @@ async function readLoop(): Promise<void> {
       for (const [, entries] of res) {
         for (const [entryId, fields] of (entries as any[]) ?? []) {
           const raw = (fields as string[])[1];
-          let job: DelegateJob | null = null;
+          let job: ForkJob | null = null;
           try {
-            job = JSON.parse(raw) as DelegateJob;
+            job = JSON.parse(raw) as ForkJob;
           } catch {
             // Malformed entry: ack it away.
           }
@@ -141,7 +141,7 @@ async function readLoop(): Promise<void> {
           try {
             await processJob(job);
           } catch (err: any) {
-            console.warn('[delegate-queue] process failed:', err?.message ?? err);
+            console.warn('[fork-queue] process failed:', err?.message ?? err);
           }
           await safeXack(entryId);
         }
@@ -151,7 +151,7 @@ async function readLoop(): Promise<void> {
       if (String(err?.message ?? '').includes('NOGROUP')) {
         await ensureGroup();
       } else {
-        console.warn('[delegate-queue] xreadgroup failed:', err?.message ?? err);
+        console.warn('[fork-queue] xreadgroup failed:', err?.message ?? err);
         await sleep(3000);
       }
     }
@@ -172,9 +172,9 @@ async function claimLoop(): Promise<void> {
       const entries = res?.[1] ?? res?.entries ?? [];
       for (const [entryId, fields] of (entries as any[]) ?? []) {
         const raw = (fields as string[])?.[1];
-        let job: DelegateJob | null = null;
+        let job: ForkJob | null = null;
         try {
-          job = JSON.parse(raw) as DelegateJob;
+          job = JSON.parse(raw) as ForkJob;
         } catch {
           // malformed — ack away
         }
@@ -182,7 +182,7 @@ async function claimLoop(): Promise<void> {
           try {
             await processClaimedJob(job);
           } catch (err: any) {
-            console.warn('[delegate-queue] claim process failed:', err?.message ?? err);
+            console.warn('[fork-queue] claim process failed:', err?.message ?? err);
           }
         }
         await safeXack(entryId);
@@ -195,7 +195,7 @@ async function claimLoop(): Promise<void> {
         await sleep(1000);
       }
     } catch (err: any) {
-      console.warn('[delegate-queue] xautoclaim failed:', err?.message ?? err);
+      console.warn('[fork-queue] xautoclaim failed:', err?.message ?? err);
       await sleep(CLAIM_SWEEP_MS);
     }
   }

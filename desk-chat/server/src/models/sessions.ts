@@ -12,7 +12,7 @@ export class SessionModel extends Model {
     public images?: string;
     public tasks?: string;
     public projectId?: number;
-    /** Sub-agent delegation: parent session id for delegated child sessions (NULL = top-level). */
+    /** Sub-agent fork: parent session id for forked child sessions (NULL = top-level). */
     public parentSessionId?: string | null;
     public pinned?: boolean;
     public tree?: string;
