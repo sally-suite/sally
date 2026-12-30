@@ -34,6 +34,7 @@ import {
 import { streamLlm } from './llm';
 import { appendTraceEvent, peekLastTurn } from './trace';
 import { recordUsage } from '../../service/usage';
+import { recordLlmCall } from '../../service/llm-call';
 import { recordErrorLog } from '../../service/error-log';
 // Side-effect import: registers the built-in tools into the registry.
 import './tools';
@@ -840,6 +841,23 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
         stream: true,
         status: 'error',
       });
+      // Mirror the chat-proxy error branch: persist a status='error' row so
+      // failed calls show up in the admin LLM-calls tab too. The request
+      // snapshot preserves the messages array — for fork sub-runs this is the
+      // buildForkMessages() snapshot the child actually sent.
+      recordLlmCall({
+        sessionId: this.sessionId,
+        email: this.userEmail ?? '',
+        source: 'chat',
+        agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
+        model,
+        provider,
+        request: { messages },
+        response: String(error?.message ?? error),
+        latencyMs: Date.now() - startedAt,
+        stream: true,
+        status: 'error',
+      });
       // User-initiated cancel is not a server error — don't spam error logs.
       // The failure itself is recorded by the run's fatal-error handler via
       // emit('error') → error_logs (this error propagates up).
@@ -873,6 +891,32 @@ Platform: ${platformName} (the server where all shell and file tools run)\n(When
       provider: provider ?? '',
       model,
       agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
+      promptTokens: usage?.prompt_tokens,
+      completionTokens: usage?.completion_tokens,
+      totalTokens: usage?.total_tokens,
+      latencyMs: Date.now() - startedAt,
+      stream: true,
+    });
+
+    // Persist the raw call snapshot so the admin Sessions → LLM tab can show
+    // exactly what the model received. The `messages` array below is the live
+    // array sent to the provider — for fork sub-runs it is the buildForkMessages
+    // snapshot (parent system + parent history + the fork task message), which
+    // is the direct evidence that the child inherits the parent's context.
+    recordLlmCall({
+      sessionId: this.sessionId,
+      email: this.userEmail ?? '',
+      source: 'chat',
+      agent: this.runKind === 'sub' ? 'sally-agent-loop:fork' : 'sally-agent-loop',
+      model,
+      provider,
+      request: { messages },
+      response: {
+        role: 'assistant',
+        content,
+        ...(reasoningContent ? { reasoning_content: reasoningContent } : {}),
+        ...(toolCalls.length ? { tool_calls: toolCalls } : {}),
+      },
       promptTokens: usage?.prompt_tokens,
       completionTokens: usage?.completion_tokens,
       totalTokens: usage?.total_tokens,
