@@ -47,15 +47,15 @@ export const MAX_DYNAMIC_TOOLS = 5;
  * - file_edit: create and modify files
  * - shell: search, batch operations, CLI commands
  * - create_images: generate images
- * - pdf_list_comments / pdf_add_comment / pdf_remove_comment: agent annotates PDFs
- * - delegate: spawn delegated sub-agent runs
+ * - pdf_list_comments / pdf_add_comments / pdf_remove_comment: agent annotates PDFs
+ * - fork: spawn forked sub-agent runs
  * Everything else in the pool (file_map, markdown_to_word, pdf_to_image,
  * analyze_image, MCP tools, ...) is loaded on demand via siege.
  */
 export const DEFAULT_TOOLS = [
   'file_read', 'file_edit', 'shell', 'create_images',
-  'pdf_list_comments', 'pdf_add_comment', 'pdf_remove_comment',
-  'delegate',
+  'pdf_list_comments', 'pdf_add_comments', 'pdf_remove_comment',
+  'fork',
 ];
 
 /** Legacy pre-DB storage location, only used for the one-time import. */

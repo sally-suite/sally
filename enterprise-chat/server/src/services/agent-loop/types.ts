@@ -81,11 +81,11 @@ export interface RunToolContext {
    */
   emitSandboxFact?: (fact: { tool: string; backend: string; denied?: boolean }) => void;
   /**
-   * Sub-agent delegation coordination handle (design §6.1), provided by the parent
-   * loop to the `delegate` tool: bridge a child-run event into the parent's event
-   * stream (parent seq stamping — the delegate tool tags childSessionId etc.).
+   * Sub-agent fork coordination handle (design §6.1), provided by the parent
+   * loop to the `fork` tool: bridge a child-run event into the parent's event
+   * stream (parent seq stamping — the fork tool tags childSessionId etc.).
    */
-  delegate?: {
+  fork?: {
     /** Parent run id (children carry it for cascade-cancel / attribution). */
     parentRunId: string;
     /** Parent session id (synthetic child sessionId derives from it). */
@@ -99,11 +99,20 @@ export interface RunToolContext {
     /** Project root for the child's sandbox (shared with the parent run). */
     projectRoot?: string;
     /**
-     * Assembled recent-user-messages block from the parent conversation
-     * (loop-side, already capped). Injected into every child prompt so the
-     * user's own constraints survive even when the model omits `context`.
+     * LIVE reference to the parent run's message array (system + history).
+     * The fork tool snapshots it at execute time via buildForkMessages —
+     * one snapshot per fork call, shared by all tasks in that call.
      */
-    parentConversation?: string;
+    forkMessages?: LoopMessage[];
+    /**
+     * LIVE view of the parent run's model-visible tool definitions (server
+     * defs + frontend defs), read at fork-execute time so mid-run siege
+     * changes are reflected. v2.4: the child body replays this array verbatim
+     * (AgentRunBody.inheritTools) so the child's first request serializes
+     * byte-identically to the parent's last call — prompt-cache prefix match.
+     * Execution stays whitelist-gated (sub-agent preset tools).
+     */
+    getTools?: () => ToolDefinition[];
     /** Bridge one child event into the parent run's event stream. */
     adoptChildEvent: (event: AgentEvent) => void;
   };
@@ -126,15 +135,15 @@ export interface AgentEvent<P = unknown> {
   step?: number;
   payload: P;
   /**
-   * Sub-agent delegation: present only on events BRIDGED from a child run into the
-   * parent's stream (see tools/delegate.ts). `seq` is the parent stream's seq;
+   * Sub-agent fork: present only on events BRIDGED from a child run into the
+   * parent's stream (see tools/fork.ts). `seq` is the parent stream's seq;
    * `sessionId` is the parent's; `runId` is the CHILD run's. Clients use
-   * `childSessionId` to fold these events into the delegate tool card.
+   * `childSessionId` to fold these events into the fork tool card.
    */
   childSessionId?: string;
   /** Parent run id (set on both child-run and bridged events). */
   parentRunId?: string;
-  /** Sub-agent nesting depth (0 = main run, 1 = delegated child). */
+  /** Sub-agent nesting depth (0 = main run, 1 = forked child). */
   depth?: number;
 }
 
@@ -142,7 +151,7 @@ export interface RunStartPayload {
   model: string;
   tools: string[];
   maxSteps: number;
-  /** Whether this run is a delegated sub-agent run ('main' when omitted). */
+  /** Whether this run is a forked sub-agent run ('main' when omitted). */
   runKind?: 'main' | 'sub';
 }
 
@@ -273,6 +282,14 @@ export interface AgentRunBody {
   tools?: string[];
   /** Tools executed in the browser (declared by the client each run). */
   frontendTools?: ToolDefinition[];
+  /**
+   * v2.4 fork cache alignment: verbatim copy of the parent run's model-visible
+   * tool definitions, used by the child loop AS the visible set so its first
+   * request serializes byte-identically to the parent's last call (prompt-cache
+   * prefix match). Present only on forked child runs; execution of non-preset
+   * tools is still rejected by the loop's whitelist gate.
+   */
+  inheritTools?: ToolDefinition[];
   /** Provider id, matching /chat_proxy semantics ("sally" = online proxy). */
   provider?: string;
   model?: string;
@@ -314,8 +331,8 @@ export interface AgentRunBody {
   treeSnapshot?: any;
   treeTurnId?: string | null;
   /**
-   * Sub-agent delegation (design: docs/agent-loop-sub-agent-delegate-design.md). The
-   * run kind gates manager/persister/usage behavior: 'sub' runs are delegated
+   * Sub-agent fork (design: docs/agent-loop-sub-agent-fork-design.md). The
+   * run kind gates manager/persister/usage behavior: 'sub' runs are forked
    * child runs on synthetic session ids (`${parentSessionId}#sub-<runId8>`)
    * that behave as ordinary runs everywhere else.
    */
@@ -327,7 +344,7 @@ export interface AgentRunBody {
   /** Sub-agent nesting depth (0 = main run). */
   depth?: number;
   /**
-   * Pre-allocated run id. The delegate tool allocates the child run id BEFORE
+   * Pre-allocated run id. The fork tool allocates the child run id BEFORE
    * starting the child so the synthetic sessionId formula (which embeds the
    * run id prefix) is deterministic. Ignored for normal client runs.
    */
@@ -337,8 +354,8 @@ export interface AgentRunBody {
   /**
    * For 'sub' runs: the raw task string (NOT the rendered child prompt).
    * Stored to agent_sub_runs.task so the sidebar tree shows the bare task
-   * the parent agent delegated (matching the delegate card), instead of the
-   * full "You are a delegated sub-agent…" prompt wrapper.
+   * the parent agent forked (matching the fork card), instead of the
+   * full "You are a forked sub-agent…" prompt wrapper.
    */
   subTask?: string;
 }
@@ -359,40 +376,38 @@ export interface AgentRespondBody {
 
 export const DEFAULT_MAX_STEPS = 50;
 
-// ── Sub-agent delegation (design §6.5 容量与成本闸) ──────────────────────────────
+// ── Sub-agent fork (design §6.5 容量与成本闸) ──────────────────────────────
 
-/** Max tasks in one delegate call (tool schema maxItems). */
-export const DELEGATE_MAX_TASKS = 5;
+/** Max tasks in one fork call (tool schema maxItems). */
+export const FORK_MAX_TASKS = 5;
 /** Sub-agent nesting depth cap (v1: depth = 1, no grand-children). */
-export const DELEGATE_MAX_DEPTH = Number(process.env.AGENT_LOOP_DELEGATE_MAX_DEPTH ?? 1) || 1;
-/** Step budget for a delegated child run. */
+export const FORK_MAX_DEPTH = Number(process.env.AGENT_LOOP_FORK_MAX_DEPTH ?? 1) || 1;
+/** Step budget for a forked child run. */
 export const SUB_MAX_STEPS = Number(process.env.AGENT_LOOP_SUB_MAX_STEPS ?? 20) || 20;
 /** How long the parent's synchronous join may wait before cancelling children. */
-export const DELEGATE_JOIN_TIMEOUT_MS = Number(process.env.AGENT_LOOP_DELEGATE_JOIN_TIMEOUT_MS ?? 15 * 60_000) || 15 * 60_000;
-/** Local delegate slots per instance before jobs go to the Redis queue. */
-export const DELEGATE_SLOTS = Number(process.env.AGENT_LOOP_DELEGATE_SLOTS ?? 4) || 4;
-/** Parent-context injection (§5.3): how many recent user messages reach the child prompt. */
-export const DELEGATE_PARENT_CONTEXT_MAX_MESSAGES = 5;
-/** Parent-context injection: per-message truncation cap (chars). */
-export const DELEGATE_PARENT_CONTEXT_MAX_CHARS = 1500;
-/** Parent-context injection: total cap for the assembled block (chars). */
-export const DELEGATE_PARENT_CONTEXT_TOTAL_CHARS = 6000;
-/** Delegate placement: auto (local-first then queue) | local only | sticky (queue on parent instance). */
-export type DelegatePlacement = 'auto' | 'local' | 'sticky';
-export function getDelegatePlacement(): DelegatePlacement {
-  const v = process.env.AGENT_LOOP_DELEGATE_PLACEMENT;
+export const FORK_JOIN_TIMEOUT_MS = Number(process.env.AGENT_LOOP_FORK_JOIN_TIMEOUT_MS ?? 15 * 60_000) || 15 * 60_000;
+/** Local fork slots per instance before jobs go to the Redis queue. */
+export const FORK_SLOTS = Number(process.env.AGENT_LOOP_FORK_SLOTS ?? 4) || 4;
+/** Fork-context snapshot (§5.3 v2.2): max non-system messages copied to a child. */
+export const FORK_CONTEXT_MAX_MESSAGES = Number(process.env.AGENT_LOOP_FORK_CONTEXT_MAX_MESSAGES ?? 200) || 200;
+/** Fork-context snapshot: total content-char cap (oldest non-system messages dropped first). */
+export const FORK_CONTEXT_MAX_TOTAL_CHARS = Number(process.env.AGENT_LOOP_FORK_CONTEXT_MAX_TOTAL_CHARS ?? 120_000) || 120_000;
+/** Fork placement: auto (local-first then queue) | local only | sticky (queue on parent instance). */
+export type ForkPlacement = 'auto' | 'local' | 'sticky';
+export function getForkPlacement(): ForkPlacement {
+  const v = process.env.AGENT_LOOP_FORK_PLACEMENT;
   return v === 'local' || v === 'sticky' ? v : 'auto';
 }
 
-/** One task of a delegate tool call (§5.1). */
-export interface DelegateTask {
+/** One task of a fork tool call (§5.1). */
+export interface ForkTask {
   agent: string;
   task: string;
   context?: string;
 }
 
-/** The job enqueued onto the Redis delegate queue (§4.3). */
-export interface DelegateJob {
+/** The job enqueued onto the Redis fork queue (§4.3). */
+export interface ForkJob {
   childSessionId: string;
   childRunId: string;
   parentSessionId: string;
@@ -401,8 +416,18 @@ export interface DelegateJob {
   agent: string;
   task: string;
   context?: string;
-  /** Recent parent-conversation user messages (see RunToolContext.delegate). */
-  parentConversation?: string;
+  /**
+   * Fork-context snapshot (§5.3 v2.2): the parent's messages copy (system +
+   * history, buildForkMessages output). The queue worker passes it through to
+   * buildChildRunBody verbatim — the child's messages = snapshot + task message.
+   */
+  messages?: LoopMessage[];
+  /**
+   * v2.4 fork cache alignment: the parent's model-visible tool definitions
+   * (plain JSON, serializable). The queue worker forwards it to
+   * buildChildRunBody so remote children match the parent's cached prefix too.
+   */
+  inheritTools?: ToolDefinition[];
   depth: number;
   model?: string;
   provider?: string;

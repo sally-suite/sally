@@ -293,7 +293,7 @@ export default function PdfCommentsLayer({
     }, [reload]);
 
     // Sidecar refresh is event-driven via two channels:
-    // 1) agent pdf_add_comment / pdf_remove_comment results — first write may
+    // 1) agent pdf_add_comments / pdf_remove_comment results — first write may
     //    create the comments/<dir>/ directory, which fs.watch often misses,
     //    so tool-result events are the primary channel;
     // 2) writes from other windows / external edits (file watcher).

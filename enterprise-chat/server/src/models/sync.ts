@@ -87,7 +87,7 @@ export const sync = async (force: boolean = false) => {
         `CREATE UNIQUE INDEX IF NOT EXISTS project_content_sources_project_scope_type ON project_content_sources (project_id, scope_email, type_id)`,
         // 主子会话树：子会话按父会话拉取（history get_sessions?parentSessionId=）
         `CREATE INDEX IF NOT EXISTS sessions_parent_session ON sessions (parent_session_id)`,
-        // delegate 子 run 索引：按父会话列子 run、状态徽标
+        // fork 子 run 索引：按父会话列子 run、状态徽标
         `CREATE INDEX IF NOT EXISTS agent_sub_runs_parent_session ON agent_sub_runs (parent_session_id, created_at)`,
     ];
     for (const sql of ensureIndexes) {

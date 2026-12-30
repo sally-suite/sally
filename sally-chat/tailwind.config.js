@@ -4,8 +4,13 @@ module.exports = {
   content: [
     './static/**/*.{ts,tsx}',
     '../node_modules/chat-list/**/*.{ts,tsx}',
+    // 排除嵌套 node_modules（如 echarts/types 有数百个 .d.ts），
+    // 否则 tailwind 扫描会耗尽文件句柄导致 EMFILE 构建崩溃
+    '!../node_modules/chat-list/**/node_modules/**/*.{ts,tsx}',
     '../node_modules/openkey/**/*.{ts,tsx}',
+    '!../node_modules/openkey/**/node_modules/**/*.{ts,tsx}',
     '../node_modules/license/**/*.{ts,tsx}',
+    '!../node_modules/license/**/node_modules/**/*.{ts,tsx}',
     // '../packages/**/*.{ts,tsx}',
   ],
 

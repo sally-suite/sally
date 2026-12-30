@@ -47,7 +47,7 @@ shell 工具中按档位做门控。
 | 内置文件工具（file_read / file_edit / file_map 等） | 已完全限制在项目目录。`loop.ts:265` 每次 run 创建 `createEnterprisePathSandbox(body.projectRoot)`，`loop.ts:257` 强制要求 `projectRoot`，越界返回 403（`utils/sandbox.ts:101`） |
 | shell 的 cwd | 默认项目目录；`args.cwd` 经 `validatePathSafe` 校验（`shell.ts:78`） |
 | 容器权限 | Dockerfile `USER enterprise`，非 root 运行 |
-| shell 硬黑名单 | `BLOCKED_PATTERNS`：sudo、`rm -rf /`、delegate bomb、mkfs、shutdown/reboot |
+| shell 硬黑名单 | `BLOCKED_PATTERNS`：sudo、`rm -rf /`、fork bomb、mkfs、shutdown/reboot |
 
 ### 2.2 风险点：shell 命令本身
 
@@ -176,7 +176,7 @@ shell.ts 执行命令时：
 
 - Landlock 仅 Linux 可用；macOS/Windows 环境不包裹沙箱（2026-12-11 修订后不再降级，硬黑名单兜底）；
 - Landlock helper 需要用 Node 原生绑定（如 npm `landlock` 包）或小型
-  Go/C helper 二进制（delegate → restrict → exec），二进制方式更可控；
+  Go/C helper 二进制（fork → restrict → exec），二进制方式更可控；
 - 审批卡、allow-run 前缀规则、hard blocklist 等既有机制不动；
 - localStorage 按浏览器隔离，企业版多用户 Web 场景天然按用户隔离；
   如需按用户/项目服务端持久化，可作为后续增强（user 表加字段 + GET/PUT 接口）。
@@ -189,7 +189,7 @@ shell.ts 执行命令时：
 | 旧档位 | 新档位 | 语义变化 |
 |---|---|---|
 | read-only | （移除，由 manual 覆盖） | 不再有硬拒绝档；只读保障由 explore 子代理的 `readOnly` 布尔字段承担，与档位解耦 |
-| workspace-write | manual / auto（新默认） | 项目内文件操作（mkdir/touch/cp/mv/ln 等）两档均免卡；差异收敛在灰色地带（risk=unknown）：manual 一律弹卡，auto 由 AI 审核（trust:true + 沙箱可用才免卡） |
+| workspace-write | manual / auto（新默认） | 项目内文件操作（mkdir/touch/cp/mv/ln 等）两档均免卡；差异收敛在灰色地带（risk=unknown）：manual 一律弹卡，auto 默认沙箱内直接执行、模型显式 `trust:false` 才弹卡（2026-12-28 修订，见 v2 文档 §2.1） |
 | full-access | full-access（不变） | 降级目标从 workspace-write 改为 manual |
 
 本文 §4、§5 中的旧档位描述均为历史记录，以本表和 v2 文档为准。

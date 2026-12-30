@@ -26,36 +26,34 @@ destructive/network」仅靠模型自觉），违背「危险操作必须由人�
 | 档 | wire 值 | 谁来审 | 弹卡（询问用户） | 免卡（直接执行） |
 |---|---|---|---|---|
 | 手动审批 | `manual` | 用户 | destructive / network / 真·系统类 / 未知命令 / 命令替换 / 写重定向 | 只读命令；**项目内文件操作**；用户自己记忆的白名单（allow-always / allow-run） |
-| 自动审批（**新默认**） | `auto` | AI（模型审核 + 静态安全网） | 同手动，**但未知命令若模型声明 `trust:true` 且内核沙箱可用则免卡** | 手动的全部免卡项 + AI 审核通过的灰色地带 |
+| 自动审批（**新默认**） | `auto` | AI（模型审核 + 静态安全网） | destructive / network / 真·系统类 / 命令替换 / 写重定向；**未知命令若模型显式 `trust:false` 则升级弹卡** | 手动的全部免卡项 + 灰色地带默认沙箱内直接执行 |
 | 完全访问 | `full-access` | 无人 | 仅硬黑名单（sudo、rm -rf / 等） | 全部（Landlock / Seatbelt / Windows ACL 包裹照旧） |
 
 三档是**递进放宽**关系，分界线在「灰色地带（分类器判不了的非只读命令）谁来审」：
 
-- **手动**：灰色地带必须问用户（`trust:true` 失效）——「重要操作由你确认」；
-- **自动**：灰色地带由 AI 审（trust + 沙箱兜底即放行）——「AI 审核，必要时询问你」；
+- **手动**：灰色地带必须问用户（不看 trust）——「重要操作由你确认」；
+- **自动**：灰色地带默认沙箱内直接执行，模型显式 `trust:false`（拿不准/要人审）才弹卡——「AI 审核，必要时询问你」；
 - **完全**：无审批。
 
 安全网三档一致：硬黑名单、内核沙箱包裹、命令替换 / 写重定向夹带防御、
 destructive / network / system 静态分类弹卡。
 **自动档在无沙箱主机上退化为手动行为**（trust 不生效），不会出现「无隔离又免审批」的组合。
 
-### 2.1 为什么默认方向是 trust 而不是 approval（决策记录）
+### 2.1 trust 方向修订（2026-12-28，决策记录）
 
-- `trust:true`：默认弹卡，模型声明「安全」才豁免 → 模型误判的失败模式是
-  **多弹一次卡**，fail-safe；
-- `approval:true`：默认放行，模型标记「要问人」才弹卡 → 漏标的失败模式是
-  **静默执行**，fail-open；提示注入场景下注入者什么都不用做，模型「没标」即放行。
+初始设计（2026-12-27）取「省略 trust = 请用户审核」的 fail-safe 方向：灰色地带默认
+弹卡，模型声明 `trust:true` 才豁免。实施当天实测发现模型经常不声明 trust，`python3 -c`
+这类无害灰色命令也频繁弹卡，与「自动审批减少打扰」的目标冲突。
 
-「AI 审核」需要 fail-safe：灰色地带默认问人，模型判断安全才免卡；**省略 trust
-本身就是「请用户审核」的信号**，无需反向 flag。显式升级 flag 与「省略 trust」等价，
-只是卡面信息更丰富，双通道徒增注入面——与 DSH 对齐时否决「模型侧升级参数」
-（`sandbox-approval-dsh-alignment-design.md` §6 非目标）同理。命名不改：
-`trust` 已贯穿两端工具描述、白名单守卫、拒绝提示语，行为由 description 定义，改名收益低。
+修订后的方向（用户决策）：**灰色地带默认沙箱内直接执行，模型显式 `trust:false` 才
+升级给用户审批**——trust 从「声明安全才免卡」翻转为「标记要问人才弹卡」，模型成为
+审核者，漏标的失败模式是「沙箱内静默执行」而非无隔离执行（写边界仍有内核级兜底，
+destructive / network / system 与命令替换 / 写重定向仍一律弹卡）。命名不改：
+`trust` 已贯穿两端工具描述、白名单守卫、拒绝提示语，行为由 description 定义。
 
-### 2.2 trust 语义收紧（修复现有缺陷）
+### 2.2 trust 语义与门控顺序（2026-12-28 修订）
 
-现有代码 `trust:true && 沙箱可用` 分支排在风险分类之后但**不区分风险类别**。
-新门控顺序（两端 shell.ts 对称）：
+门控顺序（两端 shell.ts 对称）：
 
 ```
 auto / manual 档审批门：
@@ -63,13 +61,14 @@ auto / manual 档审批门：
   2. 命令替换 $() / 写重定向夹带 → 一律弹卡，trust 不生效
   3. 只读段 / 项目内文件操作 → 免卡
   4. 灰色地带（unknown）：
-     - auto 档：trust:true + 沙箱可用 → 免卡（AI 审核的价值区）
+     - auto 档：默认免卡（沙箱兜底写边界）；模型显式 trust:false → 弹卡
+       （AI 审核的升级通道）；无沙箱主机 → 弹卡（不出现无隔离又免审批）
      - manual 档：不看 trust → 弹卡（请用户审核）
   5. 白名单命中（会话 allow-run / 持久 allow-always，经 isRunApproved
      全段覆盖守卫）→ 免卡（任一档生效，用户自己放行过的）
 ```
 
-危险类永远到得了用户面前，AI 只审真正需要判断力的灰色地带。
+危险类永远到得了用户面前，AI 只对真正需要判断力的灰色地带行使「标记升级」权。
 
 ## 3. 分类器改动
 
@@ -100,7 +99,7 @@ auto / manual 档审批门：
 （manual 行为），属于可接受的退化。类型 union 仅含三档新值。
 
 类型 union 更新点：`RunToolContext.permissionMode`、`AgentRunBody.permissionMode`、
-delegate 透传类型（`tools/delegate.ts`、`sub-agents.ts`，两端）。
+fork 透传类型（`tools/fork.ts`、`sub-agents.ts`，两端）。
 
 ### 4.2 前端 localStorage（`permission-mode-util.ts`）
 
@@ -115,7 +114,7 @@ key `sally-permission-mode` 不变，仅认三档新值，其余一律回落 `au
    `SYSTEM_COMMANDS` 拆分 `PROJECT_FILE_OPS` + `analyzeCommand` 产出 projectLocal 标记；
 3. `tools/shell.ts`（两端）：按 §2.2 顺序重写审批门，移除 read-only 分支；
 4. desk `tools/browser.ts`：mode 分支对齐（移除 read-only 分支，manual/auto 走审批卡）；
-5. `tools/delegate.ts` / `sub-agents.ts`：类型透传，无逻辑改动。
+5. `tools/fork.ts` / `sub-agents.ts`：类型透传，无逻辑改动。
 
 **前端（packages/chat-list）**
 
@@ -145,7 +144,7 @@ key `sally-permission-mode` 不变，仅认三档新值，其余一律回落 `au
 ## 7. 验证清单
 
 1. 默认（无 localStorage）：选择器显示自动审批；`python x.py`（写项目内文件）免卡直接执行；
-2. 自动档：`curl ...` / `rm ...` / `chmod ...` 弹卡，卡上风险分类正确；模型声明 trust:true 的未知命令免卡，destructive/network 声明 trust 也仍弹卡（收紧验证）；
+2. 自动档：`curl ...` / `rm ...` / `chmod ...` 弹卡，卡上风险分类正确；`python3 -c "..." 2>&1 | head -3` 等灰色命令未加 trust 直接执行（沙箱内）；模型声明 trust:false 的未知命令弹卡；destructive/network 无论 trust 取值都弹卡；
 3. 手动档：项目内 `mkdir`/`touch`/`cp` 免卡；`python x.py`（unknown）弹卡；trust:true 不生效；
 4. 完全访问：确认弹窗保留；免审批执行；`SHELL_ALLOW_FULL_ACCESS=false` 时服务端降级 manual（弹卡）；
 5. 白名单：allow-run 会话记忆 / allow-always 前缀在三档中均免卡；夹带防御（命令替换 / 写重定向）不因档位放宽而失效；
@@ -158,11 +157,14 @@ key `sally-permission-mode` 不变，仅认三档新值，其余一律回落 `au
 
 ## 8. 风险与备注
 
-- **auto 档灰色地带依赖模型判断**：`python x.py` 类命令免卡的前提是沙箱可用
-  （写边界内核级兜底）+ 模型 trust 声明；网络外呼不在 Landlock/Seatbelt 词汇内
-  （DSH 同款边界），但 network 类静态分类仍弹卡，残余风险与现状 trust 通道一致且范围更窄；
+- **auto 档灰色地带默认执行（2026-12-28 修订接受 fail-open）**：`python x.py` 类命令
+  免卡的前提是沙箱可用（写边界内核级兜底）；模型漏标 trust:false 的失败模式是
+  「沙箱内静默执行」——网络外呼不在 Landlock/Seatbelt 词汇内（DSH 同款边界），
+  但 network 类静态分类仍弹卡；
 - **`trust:true` 收紧可能增加弹卡**：此前靠 trust 跳过 network/destructive 的场景
   现在会弹卡——这是有意的行为修正（危险类必须过人），发版说明需注明；
+- **`trust:false` 升级通道**：模型拿不准的灰色命令显式标记后弹卡，工具描述已引导
+  （"set false to hand this command to the user for approval"）；
 - 项目内文件操作免卡依赖 `getProjectRoot()` 正确解析；无项目（workspace 根）时
   同样适用（写边界 = workspace 根 + /tmp）；
 - 后续增强（不在本期）：审批卡展示 AI 免卡原因（audit 事件已有 tool.sandbox /

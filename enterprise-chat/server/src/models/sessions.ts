@@ -19,7 +19,7 @@ export class SessionModel extends Model {
     public pinned?: boolean;
     public tree?: string;
     public source?: string;
-    /** Sub-agent delegation: the parent session this child session hangs under (null = top-level). */
+    /** Sub-agent fork: the parent session this child session hangs under (null = top-level). */
     public parentSessionId?: string | null;
     public createdAt?: Date;
     public updatedAt?: Date;
@@ -164,8 +164,8 @@ const Session = sequelize.define<SessionModel>('sessions' as any,
             allowNull: true,
             defaultValue: 'chat',
         },
-        // Sub-agent delegation (docs/agent-loop-sub-agent-delegate-design.md §6.2): the
-        // parent session id of a delegated child session. NULL for all
+        // Sub-agent fork (docs/agent-loop-sub-agent-fork-design.md §6.2): the
+        // parent session id of a forked child session. NULL for all
         // top-level sessions. The conversation list filters these out of the
         // top level and exposes them via ?parentSessionId=.
         parentSessionId: {

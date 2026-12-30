@@ -4,8 +4,12 @@ module.exports = {
   content: [
     "./static/**/*.{ts,tsx}",
     "../node_modules/chat-list/**/*.{ts,tsx}",
+    // 排除嵌套 node_modules，避免 tailwind 扫描耗尽文件句柄（EMFILE）
+    "!../node_modules/chat-list/**/node_modules/**/*.{ts,tsx}",
     "../node_modules/openkey/**/*.{ts,tsx}",
+    "!../node_modules/openkey/**/node_modules/**/*.{ts,tsx}",
     "../node_modules/license/**/*.{ts,tsx}",
+    "!../node_modules/license/**/node_modules/**/*.{ts,tsx}",
     // '../packages/**/*.{ts,tsx}',
   ],
   theme: {

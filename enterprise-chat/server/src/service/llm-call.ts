@@ -9,7 +9,10 @@ export interface RecordLlmCallParams {
   model: string;
   provider?: string;
   request?: any;
-  response?: string;
+  // String for error branches (chat-proxy passes the upstream error message);
+  // object for success branches (full assistant message incl. tool_calls /
+  // reasoning_content). The model's `set` hook JSON.stringifies either way.
+  response?: string | Record<string, any>;
   promptTokens?: number;
   completionTokens?: number;
   totalTokens?: number;

@@ -76,7 +76,7 @@ function getPub(): Redis | null {
 }
 
 /**
- * Shared Redis client for sibling modules (delegate queue) so the whole agent-loop
+ * Shared Redis client for sibling modules (fork queue) so the whole agent-loop
  * bus rides one connection. Null when the bus is disabled.
  */
 export function getRedis(): Redis | null {
@@ -256,7 +256,7 @@ export async function publishEvent(sessionId: string, event: AgentEvent): Promis
 
 /**
  * Publish an event on BEHALF of a run owned by another (dead) instance —
- * used by the delegate-queue claimer to synthesize the terminal `loop.done` of a
+ * used by the fork-queue claimer to synthesize the terminal `loop.done` of a
  * child run whose worker died (design §4.4: 标记 failed 回传父，绝不重跑).
  * Uses a neutral fromInstance so EVERY instance (including this one)
  * receives it through psubscribe — publishEvent would filter it locally.
@@ -264,7 +264,7 @@ export async function publishEvent(sessionId: string, event: AgentEvent): Promis
 export async function publishExternalEvent(sessionId: string, event: AgentEvent): Promise<void> {
   const c = getPub();
   if (!c) return;
-  const fromInstance = `delegate-claim:${randomUUID()}`;
+  const fromInstance = `fork-claim:${randomUUID()}`;
   try {
     await c.lpush(eventsKey(sessionId), JSON.stringify({ fromInstance, event }));
     await c.ltrim(eventsKey(sessionId), 0, BUFFER_MAX - 1);

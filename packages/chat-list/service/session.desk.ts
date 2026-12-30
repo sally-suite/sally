@@ -85,9 +85,9 @@ export const searchSessions = async (
     return [];
 };
 
-// ── Sub-agent delegation (design §6.6) ─────────────────────────────────
-// Served by servers that implement the delegate API (enterprise-chat); the desk
-// server without delegate support just yields an empty list via the catch below.
+// ── Sub-agent fork (design §6.6) ─────────────────────────────────
+// Served by servers that implement the fork API (enterprise-chat); the desk
+// server without fork support just yields an empty list via the catch below.
 
 export const getSubRuns = async (parentSessionId: string): Promise<SubRunInfo[]> => {
     try {

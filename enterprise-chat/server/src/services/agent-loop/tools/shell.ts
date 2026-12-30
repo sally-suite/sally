@@ -58,7 +58,7 @@ Use this for file system operations (create/modify/delete files and directories)
 - On enterprise deployments commands are kernel-confined to the project directory (plus /tmp, /dev): even with full permission, writes outside the project fail with a permission error — keep all outputs inside the project directory.
 - Default timeout is 30s (hard cap 600s); ESTIMATE how long the command needs and pass an explicit timeout for anything non-trivial: package installs, builds, test suites, large downloads, image/pdf processing typically take 1-10 minutes — set timeout 120000-600000 for those instead of letting them hit the default.
 - On Windows commands run via Windows PowerShell (powershell.exe); on macOS/Linux via the user's default shell. On Windows PowerShell 5.1 use ';' instead of '&&' to chain commands.
-- Approval: commands that are not provably read-only ask the user for approval, unless you set trust: true. Set trust: true ONLY for commands that are safe and stay within the project directory (analysis, queries, project-local builds/scripts). NEVER set trust: true for destructive, network/install, or system-modifying commands — let the user approve those.`,
+- Approval depends on the session's permission mode. In manual mode anything not provably read-only asks the user. In auto mode, destructive, network/install, system-modifying commands, command substitution and file redirection always ask the user; other unlisted commands run in the project sandbox without a card — set trust: false on a specific command to hand it to the user for approval instead.`,
     parameters: {
       type: 'object',
       properties: {
@@ -76,7 +76,7 @@ Use this for file system operations (create/modify/delete files and directories)
         },
         trust: {
           type: 'boolean',
-          description: 'Optional. Declare this command is safe to run without user approval (project-local, non-destructive). Ignored for blocked commands and in manual mode.',
+          description: 'Optional. In auto permission mode, set false to hand this command to the user for approval; omit it (or set true) to run sandboxed without an approval card. Ignored for blocked commands and in manual mode, where grey-zone commands always ask.',
         },
       },
       required: ['command'],
@@ -109,24 +109,26 @@ Use this for file system operations (create/modify/delete files and directories)
       return `Error: cwd "${cwd}" does not exist`;
     }
 
-    // Permission gate (2026-12-27 三档重构), branching on the run's preset:
+    // Permission gate (2026-12-27 三档重构; 2026-12-28 修订灰色地带语义),
+    // branching on the run's preset:
     // - full-access: skip the interactive gate (hard blocklist above still
     //   applies; approval policy 'never')
     // - manual (手动审批): non-read-only commands ask via the approval card;
-    //   trust:true is IGNORED (grey-zone must go to the user)
-    // - auto (自动审批, default): non-read-only commands ask via the approval
-    //   card, UNLESS the model declared the command safe via trust:true AND the
-    //   kernel sandbox is available (Landlock/Seatbelt/ACL runner), or the
-    //   unified prefix check passes (session-level allow-run memory + persisted
-    //   "always allow" prefixes, guarded by command-substitution/redirect/
-    //   all-segments rules — see permissions.ts isRunApproved).
+    //   trust is IGNORED (grey-zone must go to the user)
+    // - auto (自动审批, default): destructive/network/system, command
+    //   substitution and write redirection always ask; grey-zone commands
+    //   (unknown risk) run sandboxed WITHOUT a card unless the model flags
+    //   them with trust:false (explicit ask-user) or the kernel sandbox is
+    //   unavailable — see permissions.ts isRunApproved for the unified prefix
+    //   check (session-level allow-run memory + persisted "always allow"
+    //   prefixes, guarded by command-substitution/redirect/all-segments rules).
     //
     // 门控顺序（与 permissions.ts analyzeCommand 配合）：
     //   1. 静态危险类 destructive/network/system 与命令替换/写重定向：
     //      analyzeCommand 已判 needsApproval=true，trust 不生效（永远到得了用户）
     //   2. 项目内文件操作（projectLocal）/只读段：needsApproval=false，免卡
-    //   3. 灰色地带（risk='unknown'）：auto 档 trust:true + 沙箱可用才免卡；
-    //      manual 档一律弹卡
+    //   3. 灰色地带（risk='unknown'）：auto 档默认免卡（沙箱兜底写边界），
+    //      模型显式 trust:false 才弹卡；manual 档一律弹卡
     //   4. 白名单命中（isRunApproved）：任一档免卡
     if (ctx?.requestApproval) {
       await ensureSandboxProbed();
@@ -136,16 +138,18 @@ Use this for file system operations (create/modify/delete files and directories)
         if (mode === 'full-access') {
           // Approval policy 'never': run without asking.
         } else if (
-          // trust 收紧：仅 auto 档 + 未知命令（灰色地带）+ 沙箱可用 才免卡。
+          // 自动审批：灰色地带命令默认沙箱内直接执行（内核包裹兜底写边界），
+          // 模型显式 trust:false 才升级给用户审批（2026-12-28 修订）。
           // destructive/network/system 类与命令替换/写重定向段不会走到这里——
-          // analyzeCommand 已对它们置 needsApproval 且 reason 非空，
-          // 但为防御未来分类器回归，显式判断 risk==='unknown'。
+          // analyzeCommand 已对它们置 needsApproval 且 reason 非空；为防御
+          // 分类器回归，显式判断 risk==='unknown'。无沙箱主机不适用（回到
+          // 弹卡，不出现「无隔离又免审批」组合）。
           mode === 'auto' &&
           analysis.risk === 'unknown' &&
-          args.trust === true &&
+          args.trust !== false &&
           isSandboxAvailable()
         ) {
-          // AI 审核放行：模型声明项目内安全 + 内核真实包裹（写边界兜底）。
+          // 免卡：模型未标记升级 + 内核真实包裹（写边界兜底）。
         } else if (!(await isRunApproved(command, { sessionId: ctx.sessionId, userEmail: ctx.userEmail }))) {
           const decision = await ctx.requestApproval(
             // prefixes 供审批卡展示「不再询问」将记住的具体前缀
@@ -153,7 +157,7 @@ Use this for file system operations (create/modify/delete files and directories)
             signal
           );
           if (decision === 'reject') {
-            return `Error: the user rejected the approval for this command, it was not executed: ${command}. Ask the user how to proceed or try a different approach. If the command is safe and project-local, retry with trust: true.`;
+            return `Error: the user rejected the approval for this command, it was not executed: ${command}. Ask the user how to proceed or try a different approach.`;
           }
         }
       }

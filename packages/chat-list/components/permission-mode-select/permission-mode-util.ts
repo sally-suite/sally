@@ -1,6 +1,6 @@
 /** Permission mode presets (2026-12-27 三档重构):
  * - manual: 手动审批——危险操作由用户确认，灰色地带不看 trust
- * - auto:   自动审批（默认）——AI 审核灰色地带，trust:true + 沙箱可用则免卡
+ * - auto:   自动审批（默认）——灰色地带沙箱内直接执行，模型显式 trust:false 才弹卡
  * - full-access: 完全访问——不经审批直接本机运行（硬黑名单兜底）
  */
 export type PermissionMode = 'manual' | 'auto' | 'full-access';

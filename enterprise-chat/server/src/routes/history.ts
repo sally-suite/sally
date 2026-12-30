@@ -52,7 +52,7 @@ const toLightweight = (session: any) => {
     docId: data.docId,
     docName: data.docName,
     pinned: data.pinned,
-    // Sub-agent delegation: child sessions carry their parent (null = top-level).
+    // Sub-agent fork: child sessions carry their parent (null = top-level).
     parentSessionId: data.parentSessionId ?? null,
     createdAt: data.createdAt,
     updatedAt: data.updatedAt,
@@ -60,7 +60,7 @@ const toLightweight = (session: any) => {
 };
 
 /**
- * Sub-agent delegation (design §6.6): attach each top-level session's child-session
+ * Sub-agent fork (design §6.6): attach each top-level session's child-session
  * count so the tree UI knows which rows are expandable without N sub_runs
  * probes. One grouped query per list call.
  */
@@ -200,7 +200,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       // docType column still show up.
       whereClause.docType = { [Op.or]: [docType, null] };
     }
-    // Sub-agent delegation (design §6.6): top-level list hides child sessions — they
+    // Sub-agent fork (design §6.6): top-level list hides child sessions — they
     // surface under their parent via ?parentSessionId= (conversation tree).
     if (parentSessionId) {
       whereClause.parentSessionId = parentSessionId;
@@ -237,7 +237,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
     if (docType) {
       whereClause.docType = { [Op.or]: [docType, null] };
     }
-    // Sub-agent delegation: same child-session semantics as the POST variant.
+    // Sub-agent fork: same child-session semantics as the POST variant.
     if (parentSessionId) {
       whereClause.parentSessionId = parentSessionId;
     } else {
@@ -277,7 +277,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
     if (docType) {
       whereClause.docType = { [Op.or]: [docType, null] };
     }
-    // Sub-agent delegation: search covers top-level sessions only (children stay
+    // Sub-agent fork: search covers top-level sessions only (children stay
     // folded under their parent in the tree).
     whereClause.parentSessionId = { [Op.is]: null };
 
@@ -306,7 +306,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    // Sub-agent delegation: deleting a parent cascades to its child sessions
+    // Sub-agent fork: deleting a parent cascades to its child sessions
     // (design §6.6 — Session/SessionMessage/SessionMemory rows).
     const childRows = await Session.findAll({ where: { email, parentSessionId: id }, attributes: ['id'] });
     const childIds = childRows.map((r) => String(r.getDataValue('id')));
@@ -358,7 +358,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
     if (docType) {
       whereClause.docType = { [Op.or]: [docType, null] };
     }
-    // Sub-agent delegation: child sessions are folded under their parents, not synced
+    // Sub-agent fork: child sessions are folded under their parents, not synced
     // as top-level entries.
     whereClause.parentSessionId = { [Op.is]: null };
 
@@ -370,7 +370,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
     return { code: 0, data: sessions.map(toLightweight), message: '' };
   });
 
-  // GET /api/history/sub_runs?parentSessionId=... — delegated sub-agent runs of
+  // GET /api/history/sub_runs?parentSessionId=... — forked sub-agent runs of
   // one parent session (conversation-tree badges: agent name, task, status,
   // summary; avoids the tree UI doing repeated lookupRun probes).
   fastify.get('/sub_runs', async (request, reply) => {

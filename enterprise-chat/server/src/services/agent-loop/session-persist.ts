@@ -71,7 +71,7 @@ function summarizeToolArgs(name: string, argsRaw: string): string {
       if (first) {
         return `${name}: ${String(args[first]).replace(/\s+/g, ' ').slice(0, 120)}`;
       }
-      // No string-valued arg (e.g. delegate's tasks array): String() on an
+      // No string-valued arg (e.g. fork's tasks array): String() on an
       // array/object renders "[object Object],[object Object]" — show a
       // compact JSON snippet instead.
       return `${name}: ${JSON.stringify(args).replace(/\s+/g, ' ').slice(0, 120)}`;
@@ -89,9 +89,9 @@ export interface SessionPersisterOptions {
   email?: string;
   body: AgentRunBody;
   /**
-   * Sub-agent delegation: the parent session this child session hangs under. When
+   * Sub-agent fork: the parent session this child session hangs under. When
    * set, the session row is written with parentSessionId and agent
-   * `sally:delegate:<subAgent>` so the conversation tree can pick it up.
+   * `sally:fork:<subAgent>` so the conversation tree can pick it up.
    */
   parentSessionId?: string;
   /** Sub-agent preset name (explore/worker) for the child session row. */
@@ -190,14 +190,14 @@ export class SessionPersister {
       const lastUser = [...(this.body.messages ?? [])].reverse().find((m) => m.role === 'user');
       await saveSessionRecord(this.email, {
         id: this.sessionId,
-        agent: this.subAgent ? `sally:delegate:${this.subAgent}` : 'sally',
+        agent: this.subAgent ? `sally:fork:${this.subAgent}` : 'sally',
         model: this.body.model || '',
         input: String(this.userMessage.content ?? lastUser?.content ?? ''),
         // Metadata-only: heavy fields preserved server-side for existing rows.
         messages: [],
         memory: [],
         projectId: this.body.projectId,
-        // Sub-agent delegation: hang the child session under its parent (tree).
+        // Sub-agent fork: hang the child session under its parent (tree).
         ...(this.parentSessionId ? { parentSessionId: this.parentSessionId } : {}),
       });
       await upsertSessionMessages(this.email, this.sessionId, [this.userMessage as any]);
@@ -313,17 +313,17 @@ export class SessionPersister {
             msg.tool.status = p.isError ? 'failed' : 'success';
             msg.tool.result = String(p.content ?? '');
             msg.tool.durationMs = p.durationMs;
-            // Sub-agent delegation: the live UI folds child progress into the
-            // delegate card's summary ("delegate: N/N sub-agents finished"),
+            // Sub-agent fork: the live UI folds child progress into the
+            // fork card's summary ("fork: N/N sub-agents finished"),
             // but child events never reach this persister (manager filters
-            // them out) — recompute the same form from the delegate result so
+            // them out) — recompute the same form from the fork result so
             // a restored card doesn't fall back to the raw-args summary.
-            if (!p.isError && p.name === 'delegate') {
+            if (!p.isError && p.name === 'fork') {
               try {
                 const results = JSON.parse(String(p.content ?? ''))?.results;
                 if (Array.isArray(results) && results.length) {
                   const failed = results.filter((r: any) => r?.status === 'error').length;
-                  msg.tool.summary = `delegate: ${results.length}/${results.length} sub-agent${results.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`;
+                  msg.tool.summary = `fork: ${results.length}/${results.length} sub-agent${results.length > 1 ? 's' : ''} finished${failed ? ` (${failed} failed)` : ''}`;
                 }
               } catch { /* not the settled results payload — keep the args summary */ }
             }
@@ -498,7 +498,7 @@ export class SessionPersister {
   /**
    * Append this run's produced messages to the client-provided tree snapshot
    * (turn node = treeTurnId) and save the tree, mirroring what the client's
-   * appendToCurrentTurn + finishTurn would have done. This is what keeps delegate
+   * appendToCurrentTurn + finishTurn would have done. This is what keeps fork
    * branches and server-written rows visible after restoreTree() when the run
    * finished with no client attached (design doc §4.2 树快照).
    */

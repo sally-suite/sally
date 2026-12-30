@@ -24,7 +24,7 @@ const persistFailure = (err: unknown) => {
 };
 
 /**
- * Sub-agent delegation (design §6.6): attach each top-level session's child-session
+ * Sub-agent fork (design §6.6): attach each top-level session's child-session
  * count so the tree UI knows which rows are expandable without N sub_runs
  * probes. One grouped query per list call.
  */
@@ -82,7 +82,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
   });
 
   // POST /api/history/get_sessions — Paginated session list
-  // Sub-agent delegation: synthetic child sessions are folded under their
+  // Sub-agent fork: synthetic child sessions are folded under their
   // parents (never listed top-level); each row carries its subCount.
   fastify.post('/get_sessions', async (request) => {
     const { offset = 0, limit = 20, projectId } = request.body as any;
@@ -156,7 +156,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
       return reply.code(400).send({ code: 400, data: null, message: 'Missing session id' });
     }
 
-    // Sub-agent delegation: deleting a parent cascades to its child sessions
+    // Sub-agent fork: deleting a parent cascades to its child sessions
     // and the agent_sub_runs index rows (design §6.6).
     const childRows = await Session.findAll({ where: { parentSessionId: id }, attributes: ['id'] });
     const childIds = childRows.map((r) => String(r.getDataValue('id')));
@@ -177,7 +177,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
   // GET /api/history/get_all_sessions — Get all sessions (for internal use / sync)
   fastify.get('/get_all_sessions', async () => {
     const sessions = await Session.findAll({
-      // Sub-agent delegation: child sessions are folded under their parents,
+      // Sub-agent fork: child sessions are folded under their parents,
       // not synced as top-level entries.
       where: { parentSessionId: { [Op.is]: null } },
       order: [['createdAt', 'DESC']],
@@ -186,7 +186,7 @@ export async function historyRoutes(fastify: FastifyInstance) {
     return { code: 0, data: sessions, message: '' };
   });
 
-  // GET /api/history/sub_runs?parentSessionId=... — delegated sub-agent runs of
+  // GET /api/history/sub_runs?parentSessionId=... — forked sub-agent runs of
   // one parent session (conversation-tree badges: agent name, task, status,
   // summary; avoids the tree UI doing repeated isRunning probes).
   fastify.get('/sub_runs', async (request, reply) => {

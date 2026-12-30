@@ -19,7 +19,7 @@ interface RunEntry {
   subscribers: Set<(event: AgentEvent) => void>;
   /** Background DB persister consuming the same event stream. */
   persister: SessionPersister;
-  /** Sub-agent delegation: 'sub' entries are delegated child runs on synthetic session ids. */
+  /** Sub-agent fork: 'sub' entries are forked child runs on synthetic session ids. */
   runKind: 'main' | 'sub';
   /** Sub-run terminal outcome tracking (loop.done / fatal error / usage). */
   subOutcome?: {
@@ -38,12 +38,12 @@ const runs = new Map<string, RunEntry>();
 /** Last authenticated owner per sessionId (for cancel/trace when no live run). */
 const sessionOwners = new Map<string, string>();
 
-/** Sub-agent delegation: synthetic child session id (design §4.1). */
+/** Sub-agent fork: synthetic child session id (design §4.1). */
 export function childSessionIdFor(parentSessionId: string, childRunId: string): string {
   return `${parentSessionId}#sub-${childRunId.slice(0, 8)}`;
 }
 
-/** Is this a delegated child session id (naming-convention fallback check)? */
+/** Is this a forked child session id (naming-convention fallback check)? */
 export function isChildSessionId(sessionId: string): boolean {
   return sessionId.includes('#sub-');
 }
@@ -117,14 +117,14 @@ export function startRun(body: AgentRunBody): LoopHandle {
 
   const subscribers = new Set<(event: AgentEvent) => void>();
   const buffer: AgentEvent[] = [];
-  // Sub-agent delegation: the parent pre-allocates the child run id so the synthetic
-  // sessionId formula is deterministic (the delegate tool derives childSessionId
+  // Sub-agent fork: the parent pre-allocates the child run id so the synthetic
+  // sessionId formula is deterministic (the fork tool derives childSessionId
   // from it BEFORE starting the child). Normal client runs keep the random uuid.
   const runId = typeof body.runId === 'string' && body.runId ? body.runId : randomUUID();
 
   const emit = (event: AgentEvent) => {
     buffer.push(event);
-    // Sub-agent delegation (design §6.1): bridged child events (they carry
+    // Sub-agent fork (design §6.1): bridged child events (they carry
     // childSessionId) must NOT be consumed by the parent's SessionPersister
     // — the child session's own persister writes them into the child session
     // row; consuming here would pollute the parent conversation record.
@@ -155,7 +155,7 @@ export function startRun(body: AgentRunBody): LoopHandle {
     runId,
     email: userEmail,
     body,
-    // Sub-agent delegation: child sessions hang under the parent (conversation tree).
+    // Sub-agent fork: child sessions hang under the parent (conversation tree).
     ...(runKind === 'sub'
       ? { parentSessionId: body.parentSessionId, subAgent: body.subAgent }
       : {}),
@@ -197,7 +197,7 @@ export function startRun(body: AgentRunBody): LoopHandle {
       parentRunId: body.parentRunId ?? '',
       childRunId: runId,
       agent: body.subAgent ?? 'worker',
-      // Prefer the bare delegated task (buildChildRunBody sets subTask);
+      // Prefer the bare forked task (buildChildRunBody sets subTask);
       // fall back to the rendered child prompt for backwards compatibility.
       task: (body.subTask ?? String(body.messages?.at(-1)?.content ?? '')).slice(0, 2000),
     });
@@ -208,7 +208,7 @@ export function startRun(body: AgentRunBody): LoopHandle {
     // Terminal persist pass in case the run ended without loop.done.
     void persister.finalize();
     if (entry.orphanTimer) clearInterval(entry.orphanTimer);
-    // Sub-agent delegation: settle the agent_sub_runs index row.
+    // Sub-agent fork: settle the agent_sub_runs index row.
     if (runKind === 'sub') {
       const outcome = entry.subOutcome ?? { reason: undefined, content: '', sawFatalError: true, promptTokens: 0, completionTokens: 0, totalTokens: 0 };
       const reason = outcome.reason;
@@ -314,8 +314,8 @@ export function listRunningSessions(userEmail?: string): { sessionId: string; ru
   const result: { sessionId: string; runId: string }[] = [];
   for (const [sessionId, entry] of runs) {
     if (entry.settled) continue;
-    // Sub-agent delegation: child sessions never appear as top-level conversation
-    // entries — their status surfaces through the delegate card / agent_sub_runs.
+    // Sub-agent fork: child sessions never appear as top-level conversation
+    // entries — their status surfaces through the fork card / agent_sub_runs.
     if (entry.runKind === 'sub' || isChildSessionId(sessionId)) continue;
     // 已记录 owner 的 run 只对 owner 可见；无 owner 的（本地 desk）任何人可见
     if (entry.userEmail && email && entry.userEmail !== email) continue;
