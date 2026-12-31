@@ -165,7 +165,9 @@ gh release create "$TAG" \
 # ---- 7. Windows build: auto over ssh when WIN_HOST is set, manual hint otherwise ----
 WIN_HOST="${WIN_HOST:-}"
 WIN_REPO="${WIN_REPO:-D:/work/mate-chat}"
-BUNDLES=(only-chat office-chat outlook-chat wps-doc wps-sheet wps-slide sally-chat admin)
+# Outlook-chat desktop integration was retired; admin is the enterprise management page
+# built by desk-chat/web-admin and must ship to Windows.
+BUNDLES=(only-chat office-chat wps-doc wps-sheet wps-slide sally-chat admin)
 BUNDLES_TGZ="$RELEASE_OUT/desk-web-bundles-$TAG.tgz"
 
 echo ""
