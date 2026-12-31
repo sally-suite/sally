@@ -121,8 +121,10 @@ if ! offline_check_image_tars "$IMAGES_DIR"; then
 fi
 
 # ---- 2. Repack the whole release directory as the offline delivery bundle ----
+# 交付包名不含版本号：sally-enterprise-linux-amd64.tar.gz
+# 这样站点可以用 GitHub 的 releases/latest/download/<asset> 永久链接，发版后无需更新
 cd "$DIR"
-OUT="sally-enterprise-release-v${VERSION}.tar.gz"
+OUT="sally-enterprise-linux-amd64.tar.gz"
 info "packaging offline delivery bundle -> $OUT ..."
 rm -f "$OUT"
 tar czf "$OUT" release/

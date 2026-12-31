@@ -83,8 +83,8 @@ try {
   Pop-Location
 }
 
-# 5. Upload to the Release
-$zip = "desk-chat/pack/windows/Sally-$Version-windows-x64.zip"
+# 5. Upload to the Release. pack.js now produces a version-free name: Sally-windows-x64.zip
+$zip = "desk-chat/pack/windows/Sally-windows-x64.zip"
 if (-not (Test-Path "$Root/$zip")) {
   Err "Windows package was not produced: $zip"
 }
@@ -94,3 +94,5 @@ gh release upload $tag $zip --repo $ReleaseRepo --clobber
 if ($LASTEXITCODE -ne 0) { Err "upload failed" }
 
 Info "release published: https://github.com/$ReleaseRepo/releases/tag/$tag"
+Info "website download link (permanent, tracks the latest release):"
+Info "    https://github.com/$ReleaseRepo/releases/latest/download/Sally-windows-x64.zip"

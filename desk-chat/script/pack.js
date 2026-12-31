@@ -10,9 +10,10 @@ if (osType !== 'mac' && osType !== 'windows') {
 
 const pkg = require('../package.json');
 const productName = (pkg.build && pkg.build.productName) || 'Sally';
-// 压缩包按目标平台命名：Sally-<version>-macOS-universal.zip / Sally-<version>-windows-x64.zip
+// 压缩包按目标平台命名，不含版本号：Sally-macOS-universal.zip / Sally-windows-x64.zip
+// 这样站点可以用 GitHub 的 releases/latest/download/<asset> 永久链接，发版后无需更新
 const platformTag = osType === 'mac' ? 'macOS-universal' : 'windows-x64';
-const zipName = `${productName}-${pkg.version}-${platformTag}.zip`;
+const zipName = `${productName}-${platformTag}.zip`;
 
 const distDir = path.join(__dirname, '../dist');
 const packOsDir = path.join(__dirname, `../pack/${osType}`);

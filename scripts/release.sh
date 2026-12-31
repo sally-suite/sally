@@ -11,15 +11,28 @@
 #  Flow:
 #     1. Write the unified version into desk-chat / enterprise-chat package.json
 #     2. Build desktop frontends (build:desk) + enterprise frontends (build:enter)
-#     3. Build the enterprise offline container bundle, rename to sally-enterprise-v<version>-linux-amd64.tar.gz
-#     4. Build the desktop Mac package (pack:mac -> Sally-<version>-macOS-universal.zip)
+#     3. Build the enterprise offline container bundle, named sally-enterprise-linux-amd64.tar.gz (version-free)
+#     4. Build the desktop Mac package (pack:mac -> Sally-macOS-universal.zip, version-free)
 #     5. Commit the version bumps, push the current branch and tag to the sally remote
-#     6. Create a GitHub Release on sally-suite/sally and upload the Mac package + enterprise offline bundle
-#     7. Print the commands to run on the Windows build machine
+#     6. Create a GitHub Release on sally-suite/sally and upload the Mac package + enterprise offline bundle.
+#        Uploaded asset names are version-free (e.g. Sally-macOS-universal.zip) so the website can link
+#        them once via https://github.com/$RELEASE_REPO/releases/latest/download/<asset> and never update again.
+#     7. Pack the desktop web bundles (desk-chat/server/public/*). When WIN_HOST is set,
+#        scp the archive to the Windows build machine and trigger `npm run release:win -- -SkipFrontend`
+#        over ssh (bundles are never committed to git). Otherwise print manual follow-up commands.
+#
+#  Windows auto-build usage (run on the Mac build machine):
+#     WIN_HOST=user@192.168.1.50 npm run release -- 1.37.6
+#     WIN_HOST=user@192.168.1.50 WIN_REPO=D:/work/mate-chat npm run release -- 1.37.6   # custom repo path
+#
+#  One-time Windows prerequisites:
+#     - OpenSSH Server enabled + ssh key auth from the Mac (admin users: public key must go
+#       into C:\ProgramData\ssh\administrators_authorized_keys)
+#     - Repo cloned at WIN_REPO (default D:/work/mate-chat) and gh auth login done
 #
 #  The Windows package cannot be built on Mac (NSIS + signing certificate); the Windows
-#  machine runs npm run release:win to pull the code, build the installer and upload it
-#  to the same Release.
+#  machine runs npm run release:win to pull the code, unpack the bundles, build the
+#  installer and upload it to the same Release.
 # ============================================================
 set -euo pipefail
 
@@ -103,8 +116,9 @@ step "build enterprise offline container bundle (linux/amd64)"
   cd enterprise-chat
   npm run build:amd64 -- "$VERSION"
 )
-ENTERPRISE_SRC="enterprise-chat/sally-enterprise-release-v${VERSION}.tar.gz"
-ENTERPRISE_ASSET="sally-enterprise-v${VERSION}-linux-amd64.tar.gz"
+# build.sh now produces a version-free name: sally-enterprise-linux-amd64.tar.gz
+ENTERPRISE_SRC="enterprise-chat/sally-enterprise-linux-amd64.tar.gz"
+ENTERPRISE_ASSET="sally-enterprise-linux-amd64.tar.gz"
 [ -f "$ENTERPRISE_SRC" ] || { err "container bundle was not produced: $ENTERPRISE_SRC"; exit 1; }
 mv "$ENTERPRISE_SRC" "$RELEASE_OUT/$ENTERPRISE_ASSET"
 info "enterprise offline bundle: release-out/$ENTERPRISE_ASSET"
@@ -115,7 +129,8 @@ step "build Mac desktop package (pack:mac)"
   cd desk-chat
   npm run pack:mac
 )
-MAC_ZIP="desk-chat/pack/mac/Sally-${VERSION}-macOS-universal.zip"
+# pack.js now produces a version-free name: Sally-macOS-universal.zip
+MAC_ZIP="desk-chat/pack/mac/Sally-macOS-universal.zip"
 [ -f "$MAC_ZIP" ] || { err "Mac package was not produced: $MAC_ZIP"; exit 1; }
 info "Mac package: $MAC_ZIP"
 
@@ -136,8 +151,8 @@ git push "$RELEASE_REMOTE" "$TAG"
 step "create GitHub Release $TAG and upload assets"
 NOTES="Sally ${TAG}
 
-- macOS (universal): Sally-${VERSION}-macOS-universal.zip
-- Windows (x64): Sally-${VERSION}-windows-x64.zip (uploaded by the Windows build machine)
+- macOS (universal): Sally-macOS-universal.zip
+- Windows (x64): Sally-windows-x64.zip (uploaded by the Windows build machine)
 - Enterprise offline deployment bundle (linux/amd64): ${ENTERPRISE_ASSET}"
 
 gh release create "$TAG" \
@@ -147,14 +162,61 @@ gh release create "$TAG" \
   "$MAC_ZIP" \
   "$RELEASE_OUT/$ENTERPRISE_ASSET"
 
-# ---- 7. Windows follow-up hint ----
+# ---- 7. Windows build: auto over ssh when WIN_HOST is set, manual hint otherwise ----
+WIN_HOST="${WIN_HOST:-}"
+WIN_REPO="${WIN_REPO:-D:/work/mate-chat}"
+BUNDLES=(only-chat office-chat outlook-chat wps-doc wps-sheet wps-slide sally-chat admin)
+BUNDLES_TGZ="$RELEASE_OUT/desk-web-bundles-$TAG.tgz"
+
 echo ""
 info "release published: https://github.com/$RELEASE_REPO/releases/tag/$TAG"
-echo -e "${C_BLUE}----------------------------------------------------------------${C_NC}"
-echo -e "${C_GREEN}[NEXT]${C_NC} Run in the repo root on the Windows build machine:"
-echo ""
-echo "    git pull"
-echo "    npm run release:win"
-echo ""
-echo -e "The script builds the Windows installer and uploads Sally-${VERSION}-windows-x64.zip to the same Release."
-echo -e "${C_BLUE}----------------------------------------------------------------${C_NC}"
+info "website download links (permanent, track the latest release):"
+echo "    https://github.com/$RELEASE_REPO/releases/latest/download/Sally-macOS-universal.zip"
+echo "    https://github.com/$RELEASE_REPO/releases/latest/download/Sally-windows-x64.zip"
+echo "    https://github.com/$RELEASE_REPO/releases/latest/download/$ENTERPRISE_ASSET"
+
+if [ -n "$WIN_HOST" ]; then
+  step "pack desktop web bundles -> $BUNDLES_TGZ"
+  ( cd desk-chat/server/public && tar -czf "$BUNDLES_TGZ" "${BUNDLES[@]}" )
+  [ -f "$BUNDLES_TGZ" ] || { err "bundles archive was not produced: $BUNDLES_TGZ"; exit 1; }
+  info "bundles archive: $(du -h "$BUNDLES_TGZ" | cut -f1)"
+
+  step "upload bundles to $WIN_HOST (home dir)"
+  scp -q "$BUNDLES_TGZ" "$WIN_HOST:desk-web-bundles.tgz"
+
+  # Build the quoted PowerShell directory list for the pre-extract cleanup
+  WIN_DIRS="$(printf "'desk-chat\\\\server\\\\public\\\\%s'," "${BUNDLES[@]}")"
+  WIN_DIRS="${WIN_DIRS%,}"
+
+  WIN_SCRIPT="\
+if (-not (Test-Path '$WIN_REPO/.git')) { throw \"repo not found: $WIN_REPO — clone it first\" }
+Set-Location '$WIN_REPO'
+git pull --ff-only
+if (\$LASTEXITCODE -ne 0) { throw 'git pull failed' }
+New-Item -ItemType Directory -Force -Path 'desk-chat\server\public' | Out-Null
+Remove-Item -Recurse -Force $WIN_DIRS -ErrorAction SilentlyContinue
+tar -xzf \"\$HOME\desk-web-bundles.tgz\" -C 'desk-chat\server\public'
+if (\$LASTEXITCODE -ne 0) { throw 'bundle extract failed' }
+npm run release:win -- -SkipFrontend
+if (\$LASTEXITCODE -ne 0) { throw 'release:win failed' }
+"
+
+  step "trigger release:win on $WIN_HOST ($WIN_REPO, -SkipFrontend)"
+  printf '%s\n' "$WIN_SCRIPT" | ssh "$WIN_HOST" "powershell -NoProfile -ExecutionPolicy Bypass -Command -"
+
+  info "Windows package uploaded to the same Release: https://github.com/$RELEASE_REPO/releases/tag/$TAG"
+else
+  echo -e "${C_BLUE}----------------------------------------------------------------${C_NC}"
+  echo -e "${C_GREEN}[NEXT]${C_NC} Set WIN_HOST to automate the Windows build, e.g."
+  echo ""
+  echo "    WIN_HOST=user@windows-host npm run release -- $VERSION"
+  echo ""
+  echo -e "Or run in the repo root on the Windows build machine:"
+  echo ""
+  echo "    git pull"
+  echo "    npm run release:win                    # builds frontends on Windows (slow)"
+  echo "    npm run release:win -- -SkipFrontend   # reuses bundles copied over manually"
+  echo ""
+  echo -e "The script builds the Windows installer and uploads Sally-${VERSION}-windows-x64.zip to the same Release."
+  echo -e "${C_BLUE}----------------------------------------------------------------${C_NC}"
+fi
