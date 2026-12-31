@@ -1,6 +1,6 @@
 {
   "name": "sally-enterprise",
-  "version": "1.37.9",
+  "version": "2.0.0",
   "private": true,
   "license": "GPL-3.0-or-later",
   "description": "Entry point for the Sally Enterprise offline container bundle scripts (build image + export tar + compress release package)",
