@@ -43,7 +43,7 @@ VERSION="${1:-}"
 VERSION="${VERSION#v}"
 TAG="v${VERSION}"
 RELEASE_REPO="sally-suite/sally"
-RELEASE_REMOTE="sally"
+RELEASE_REMOTE="origin"
 RELEASE_OUT="$ROOT/release-out"
 
 C_GREEN='\033[0;32m'; C_YELLOW='\033[1;33m'; C_RED='\033[0;31m'; C_BLUE='\033[0;34m'; C_NC='\033[0m'
