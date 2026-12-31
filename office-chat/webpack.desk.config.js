@@ -6,6 +6,7 @@ const package = require("./package.json");
 const HtmlWebpackPlugin = require("html-webpack-plugin");
 const CustomFunctionsMetadataPlugin = require("custom-functions-metadata-plugin");
 const ReplaceInFileWebpackPlugin = require("replace-in-file-webpack-plugin");
+const TerserPlugin = require("terser-webpack-plugin");
 
 const minimist = require("minimist");
 
@@ -19,6 +20,41 @@ const name = argv.name;
 const urlDev = "https://localhost:3001/";
 const urlProd = `{hostname}/${package.name}/`;
 const publicPath = `/${package.name}/${name}/`;
+
+// Shared vendor DLL (built by webpack.dll.config.js, run before entry
+// builds in script/build-desk.mjs). When the manifest exists, entry builds
+// reference DLL modules instead of re-bundling node_modules, and the
+// emitted HTML loads the DLL file once (shared across all entries).
+const dllDir = path.resolve(__dirname, "dist/dll");
+const dllManifestPath = path.resolve(dllDir, "vendor-manifest.json");
+const hasDll = fs.existsSync(dllManifestPath);
+const dllFile = hasDll
+  ? fs.readdirSync(dllDir).find((f) => /^vendor\..*\.dll\.js$/.test(f))
+  : null;
+
+// Injects the DLL <script> tag into every generated HTML, before the
+// entry chunk tags (all deferred, so execution order is preserved).
+function DllHtmlScriptPlugin(dllFile) {
+  this.dllFile = dllFile;
+}
+DllHtmlScriptPlugin.prototype.apply = function (compiler) {
+  const dllFile = this.dllFile;
+  compiler.hooks.compilation.tap("DllHtmlScriptPlugin", (compilation) => {
+    HtmlWebpackPlugin.getHooks(compilation).alterAssetTagGroups.tap(
+      "DllHtmlScriptPlugin",
+      (data) => {
+        if (!dllFile) return data;
+        data.bodyTags.unshift({
+          tagName: "script",
+          voidTag: false,
+          meta: { plugin: "DllHtmlScriptPlugin" },
+          attributes: { defer: true, src: `/${package.name}/${dllFile}` },
+        });
+        return data;
+      }
+    );
+  });
+};
 
 async function getHttpsOptions() {
   const httpsOptions = await devCerts.getHttpsServerOptions();
@@ -98,8 +134,25 @@ module.exports = async (env, options) => {
       assetModuleFilename: "images/[hash][ext][query]", // 输出的图片文件名
       clean: true,
     },
+    cache: {
+      type: "filesystem",
+      name: `desk-${name}`,
+      buildDependencies: {
+        config: [__filename],
+      },
+    },
     optimization: {
       minimize: true,
+      // esbuild minification: much faster than terser (~8x), output a few
+      // percent larger.
+      minimizer: [
+        new TerserPlugin({
+          minify: TerserPlugin.esbuildMinify,
+          terserOptions: {
+            target: "es2015",
+          },
+        }),
+      ],
       splitChunks: name === "functions" ? false : {
         chunks: "all",
         cacheGroups: {
@@ -166,6 +219,7 @@ module.exports = async (env, options) => {
             options: {
               presets: ["@babel/preset-env", "@babel/preset-react"],
               plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+              cacheDirectory: true,
             },
           },
         },
@@ -177,6 +231,7 @@ module.exports = async (env, options) => {
             options: {
               presets: ["@babel/preset-env", "@babel/preset-typescript", "@babel/preset-react"],
               plugins: ["@babel/plugin-transform-runtime", "styled-jsx/babel"],
+              cacheDirectory: true,
             },
           },
         },
@@ -242,6 +297,10 @@ module.exports = async (env, options) => {
         output: "functions.json",
         input: "./src/functions/index.tsx",
       }),
+      ...(hasDll
+        ? [new webpack.DllReferencePlugin({ context: __dirname, manifest: dllManifestPath })]
+        : []),
+      ...(isProd && hasDll && dllFile ? [new DllHtmlScriptPlugin(dllFile)] : []),
       new CopyWebpackPlugin({
         patterns: [
           {
@@ -280,6 +339,14 @@ module.exports = async (env, options) => {
                   source: path.resolve(__dirname, `dist/assets/`),
                   destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/assets/`),
                 },
+              ...(hasDll
+                ? [
+                    {
+                      source: path.join(dllDir, "*.dll.js"),
+                      destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/`),
+                    },
+                  ]
+                : []),
             ],
           },
         },

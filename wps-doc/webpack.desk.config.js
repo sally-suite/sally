@@ -17,6 +17,42 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
+// Shared vendor DLL (built by webpack.dll.config.js, run before entry
+// builds in script/build-desk.mjs). When the manifest exists, entry builds
+// reference DLL modules instead of re-bundling node_modules, and the
+// emitted HTML loads the DLL file once (shared across all entries).
+const dllDir = path.resolve(__dirname, "dist/dll");
+const dllManifestPath = path.resolve(dllDir, "vendor-manifest.json");
+const hasDll = fs.existsSync(dllManifestPath);
+const dllFile = hasDll
+  ? fs.readdirSync(dllDir).find((f) => /^vendor\..*\.dll\.js$/.test(f))
+  : null;
+
+// Injects the DLL <script> tag into the generated HTML, before the entry
+// chunk tags (all deferred, so execution order is preserved). FileManagerPlugin
+// copies the DLL files flat to desk-chat/server/public/<app>/.
+function DllHtmlScriptPlugin(dllFile) {
+  this.dllFile = dllFile;
+}
+DllHtmlScriptPlugin.prototype.apply = function (compiler) {
+  const dllFile = this.dllFile;
+  compiler.hooks.compilation.tap("DllHtmlScriptPlugin", (compilation) => {
+    HtmlWebpackPlugin.getHooks(compilation).alterAssetTagGroups.tap(
+      "DllHtmlScriptPlugin",
+      (data) => {
+        if (!dllFile) return data;
+        data.bodyTags.unshift({
+          tagName: "script",
+          voidTag: false,
+          meta: { plugin: "DllHtmlScriptPlugin" },
+          attributes: { defer: true, src: `/${package.name}/${dllFile}` },
+        });
+        return data;
+      }
+    );
+  });
+};
+
 const urlDev = "https://localhost:3001/";
 const publicPath = `/${package.name}/${name}/`;
 
@@ -234,6 +270,10 @@ module.exports = async (env, options) => {
         hash: true,
         inject: "body",
       }),
+      ...(hasDll
+        ? [new webpack.DllReferencePlugin({ context: __dirname, manifest: dllManifestPath })]
+        : []),
+      ...(isProd && hasDll && dllFile ? [new DllHtmlScriptPlugin(dllFile)] : []),
       new FileManagerPlugin({
         events: {
           onEnd: {
@@ -246,6 +286,14 @@ module.exports = async (env, options) => {
                   source: path.resolve(__dirname, `dist/assets/`),
                   destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/assets/`),
                 },
+                ...(hasDll
+                  ? [
+                      {
+                        source: path.join(dllDir, "*.dll.js"),
+                        destination: path.resolve(__dirname, `../desk-chat/server/public/${package.name}/`),
+                      },
+                    ]
+                  : []),
             ],
           },
         },

@@ -16,6 +16,43 @@ const fs = require("fs");
 const argv = minimist(process.argv.slice(2));
 const name = argv.name;
 
+// Shared vendor DLL (built by webpack.dll.config.js, also rebuilt by
+// script/build-enter.mjs). When the manifest exists, dev/mock builds reference
+// DLL modules instead of re-bundling node_modules, and the emitted HTML loads
+// the DLL file. Rebuild it with `npm run build:dll` after changing
+// dependencies; when absent, builds fall back to bundling vendors normally.
+const dllDir = path.resolve(__dirname, "dist/dll");
+const dllManifestPath = path.resolve(dllDir, "vendor-manifest.json");
+const hasDll = fs.existsSync(dllManifestPath);
+const dllFile = hasDll
+  ? fs.readdirSync(dllDir).find((f) => /^vendor\..*\.dll\.js$/.test(f))
+  : null;
+
+// Injects the DLL <script> tag before the entry chunk tags (all deferred, so
+// execution order is preserved). The dev server serves dist/ at the origin
+// root, so the DLL URL is /dll/<file>.
+function DllHtmlScriptPlugin(dllFile) {
+  this.dllFile = dllFile;
+}
+DllHtmlScriptPlugin.prototype.apply = function (compiler) {
+  const dllFile = this.dllFile;
+  compiler.hooks.compilation.tap("DllHtmlScriptPlugin", (compilation) => {
+    HtmlWebpackPlugin.getHooks(compilation).alterAssetTagGroups.tap(
+      "DllHtmlScriptPlugin",
+      (data) => {
+        if (!dllFile) return data;
+        data.bodyTags.unshift({
+          tagName: "script",
+          voidTag: false,
+          meta: { plugin: "DllHtmlScriptPlugin" },
+          attributes: { defer: true, src: `/dll/${dllFile}` },
+        });
+        return data;
+      }
+    );
+  });
+};
+
 const urlDev = "https://localhost:3001/";
 const urlProd = `https://www.sally.bot/${package.name}/${name}/`; // CHANGE THIS TO YOUR PRODUCTION DEPLOYMENT LOCATION
 
@@ -279,6 +316,10 @@ module.exports = async (env, options) => {
         hash: true,
         inject: "body",
       }),
+      ...(hasDll
+        ? [new webpack.DllReferencePlugin({ context: __dirname, manifest: dllManifestPath })]
+        : []),
+      ...(hasDll && dllFile ? [new DllHtmlScriptPlugin(dllFile)] : []),
       new BundleAnalyzerPlugin(),
     ],
     devServer: {

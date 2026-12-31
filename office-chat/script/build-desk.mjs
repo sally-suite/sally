@@ -1,5 +1,4 @@
 import fs from "fs";
-// import ora from "ora";
 import path from "path";
 import child_process from "child_process";
 import { fileURLToPath } from "url";
@@ -12,44 +11,53 @@ function getProjects() {
   return dirs.filter((dir) => {
     return !dir.startsWith("_") && !dir.startsWith(".");
   });
-  // return ["slide-chat"];
 }
 
-function buildProject(name) {
+function runWebpack(args) {
   return new Promise((resolve, reject) => {
-    console.log(chalk.blue(`build ${name} start`));
-    let childProcess = child_process.exec(
-      `webpack --config webpack.desk.config.js --mode production --name ${name}`,
-      (err, stdout) => {
-        if (err) {
-          reject(err);
-        }
-        console.log(chalk.green(`build ${name} complete`));
-        resolve();
+    console.log(chalk.blue(`webpack ${args} start`));
+    child_process.exec(`webpack ${args}`, (err, stdout, stderr) => {
+      if (err) {
+        // Print the tail of the output to help locate the failure.
+        console.log((stdout || "").split("\n").slice(-40).join("\n"));
+        console.error((stderr || "").split("\n").slice(-40).join("\n"));
+        reject(err);
+        return;
       }
-    );
-    // childProcess.stdout.pipe(process.stdout)
+      console.log(chalk.green(`webpack ${args} complete`));
+      resolve();
+    });
   });
 }
 
 async function main() {
   const projects = getProjects();
-  // const spinner = ora({
-  //   text: `Building`,
-  //   color: "green",
-  // });
-  // spinner.start();
   console.log(chalk.red("build start"));
-  // const tasks = projects.map((project) => {
-  //   return buildProject(project);
-  // });
-  // await Promise.all(tasks);
-  const list = projects;
-  for (const project of list) {
-    await buildProject(project);
+
+  // Remove stale DLL copies left at dist root by earlier builds.
+  for (const f of fs.readdirSync(path.resolve(__dirname, "../dist"))) {
+    if (/\.dll\.js(\.LICENSE\.txt)?$/.test(f)) {
+      fs.rmSync(path.resolve(__dirname, "../dist", f), { force: true });
+    }
+  }
+
+  // 1. Build the shared vendor DLL once. Entry builds reference it via
+  //    DllReferencePlugin instead of bundling node_modules per entry.
+  //    (dist/dll is cleaned here because output.clean breaks the
+  //    LibManifestPlugin manifest emission in webpack 5.88.)
+  fs.rmSync(path.resolve(__dirname, "../dist/dll"), { recursive: true, force: true });
+  await runWebpack("--config webpack.dll.config.js --mode production");
+
+  // 2. Build each entry separately so per-entry resolve.extensions
+  //    (host-specific modules) keeps working as before.
+  for (const project of projects) {
+    await runWebpack(`--config webpack.desk.config.js --mode production --name ${project}`);
   }
 
   console.log(chalk.red("build end"));
 }
 
-main();
+main().catch((err) => {
+  console.error(chalk.red("build failed"), err);
+  process.exit(1);
+});
